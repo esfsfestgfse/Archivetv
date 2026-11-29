@@ -182,3 +182,24 @@ test('midstream recovery requires matching file timelines and ignores stale call
  await plays[0].control.onFailure(121,7200);assert.equal(plays.length,2);
  await plays[1].control.onFailure(123,7200);assert.equal(failed,1);
 });
+test('Ice Time groups alternate Stanley Cup and historical All-Star recordings by game', () => {
+ const row = (id, title) => ({ identifier: id, title, runtime: 7200 });
+ const game = row('cbc', '2009 Stanley Cup Finals - Game 7');
+ const copy = row('nbc', 'NHL Stanley Cup Final Game 7 (2009) - Pittsburgh at Detroit');
+ const other = row('earlier', '2009 Stanley Cup Finals - Game 6');
+ assert.equal(sports.key(game, 60), sports.key(copy, 60));
+ assert.notEqual(sports.key(game, 60), sports.key(other, 60));
+ assert.equal(sports.key(row('first', '1989 NHL All-Star Game, CBC Television'), 60),
+  sports.key(row('second', 'NHL All Star Game 1989 (Full Game)'), 60));
+ assert.notEqual(sports.key(row('skills', '1989 NHL All-Star Game Skills Competition'), 60), sports.key(row('first', '1989 NHL All-Star Game'), 60));
+ assert.notEqual(sports.key(row('new-one', '2020 NHL All-Star Game'), 60), sports.key(row('new-two', '2020 NHL All-Star Game'), 60));
+});
+test('Hardwood chooses an available basketball game after a recent documentary', () => {
+ const item = (id, title) => ({identifier:id, title, runtime:5400, media:{url:'https://archive.org/download/'+id+'/item.mp4'}});
+ const earlier = item('previous', '1998 ACC Basketball Tournament Documentary');
+ const second = item('another', '2001 ACC Basketball Tournament Documentary');
+ const game = item('played-copy', '1982 NCAA Basketball Championship Full Game');
+ const priorGame = item('prior-game', '1980 NCAA Basketball Championship Full Game');
+ assert.equal(sports.select([second, game], {channel:58, count:1, history:[priorGame, priorGame, priorGame, earlier]})[0].identifier, game.identifier);
+ assert.equal(sports.select([second], {channel:58, count:1, history:[priorGame, priorGame, priorGame, earlier]})[0].identifier, second.identifier);
+});

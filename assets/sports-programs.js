@@ -109,6 +109,11 @@
    var footballLeague=text.match(/\b(cfl|usfl|xfl|ufl)\b/);if(footballLeague)return footballLeague[1];
    if(/\b(?:ncaa|college football|rose bowl|sugar bowl|orange bowl|cotton bowl|fiesta bowl|peach bowl|camellia bowl)\b/.test(text))return 'ncaa';
   }
+  if(Number(channel)===60){
+   if(/\b(?:nhl|stanley cup)\b/.test(text))return 'nhl';
+   if(/\b(?:ncaa|college hockey)\b/.test(text))return 'college-hockey';
+   if(/\b(?:olympics?|world junior|iihf)\b/.test(text))return 'international-hockey';
+  }
   if(Number(channel)===59){
    if(/\blittle league\b/.test(text))return 'little-league';
    if(/\b(?:ncaa|college baseball|college world series)\b/.test(text))return 'ncaa';
@@ -207,7 +212,7 @@
   var raw=selectedTitle(item,channel);
   if(Number(channel)===54&&/^\d{4}(?: \d{2}){5}$/.test(clean(raw))&&item.title)raw=String(item.title);
   var text=clean(raw),yearMatch=raw.match(/\b((?:19|20)\d{2})\b/),year=Number(yearMatch?yearMatch[1]:String(item.year||'').slice(0,4))||0;
-  var competitionText=[55,57,58,59,61,65,66,68,69,70,73,74,75,76,77,78,79].includes(Number(channel))?text+' '+clean(item.title)+' '+clean(item.seriesTitle):text;
+  var competitionText=[55,57,58,59,60,61,65,66,68,69,70,73,74,75,76,77,78,79].includes(Number(channel))?text+' '+clean(item.title)+' '+clean(item.seriesTitle):text;
   if(Number(channel)===52||Number(channel)===54)competitionText=clean([raw,item.title,item.seriesTitle].filter(Boolean).join(' '));
   if(Number(channel)===52&&competition(competitionText,channel)==='mma')competitionText+=' '+clean(item.sourceIdentifier||id(item).split('::')[0]);
   if(Number(channel)===54){
@@ -391,7 +396,14 @@
    if(ws&&baseballGame&&Number(baseballGame[1])>=1&&Number(baseballGame[1])<=(year<=1921?9:7))result.eventId='sports:mlb:world-series:'+year+':game-'+Number(baseballGame[1])+suffix;
    else if(/\b(?:mlb|major league baseball)\b/.test(baseballLabel)&&/\ball star game\b/.test(baseballLabel)&&!/\b(?:home run|derby|futures|celebrity)\b/.test(baseballLabel))result.eventId='sports:mlb:all-star:'+year+suffix;
   }
-  if(Number(channel)===57&&date&&result.competition==='ncaa'){
+  if(Number(channel)===60&&year&&result.competition==='nhl'){
+    var hockeyLabel=clean(raw+' '+String(item.title||'')).replace(/\b(?:19|20)\d{2}\b/g,' ').replace(/\s+/g,' ');
+    var cupGame=hockeyLabel.match(/\bstanley cup finals? game ([1-7])\b/);
+    var separateHockeyProgram=/\b(?:skills|highlights|recap|preview|documentary|condensed|pre ?game|post ?game|shortened)\b/.test(hockeyLabel);
+    if(cupGame&&!separateHockeyProgram)result.eventId='sports:nhl:stanley-cup:'+year+':game-'+cupGame[1]+suffix;
+    else if(year<=2015&&/\bnhl all star game\b/.test(hockeyLabel)&&!separateHockeyProgram)result.eventId='sports:nhl:all-star:'+year+suffix;
+   }
+   if(Number(channel)===57&&date&&result.competition==='ncaa'){
    var footballBowl=text.match(/\b(junior rose|rose|sugar|orange|cotton|fiesta|peach|camellia) bowl\b/);
    if(!footballBowl){
     var programLabel=clean(item.title),programBowls=programLabel.match(/\b(?:junior rose|rose|sugar|orange|cotton|fiesta|peach|camellia) bowl\b/g)||[];
@@ -419,6 +431,7 @@
      if(matchAvailable&&cue.includes(info.competition)&&info.format!=='event')score+=32;
     }if(Number(channel)===65){var media=group.rows[0].media||group.rows[0];if(Number(media.width)>1920||Number(media.height)>1080)score+=16;}recent.slice(-8).forEach(function(prior){if(Number(channel)===53&&prior.sport&&prior.sport===info.sport)score+=16;if(Number(channel)===66&&prior.programFamily&&prior.programFamily===info.programFamily)score+=12;if(prior.competition===info.competition)score+=4;if(prior.era&&prior.era===info.era)score+=1;info.participants.forEach(function(p){if(prior.participants.includes(p))score+=3;});});
     if(derbyDue&&info.competition==='roller-derby')score-=100;
+     if(Number(channel)===58&&info.format==='documentary'&&recent.slice(-4).some(prior=>prior.format==='documentary')&&pool.some(group=>group.info.format!=='documentary'))score+=32;
     // These broadcasts repeatedly stalled during initial browser playback.
     if(Number(channel)===57&&['sports:ncaa:camellia-bowl:2018-12-15','sports:ncaa:cotton-bowl:2012-01-04','sports:ncaa:sugar-bowl:2013-01-02'].includes(group.key))score+=80;
     if(Number(channel)===51&&info.programFamily){

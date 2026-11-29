@@ -49,7 +49,7 @@ for(const file of ['the_dial_desktop.html','the_dial_mobile.html']){
  });
 }
 
-for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) for (const channel of [53, 57]) test(file + ': an unlisted event on ' + channel + ' shares a single start deadline across routes', async () => {
+for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) for (const channel of [53, 57, 60]) test(file + ': an unlisted event on ' + channel + ' shares a single start deadline across routes', async () => {
   const source = fs.readFileSync(file, 'utf8');
   const calls = [];
   let now = 0;

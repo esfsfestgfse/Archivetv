@@ -956,3 +956,17 @@ for (const channel of ['15', '57', '63']) test('legacy recovery on ' + channel +
   assert.equal(shelf.repeatInIdentityFallback(channel, watched), true);
   assert.equal(shelf.repeatInIdentityFallback(channel, 'another-recording.mp4'), false);
 });
+
+
+test('Pitch fallback recognizes the exact played Archive file returned under its parent ID', () => {
+  const watched = 'world-cup::March Match.ia.mp4';
+  const shelf = runtime('', '*', undefined, undefined, Date,
+    key => key === 'identity:63' ? [watched] : []);
+  const mirror = 'https://dn710200.ca.archive.org/0/items/world-cup/March%20Match.ia.mp4';
+  assert.equal(shelf.repeatInIdentityFallback('63', 'world-cup', mirror), false);
+  assert.equal(shelf.fallbackForChannel('63'), true);
+  assert.equal(shelf.repeatInIdentityFallback('63', 'world-cup', mirror), true);
+  assert.equal(shelf.repeatInIdentityFallback('63', 'world-cup', mirror.replace('March', 'April')), false);
+  assert.equal(shelf.repeatInIdentityFallback('63', 'another-parent', mirror), false);
+  assert.equal(shelf.repeatInIdentityFallback('63', 'world-cup', mirror.replace('archive.org', 'archive.org.example.com')), false);
+});

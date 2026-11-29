@@ -104,20 +104,27 @@
     }
     return { reserve: reserve, event: event, rows: rows, hasPreparedStart: function (key) { return state(key).preparedStart === true; }, peek: function (key) { return rows(key)[0] || null; } };
   }
-  function archiveRoute(item, url) {
-    var identifier = String(item.identifier || item.id || ''), separator = identifier.indexOf('::');
-    if (separator <= 0 || !url) return null;
-    var source = identifier.slice(0, separator).replace(/^ia:/i, ''), file = identifier.slice(separator + 2);
+  function archiveUrlParts(url) {
     try {
       var parsed = new URL(url);
       if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return null;
       var path = parsed.hostname === 'archive.org' ? parsed.pathname.match(/^\/download\/([^/]+)\/(.+)$/)
         : parsed.hostname.endsWith('.archive.org') && parsed.pathname.match(/^\/\d+\/items\/([^/]+)\/(.+)$/);
-      if (path && decodeURIComponent(path[1]) === source && decodeURIComponent(path[2]) === file) {
-        return { host: parsed.hostname, source: source, file: file };
-      }
+      if (path) return { host: parsed.hostname, source: decodeURIComponent(path[1]), file: decodeURIComponent(path[2]) };
     } catch (_) {}
     return null;
+  }
+  function archiveRoute(item, url) {
+    var identifier = String(item.identifier || item.id || ''), separator = identifier.indexOf('::');
+    if (separator <= 0 || !url) return null;
+    var route = archiveUrlParts(url);
+    return route && route.source === identifier.slice(0, separator).replace(/^ia:/i, '') &&
+      route.file === identifier.slice(separator + 2) ? route : null;
+  }
+  function resolvedFileIdentity(id, url) {
+    if (typeof id !== 'string' || id.includes('::') || !url) return id;
+    var route = archiveUrlParts(url);
+    return route && route.source === id.replace(/^ia:/i, '') ? route.source + '::' + route.file : id;
   }
   function sameFileAlternate(item) {
     var route = archiveRoute(item, (item.media || item).url);
@@ -231,9 +238,10 @@
   function tracksFallbackHistory(channel) {
     return identityPilot(channel) || (enabled && wholeLineup && reviewedBroadcastChannel(channel) && query.get('castReceiver') !== '1');
   }
-  function repeatInIdentityFallback(channel, id) {
-    return tracksFallbackHistory(channel) && fallbackUntil[channel] > Date.now() &&
-      typeof id === 'string' && iaViewerRecentIds('identity:' + channel).includes(id);
+  function repeatInIdentityFallback(channel, id, url) {
+    if (!tracksFallbackHistory(channel) || !(fallbackUntil[channel] > Date.now()) || typeof id !== 'string') return false;
+    var recentlyPlayed = iaViewerRecentIds('identity:' + channel);
+    return recentlyPlayed.includes(id) || recentlyPlayed.includes(resolvedFileIdentity(id, url));
   }
   function enabledForChannel(channel) {
     // Receiver acknowledgements need their own physical-device certification.
@@ -289,7 +297,7 @@
   }
   window.RealSignalIAShelf = {
     enabled: enabled, fullRollout: wholeLineup, enabledForChannel: enabledForChannel, beginTune: beginTune, fallbackForChannel: fallbackForChannel, create: create, lifecycle: lifecycle, sameFileAlternate: sameFileAlternate,
-    identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, readyBackup: readyBackup,
+    identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup,
     tracksRoutes: tracksRoutes, rankedMedia: rankedMedia, recordRoute: recordRoute, warmMirror: warmMirror,
     queue: function (body) {
       var prepared = query.get('iaPrepared');

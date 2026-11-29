@@ -9,6 +9,8 @@ const bad=[
  [60,row('youtube-u1NI-1-R9X4','NHL Full Game Broadcast',1815.76)],
  [60,row('every-ea-sports-nhl-stanley-cup-finals-championship-celebration-nhl-hockey-nhl-19','NHL Full Game Broadcast')],
  [60,row('20020617-2336-channel-5-nhl-stanley-cup-finals-and-more','NHL Stanley Cup Finals Broadcast')],
+ [60,row('2003-06-09-wabc-new-york-city::2003-06-09 WABC New York City.mp4','2003 Stanley Cup Final Game 7')],
+ [60,row('mixed-hockey-tape::recording.mp4','Stanley Cup Game 7 | WABC 11pm News | Nightline | Jimmy Kimmel Live')],
  [71,row('asg-golf-atg-open-championship-round-2','Golf ATG Open Championship Round 2')],
  [71,row('short','Masters Final Round Broadcast',1200)],
  [72,row('andre-agassi-tennis-sega-mega-drive-pal-gameplay-full-game-longplay-single-match','Andre Agassi Tennis Full Match')],

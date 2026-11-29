@@ -6344,6 +6344,12 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     const sportsText = [item.title,item.identifier || item.id,item.sourceIdentifier,item.fileName,media.fileName,meta.title,meta.sourceIdentifier,meta.fileName].filter(Boolean).join(' ').toLowerCase().replace(/[_./-]+/g,' ').replace(/\b(?:with|without)(?: original)? commercial(?: break)?s\b/g,' ');
     if (/\b(?:highlights?|clips?|recaps?|condensed|abridged|incomplete|partial|previews?|trailers?|promos?|commercials?|interviews?|post match|press conference|gameplay|longplay|playthrough|video games?|simulation|ytp|youtube poop|grand slam tennis 2|andre agassi tennis|asg golf)\b/.test(sportsText)) return true;
     if (channel === '60' && /\b(?:pickup ?hockey|field hockey|underwater hockey|street hockey|floor hockey)\b/.test(sportsText)) return true;
+    if (channel === '60') {
+      const selectedTitle = String(item.title || meta.title || '');
+      // Full games can contain local breaks. A continuous tape listing other shows is a different program.
+      if (/\b2003 06 09 wabc new york city\b/.test(sportsText) ||
+          selectedTitle.includes('|') && /\b(?:nightline|jimmy kimmel live|caroline rhea show|weekend vibe|\d{1,2}\s*(?:am|pm)\s+news)\b/i.test(selectedTitle)) return true;
+    }
     if (/\bea sports\b/.test(sportsText) || /\b20020617 2336 channel 5 nhl stanley cup finals and more\b/.test(sportsText)) return true;
     // The Archive source labels this recording incomplete; old editorial
     // shelf titles omitted that fact. Its source identity remains excluded.
@@ -12135,7 +12141,7 @@ async function getIaQueue(request, url, env, ctx) {
     ...(IA_MEASURED_DEPTH_CHANNELS.has(channel) ? { stationDepthPolicy: channel === "83" ? "reviewed-files-5629" : ["81", "128"].includes(channel) ? "reviewed-files-5626" : ["66", "80", "212"].includes(channel) ? "reviewed-files-5624" : ["200", "201"].includes(channel) ? "reviewed-files-5623" : "reviewed-files-5622" } : {}),
     ...(channel === "705" ? { stationFileIdentity: "exact-halloween-files-5627" } : {}),
     ...(["71","72"].includes(channel) ? { stationSportsPolicy: "broadcast-depth-611" } : {}),
-    ...(channel === "60" ? { stationSportsPolicy: "hockey-programs-7616" } : {}),
+    ...(channel === "60" ? { stationSportsPolicy: "hockey-programs-7617" } : {}),
     ...(channel === "51" ? { stationSportsPolicy: "nfl-programs-7613" } : {}),
     ...(channel === "56" ? { stationSportsPolicy: "boxing-programs-7615" } : {}),
     ...(channel === "52" ? { stationSportsPolicy: "mma-programs-7614" } : {}),

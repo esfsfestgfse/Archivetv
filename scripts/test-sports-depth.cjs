@@ -11,6 +11,9 @@ const bad=[
  [60,row('20020617-2336-channel-5-nhl-stanley-cup-finals-and-more','NHL Stanley Cup Finals Broadcast')],
  [60,row('2003-06-09-wabc-new-york-city::2003-06-09 WABC New York City.mp4','2003 Stanley Cup Final Game 7')],
  [60,row('mixed-hockey-tape::recording.mp4','Stanley Cup Game 7 | WABC 11pm News | Nightline | Jimmy Kimmel Live')],
+ [60,row('01-hockey-stick-graphs-04-27-2026::recording.mp4','Hockey Stick Graphs')],
+ [60,row('city-department::recording.mp4','Local hockey rink site budget discussion')],
+ [60,row('playoff-podcast::recording.mp4','The NHL Stanley Cup Playoffs Podcast')],
  [71,row('asg-golf-atg-open-championship-round-2','Golf ATG Open Championship Round 2')],
  [71,row('short','Masters Final Round Broadcast',1200)],
  [72,row('andre-agassi-tennis-sega-mega-drive-pal-gameplay-full-game-longplay-single-match','Andre Agassi Tennis Full Match')],
@@ -27,7 +30,7 @@ test('sports broadcast policy rejects misleading source IDs and fragments at rel
 });
 test('full programs survive incidental highlights in their description and unrelated sports formats remain valid',async()=>{
  const {iaKnownVideoPolicyViolation,qualifyIaFileRecord}=await import('../ia_file_contract.js');
- for(const[ch,title]of [[60,'NHL Chicago Blackhawks vs Pittsburgh Penguins 1988'],[60,'NHL Chicago Blackhawks vs Pittsburgh Penguins 1988 Full Game with Commercials'],[72,'2013 Wimbledon Full Match without Commercials'],[71,'1999 Masters Tournament Final Round Broadcast'],[72,'2013 Roland Garros Djokovic vs Nadal ENG Full Match'],[69,'Sports Newsreel - Tennis Highlights (1984)'],[68,'Golf Coaching Clinic']]){
+ for(const[ch,title]of [[60,'NHL Chicago Blackhawks vs Pittsburgh Penguins 1988'],[60,'NHL Chicago Blackhawks vs Pittsburgh Penguins 1988 Full Game with Commercials'],[60,'LHS Hockey 01 23 16'],[72,'2013 Wimbledon Full Match without Commercials'],[71,'1999 Masters Tournament Final Round Broadcast'],[72,'2013 Roland Garros Djokovic vs Nadal ENG Full Match'],[69,'Sports Newsreel - Tennis Highlights (1984)'],[68,'Golf Coaching Clinic']]){
  const item={...row('broadcast',title),description:'Includes intermission highlights and interviews during the complete broadcast'};assert.equal(relay.sports.gate(ch,item),true,title);assert.equal(iaKnownVideoPolicyViolation(item,{channel:ch}),false,title);assert.equal(qualifyIaFileRecord(item,{channel:ch,mediaTypes:['movies']}).accepted,true,title);
  }
 });

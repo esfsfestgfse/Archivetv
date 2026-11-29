@@ -6346,6 +6346,11 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '60' && /\b(?:pickup ?hockey|field hockey|underwater hockey|street hockey|floor hockey)\b/.test(sportsText)) return true;
     if (channel === '60') {
       const selectedTitle = String(item.title || meta.title || '');
+      const readyFile = Boolean(media.url || item.url || item.mediaUrl || item.fileName || String(item.identifier || item.id || '').includes('::'));
+      const hockeyProgram = /\b(?:ice ?hockey|hockey|nhl|stanley cup|iihf|world junior)\b/.test(sportsText) &&
+        /\b(?:vs?|versus|at|games?|matches?|playoffs?|finals?|championships?|tournament|all star|documentary|hockey history|history of hockey|hockey legends|hockey alumni|varsity hockey)\b/.test(sportsText);
+      const datedSchoolGame = /\b[a-z]{1,4}hs hockey (?:0[1-9]|1[0-2]) (?:[0-2]\d|3[01]) (?:\d{2}|\d{4})\b/.test(sportsText);
+      if (readyFile && (!(hockeyProgram || datedSchoolGame) || /\b(?:podcasts?|sports talk|hockey stick graphs?)\b/.test(sportsText))) return true;
       // Full games can contain local breaks. A continuous tape listing other shows is a different program.
       if (/\b2003 06 09 wabc new york city\b/.test(sportsText) ||
           selectedTitle.includes('|') && /\b(?:nightline|jimmy kimmel live|caroline rhea show|weekend vibe|\d{1,2}\s*(?:am|pm)\s+news)\b/i.test(selectedTitle)) return true;
@@ -12141,7 +12146,7 @@ async function getIaQueue(request, url, env, ctx) {
     ...(IA_MEASURED_DEPTH_CHANNELS.has(channel) ? { stationDepthPolicy: channel === "83" ? "reviewed-files-5629" : ["81", "128"].includes(channel) ? "reviewed-files-5626" : ["66", "80", "212"].includes(channel) ? "reviewed-files-5624" : ["200", "201"].includes(channel) ? "reviewed-files-5623" : "reviewed-files-5622" } : {}),
     ...(channel === "705" ? { stationFileIdentity: "exact-halloween-files-5627" } : {}),
     ...(["71","72"].includes(channel) ? { stationSportsPolicy: "broadcast-depth-611" } : {}),
-    ...(channel === "60" ? { stationSportsPolicy: "hockey-programs-7617" } : {}),
+    ...(channel === "60" ? { stationSportsPolicy: "hockey-programs-7618" } : {}),
     ...(channel === "51" ? { stationSportsPolicy: "nfl-programs-7613" } : {}),
     ...(channel === "56" ? { stationSportsPolicy: "boxing-programs-7615" } : {}),
     ...(channel === "52" ? { stationSportsPolicy: "mma-programs-7614" } : {}),

@@ -145,6 +145,7 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   }
   if (channel === '61') {
     // Require the selected Olympic program, not a passing news/guest mention.
+    if (/\bspecial[-_ ]+olympics\b/i.test([item.title,item.fileName,item.identifier||item.id,meta.title].filter(Boolean).join(' '))) return true;
     const selected = [item.title,item.fileName,media.fileName,meta.title,meta.fileName].filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[_./()\[\]-]+/g,' ').replace(/\s+/g,' ');
     const identity = [selected,item.identifier || item.id,item.sourceIdentifier,media.sourceIdentifier,meta.sourceIdentifier].filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[_./()\[\]-]+/g,' ').replace(/\s+/g,' ');
     const classification = [item.subject,item.subjects,item.collection,meta.subject,meta.subjects,meta.collection].filter(Boolean).join(' ').toLowerCase().replace(/[_-]+/g,' ');

@@ -424,6 +424,8 @@
   var unseen=inventory.filter(function(group){return !seen.has(group.key);}),pool=(unseen.length?unseen:inventory).slice(),selected=[],recent=history.slice(-12).map(function(row){return describe(row,channel);});
   while(pool.length&&selected.length<count){
    var best=0,bestScore=Infinity,docDue=(recent.length+1)%5===0;
+    var recentEditions=Number(channel)===61?new Set(recent.slice(-4).map(function(info){return info.year;})):null;
+    var recentDisciplines=recentEditions?new Set(recent.slice(-4).map(function(info){return info.competition;})):null;
    var derbyDue=Number(channel)===55&&recent.length>=3&&recent.slice(-3).every(function(r){return r.competition!=='roller-derby';});
    pool.forEach(function(group,index){var info=group.info,score=0;if(Number(channel)===79&&!['recreation-pool','recreation-snooker'].includes(info.competition)&&pool.some(g=>['recreation-pool','recreation-snooker'].includes(g.info.competition))&&recent.slice(-4).some(r=>!['recreation-pool','recreation-snooker'].includes(r.competition)))score+=100;if(Number(channel)===79){
      var cue=['recreation-pool','recreation-snooker'],cueAvailable=pool.some(g=>cue.includes(g.info.competition)),matchAvailable=pool.some(g=>cue.includes(g.info.competition)&&g.info.format==='event');
@@ -431,6 +433,8 @@
      if(matchAvailable&&cue.includes(info.competition)&&info.format!=='event')score+=32;
     }if(Number(channel)===65){var media=group.rows[0].media||group.rows[0];if(Number(media.width)>1920||Number(media.height)>1080)score+=16;}recent.slice(-8).forEach(function(prior){if(Number(channel)===53&&prior.sport&&prior.sport===info.sport)score+=16;if(Number(channel)===66&&prior.programFamily&&prior.programFamily===info.programFamily)score+=12;if(prior.competition===info.competition)score+=4;if(prior.era&&prior.era===info.era)score+=1;info.participants.forEach(function(p){if(prior.participants.includes(p))score+=3;});});
     if(derbyDue&&info.competition==='roller-derby')score-=100;
+     if(info.year&&recentEditions?.has(info.year))score+=24;
+     if(info.competition!=='olympics'&&recentDisciplines?.has(info.competition))score+=28;
      if(Number(channel)===58&&info.format==='documentary'&&recent.slice(-4).some(prior=>prior.format==='documentary')&&pool.some(group=>group.info.format!=='documentary'))score+=32;
     // These broadcasts repeatedly stalled during initial browser playback.
     if(Number(channel)===57&&['sports:ncaa:camellia-bowl:2018-12-15','sports:ncaa:cotton-bowl:2012-01-04','sports:ncaa:sugar-bowl:2013-01-02'].includes(group.key))score+=80;

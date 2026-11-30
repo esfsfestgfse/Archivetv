@@ -9,7 +9,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.6.28</title>
+<title>REALSIGNAL · Retro Cable 7.6.29</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
@@ -1702,7 +1702,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.6.28-desktop-retro-cable";
+window.__ATV_BUILD="7.6.29-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -8470,7 +8470,9 @@ function iaRodeoAllowed(item = {}) {
   // Identity comes from the selected program, never the inherited rodeo tags.
   if (/\b(?:fishing|bicycle|bike|motorcycle|mechanical bull|bus|transit|starmetro|roadeo|lineman|lineworker|backhoe|skid steer|truck|traffic|safety fair|city council|policy meeting|frank ?talks|thursday night talk|hit the bricks|not just books|statue unveiling|news report|newscast|talk show|book discussion|panel discussion|politics|political|news minute|news flash|press conference|media day|interview|podcasts?|tutorial|how to|parade|pageant|princess competition|royalty|carnival|vacation|home movies?|family scenes|music video|country music|blue rodeo|concert|song|full movie|feature film|eight seconds|8 seconds|rodeo romeo|cartoon|gameplay|video game|nintendo|playthrough|rental rodeo|rodeo fx|goat rodeo|not my first rodeo|fragment|incomplete)\b/.test(text)) return false;
   if (/\bpart\s+(?:\d+|[ivx]+)\s+(?:of\s+\d+)?\b|\b(?:trailers?|promos?|previews?|teasers?|tv spots?|dvd menus?|bonus features?)\b/.test(text)) return false;
-  return /\b(?:rodeos?|bull ?riding|professional bull riders|national finals rodeo|barrel rac(?:e|es|ing)|calf roping|breakaway roping|team roping|steer wrestling|saddle bronc|bareback riding|mutton bust(?:in|ing)|goat tying|pole bending)\b/.test(text);
+  // A team, queen or clown mentioned in a variety show is not a rodeo event.
+  const eventText=text.replace(/\brodeo (?:clowns?|queens?|teams?)\b/g,' ');
+  return /\b(?:rodeos?|bull ?riding|professional bull riders|national finals rodeo|barrel rac(?:e|es|ing)|calf roping|breakaway roping|team roping|steer wrestling|saddle bronc|bareback riding|mutton bust(?:in|ing)|goat tying|pole bending)\b/.test(eventText);
 }
 
 function iaSportsNewsreelAllowed(item = {}) {

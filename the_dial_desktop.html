@@ -9,7 +9,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.6.29</title>
+<title>REALSIGNAL · Retro Cable 7.6.30</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
@@ -1702,7 +1702,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.6.29-desktop-retro-cable";
+window.__ATV_BUILD="7.6.30-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -8472,7 +8472,12 @@ function iaRodeoAllowed(item = {}) {
   if (/\bpart\s+(?:\d+|[ivx]+)\s+(?:of\s+\d+)?\b|\b(?:trailers?|promos?|previews?|teasers?|tv spots?|dvd menus?|bonus features?)\b/.test(text)) return false;
   // A team, queen or clown mentioned in a variety show is not a rodeo event.
   const eventText=text.replace(/\brodeo (?:clowns?|queens?|teams?)\b/g,' ');
-  return /\b(?:rodeos?|bull ?riding|professional bull riders|national finals rodeo|barrel rac(?:e|es|ing)|calf roping|breakaway roping|team roping|steer wrestling|saddle bronc|bareback riding|mutton bust(?:in|ing)|goat tying|pole bending)\b/.test(eventText);
+  const series=/\b(?:rodeo superstars|rodeo bloopers|winter series rodeo)\b/;
+  if (/\bnews\s*(?:(?:and|&)\s*)?views\b/.test(text)) return false;
+  if (/\bs\d{1,2}\s*e\d{1,3}\b|\bseason\s+\d+\s+episode\s+\d+\b/.test(text) && !series.test(eventText)) return false;
+  const discipline=/\b(?:bull ?riding|professional bull riders|barrel rac(?:e|es|ing)|calf roping|breakaway roping|team roping|steer wrestling|saddle bronc|bareback riding|mutton bust(?:in|ing)|goat tying|pole bending)\b/;
+  const event=/\b(?:championships?|finals?|competition|tournament|prca|pbr|stampede|state fair|county fair|annual|documentary|broadcast|callister exhibition park|orick rodeo|rodeo houston|houston rodeo|franklin rodeo|mesquite rodeo|canoe mountain rodeo)\b/;
+  return discipline.test(eventText) || /\brodeos?\b/.test(eventText) && (series.test(eventText) || event.test(eventText));
 }
 
 function iaSportsNewsreelAllowed(item = {}) {

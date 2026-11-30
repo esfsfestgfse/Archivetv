@@ -6963,7 +6963,12 @@ function iaRodeoAllowed(item = {}) {
   if (/\bpart\s+(?:\d+|[ivx]+)\s+(?:of\s+\d+)?\b|\b(?:trailers?|promos?|previews?|teasers?|tv spots?|dvd menus?|bonus features?)\b/.test(text)) return false;
   // A team, queen or clown mentioned in a variety show is not a rodeo event.
   const eventText=text.replace(/\brodeo (?:clowns?|queens?|teams?)\b/g,' ');
-  return /\b(?:rodeos?|bull ?riding|professional bull riders|national finals rodeo|barrel rac(?:e|es|ing)|calf roping|breakaway roping|team roping|steer wrestling|saddle bronc|bareback riding|mutton bust(?:in|ing)|goat tying|pole bending)\b/.test(eventText);
+  const series=/\b(?:rodeo superstars|rodeo bloopers|winter series rodeo)\b/;
+  if (/\bnews\s*(?:(?:and|&)\s*)?views\b/.test(text)) return false;
+  if (/\bs\d{1,2}\s*e\d{1,3}\b|\bseason\s+\d+\s+episode\s+\d+\b/.test(text) && !series.test(eventText)) return false;
+  const discipline=/\b(?:bull ?riding|professional bull riders|barrel rac(?:e|es|ing)|calf roping|breakaway roping|team roping|steer wrestling|saddle bronc|bareback riding|mutton bust(?:in|ing)|goat tying|pole bending)\b/;
+  const event=/\b(?:championships?|finals?|competition|tournament|prca|pbr|stampede|state fair|county fair|annual|documentary|broadcast|callister exhibition park|orick rodeo|rodeo houston|houston rodeo|franklin rodeo|mesquite rodeo|canoe mountain rodeo)\b/;
+  return discipline.test(eventText) || /\brodeos?\b/.test(eventText) && (series.test(eventText) || event.test(eventText));
 }
 
 function iaSportsNewsreelAllowed(item = {}) {
@@ -12212,7 +12217,7 @@ async function getIaQueue(request, url, env, ctx) {
     ...(channel === "66" ? { stationSportsPolicy: "action-programs-7624" } : {}),
     ...(channel === "68" ? { stationSportsPolicy: "coaching-programs-7626" } : {}),
     ...(channel === "69" ? { stationSportsPolicy: "newsreel-programs-7626" } : {}),
-    ...(channel === "70" ? { stationSportsPolicy: "rodeo-programs-7629" } : {}),
+    ...(channel === "70" ? { stationSportsPolicy: "rodeo-programs-7630" } : {}),
     ...(channel === "73" ? { stationSportsPolicy: "equestrian-programs-6126" } : {}),
     ...(channel === "74" ? { stationSportsPolicy: "winter-programs-6127" } : {}),
     ...(channel === "75" ? { stationSportsPolicy: "water-programs-6128" } : {}),

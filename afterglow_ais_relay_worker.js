@@ -7025,7 +7025,7 @@ function iaSportingLifeAllowed(item = {}) {
   const meta = item.meta || {};
   const text = [item.title, item.seriesTitle, item.fileName, item.media?.sourceTitle,
     item.sourceIdentifier, item.identifier || item.id, meta.title].filter(Boolean).join(' ').toLowerCase().replace(/[_./-]+/g, ' ');
-  if (/\b(?:city council|council meeting|committee hearing|press conference|politics|political|concert|full performance|music video|podcast|commercial breaks|logo compilation|drupal|wordpress|web development|software tutorial|access new jersey 37|ghost hunting|hunting ghosts|ghost hunt|paranormal investigation|ed bassmaster|easy money|good will hunting|funny or die|twitch|full movie|feature film|cartoons?|animation|swimming|basketball|football|baseball|video games?|gameplay|simulation|public lecture|panel discussion|webinars?|seminars?|symposium|conference|home movies?)\b/.test(text)) return false;
+  if (/\b(?:city council|council meeting|committee hearing|press conference|politics|political|concert|full performance|music video|podcast|commercial breaks|logo compilation|drupal|wordpress|web development|software tutorial|access new jersey 37|healthy fishing for your family|fish consumption advisor(?:y|ies)|ultimate lightweight hunting rifle|ghost hunting|hunting ghosts|ghost hunt|paranormal investigation|ed bassmaster|easy money|good will hunting|funny or die|twitch|full movie|feature film|cartoons?|animation|swimming|basketball|football|baseball|video games?|gameplay|simulation|public lecture|panel discussion|webinars?|seminars?|symposium|conference|home movies?)\b/.test(text)) return false;
   // Equipment-buying listicles are not an outdoor program or field event.
   if (/\b(?:rifles?|guns?|crossbows?|hunting gear|hunting equipment)\b/.test(text) && /\b(?:you should avoid|quietly avoiding|poor accuracy|outdated designs|before you buy|buying guide)\b/.test(text)) return false;
   return /\b(?:fishing|fisherman|fishin'? hole|jerry mckinnis|hunting|angling|angler|archery|bowhunting|realtree|whitetail|bassmaster|buckmasters|mossy oak|trap and skeet|sporting clays|sporting dogs|american sportsman|bill dance|jimmy houston|babe winkelman|orlando wilson)\b/.test(text);
@@ -12192,7 +12192,7 @@ async function getIaQueue(request, url, env, ctx) {
     ...(channel === "62" ? { stationSportsPolicy: "college-programs-7619" } : {}),
     ...(channel === "63" ? { stationSportsPolicy: "soccer-programs-7619" } : {}),
     ...(channel === "64" ? { stationSportsPolicy: "athletics-programs-7622" } : {}),
-    ...(channel === "65" ? { stationSportsPolicy: "outdoor-programs-7624" } : {}),
+    ...(channel === "65" ? { stationSportsPolicy: "outdoor-programs-7625" } : {}),
     ...(channel === "66" ? { stationSportsPolicy: "action-programs-7624" } : {}),
     ...(channel === "68" ? { stationSportsPolicy: "coaching-programs-6123" } : {}),
     ...(channel === "69" ? { stationSportsPolicy: "newsreel-programs-6124" } : {}),

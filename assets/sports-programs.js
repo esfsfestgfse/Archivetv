@@ -72,12 +72,12 @@
    return 'horse-equestrian';
   }
   if(Number(channel)===70){
-   var families=[['superstars',/\brodeo superstars|superstars rodeo\b/],['franklin',/\bfranklin\b/],['winter-series',/\bwinter series|diamond fork\b/],['houston',/\bhouston\b/],['orick',/\borick\b/],['valemount',/\b(?:valemount|canoe mountain)\b/],['vhs',/\b(?:bloopers|worst wrecks)\b/],['historic',/\b(?:historic|callister|documentary)\b/]];
+   var families=[['superstars',/\brodeo superstars|superstars rodeo\b/],['franklin',/\bfranklin\b/],['utah-county',/\butah county fair\b/],['dakota-county',/\bdakota county fair\b/],['winter-series',/\bwinter series|diamond fork\b/],['houston',/\bhouston\b/],['orick',/\borick\b/],['valemount',/\b(?:valemount|canoe mountain)\b/],['vhs',/\b(?:bloopers|worst wrecks)\b/],['historic',/\b(?:historic|callister|documentary)\b/]];
    for(var i=0;i<families.length;i++)if(families[i][1].test(text))return 'rodeo-'+families[i][0];
    return 'rodeo-events';
   }
   if(Number(channel)===69){
-   var disciplines=[['olympics',/\bolympi(?:c|cs|ad)\b/],['racing',/\b(?:formula 1|grand prix|indianapolis|le mans|race film)\b/],['basketball',/\b(?:nba|basketball|globetrotters)\b/],['golf',/\b(?:golf|british open)\b/],['football',/\b(?:football|nfl|giants|bears|simpson)\b/],['boxing',/\b(?:boxing|sonny liston|leotis martin)\b/],['tennis',/\btennis\b/]];
+   var disciplines=[['olympics',/\bolympi(?:c|cs|ad)\b/],['racing',/\b(?:formula 1|grand prix|indianapolis|le mans|race film)\b/],['basketball',/\b(?:nba|basketball|globetrotters)\b/],['golf',/\b(?:golf|british open)\b/],['baseball',/\b(?:baseball|world series)\b/],['football',/\b(?:football|nfl|giants|bears|simpson)\b/],['boxing',/\b(?:boxing|sonny liston|leotis martin)\b/],['tennis',/\btennis\b/]];
    for(var i=0;i<disciplines.length;i++)if(disciplines[i][1].test(text))return 'news-'+disciplines[i][0];
    return 'news-multisport';
   }

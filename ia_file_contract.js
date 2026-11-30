@@ -850,7 +850,8 @@ export function iaSportsNewsreelAllowed(item = {}) {
   if (game.test(selected) && !edited.test(selected) && !/\bwide world of sports\b/.test(selected) && !reviewedRaceReport) return false;
   if (!game.test(selected) && game.test(title) && !edited.test(title) && !magazine) return false;
   const sport=/\b(?:sports?|athlet(?:e|es|ics)|football|nfl|giants|bears|simpson|basketball|nba|globetrotters|golf|british open|formula 1|grand prix|indianapolis|le mans|olympi(?:c|cs|ad)|tennis|boxing|baseball|soccer|hockey|wrestling|track and field|racing)\b/.test(text);
-  if (!sport || !(report.test(text)||magazine)) return false;
+  const worldSeriesFilm=/\bworld series film\b/.test(selected || title);
+  if (!(sport || worldSeriesFilm) || !(report.test(text)||magazine||worldSeriesFilm)) return false;
   // Select the covered event year before an uploader/reissue date. Do not read 1920x1080 as a year.
   const years=value=>[...String(value||'').matchAll(/(?:^|[^\d])((?:19|20)\d{2})(?!\d|\s*[x×]\s*\d)/g)].map(m=>Number(m[1]));
   // A later parenthesized release/reissue year must not replace the leading event year.

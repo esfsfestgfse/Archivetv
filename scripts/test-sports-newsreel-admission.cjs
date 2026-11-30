@@ -41,3 +41,19 @@ test('a historical event retains its year when the selected filename also includ
  assert.equal(relay.news.gate('69',item),true);assert.equal(catalogFallbackAllowed(item,{channel:'69'}),true);assert.equal(qualifyIaFileRecord(item,{channel:'69'}).accepted,true);
  for(const file of ['the_dial_desktop.html','the_dial_mobile.html']){const s=fs.readFileSync(file,'utf8'),c={};vm.createContext(c);vm.runInContext(s.slice(s.indexOf('function iaKnownVideoPolicyViolation('),s.indexOf('function iaProgramDenyTerms(')),c);assert.equal(c.iaCachedProgramAllowed({num:69},item),true,file);}
 });
+
+test('World Series documentary reels enter baseball rotation without admitting individual games',async()=>{
+ const {catalogFallbackAllowed}=await import('../realsignal_api_v2_worker.js');
+ for(const [fileName,title,allowed] of [
+  ['1950 World Series Film IN COLOR.mp4','Baseball World Series Film in Color (1950)',true],
+  ['1969 World Series Film New York Mets.ia.mp4','Baseball World Series Film: New York Mets (1969)',true],
+  ['1969 World Series Game 4 Full Game.mp4','Baseball World Series Film (1969)',false],
+  ['1986 World Series Film.mp4','Baseball World Series Film (1986)',false],
+ ]){
+  const item=row('official-series-reels::'+fileName,title,{fileName});
+  item.media.url='https://archive.org/download/official-series-reels/'+encodeURIComponent(fileName);
+  assert.equal(relay.news.gate('69',item),allowed,fileName);
+  assert.equal(catalogFallbackAllowed(item,{channel:'69'}),allowed,fileName);
+  if(allowed)assert.equal(Sports.describe(item,69).competition,'news-baseball',fileName);
+ }
+});

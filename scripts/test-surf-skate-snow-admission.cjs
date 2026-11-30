@@ -29,3 +29,9 @@ test('action-sports reservation shelves preserve failed-file cooldowns despite t
  const call=(path,data)=>api.fetch(new Request('https://api.invalid/api/v3'+path,{method:'POST',body:JSON.stringify(data)}),env,ctx),first=await(await call('/ia/queue',body)).json(),failed=first.items[0].identifier;assert.equal((await call('/ia/playback',{channel:'66',sessionId:body.sessionId,id:failed,event:'failed'})).status,202);const next=await(await call('/ia/queue',body)).json();await Promise.allSettled(pending);assert.equal(next.items.length,3);assert.ok(next.items.every(x=>x.identifier!==failed&&!(x.sportsCopies||[]).some(y=>y.identifier===failed)));
 });
 
+
+test('a skate film with a dark intro stays available behind films with clear starts',()=>{
+ const slow=row('fashitzit_skate::fishizit_512kb.mp4','Fishizit Skateboarding Video');
+ const clear=row('surf-prog','Follow the Sun Surfing Film 1983');
+ assert.deepEqual(Sports.select([slow,clear],{channel:66,count:2}).map(x=>x.identifier),[clear.identifier,slow.identifier]);
+});

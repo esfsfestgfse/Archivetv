@@ -437,6 +437,7 @@
      }recent.slice(-8).forEach(function(prior){if(Number(channel)===53&&prior.sport&&prior.sport===info.sport)score+=16;if(Number(channel)===66&&prior.programFamily&&prior.programFamily===info.programFamily)score+=12;if(prior.competition===info.competition)score+=4;if(prior.era&&prior.era===info.era)score+=1;info.participants.forEach(function(p){if(prior.participants.includes(p))score+=3;});});
     if(derbyDue&&info.competition==='roller-derby')score-=100;
      if(info.year&&recentEditions?.has(info.year))score+=24;
+     if(Number(channel)===66&&group.key==='fashitzit_skate::fishizit_512kb.mp4')score+=40;
      if(info.competition!=='olympics'&&recentDisciplines?.has(info.competition))score+=28;
      if(Number(channel)===58&&info.format==='documentary'&&recent.slice(-4).some(prior=>prior.format==='documentary')&&pool.some(group=>group.info.format!=='documentary'))score+=32;
     // These broadcasts repeatedly stalled during initial browser playback.

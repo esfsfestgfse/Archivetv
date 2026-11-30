@@ -6959,7 +6959,7 @@ function iaRodeoAllowed(item = {}) {
   try { file=decodeURIComponent(file); } catch (_) {}
   const text=[item.title,meta.title,file,source].filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[_./-]+/g,' ');
   // Identity comes from the selected program, never the inherited rodeo tags.
-  if (/\b(?:fishing|bicycle|bike|motorcycle|mechanical bull|bus|transit|starmetro|roadeo|lineman|lineworker|backhoe|skid steer|truck|traffic|safety fair|city council|policy meeting|frank ?talks|hit the bricks|not just books|statue unveiling|news report|newscast|talk show|book discussion|panel discussion|politics|political|news minute|news flash|press conference|media day|interview|podcasts?|tutorial|how to|parade|pageant|princess competition|royalty|carnival|vacation|home movies?|family scenes|music video|country music|blue rodeo|concert|song|full movie|feature film|eight seconds|8 seconds|rodeo romeo|cartoon|gameplay|video game|nintendo|playthrough|rental rodeo|rodeo fx|goat rodeo|not my first rodeo|fragment|incomplete)\b/.test(text)) return false;
+  if (/\b(?:fishing|bicycle|bike|motorcycle|mechanical bull|bus|transit|starmetro|roadeo|lineman|lineworker|backhoe|skid steer|truck|traffic|safety fair|city council|policy meeting|frank ?talks|thursday night talk|hit the bricks|not just books|statue unveiling|news report|newscast|talk show|book discussion|panel discussion|politics|political|news minute|news flash|press conference|media day|interview|podcasts?|tutorial|how to|parade|pageant|princess competition|royalty|carnival|vacation|home movies?|family scenes|music video|country music|blue rodeo|concert|song|full movie|feature film|eight seconds|8 seconds|rodeo romeo|cartoon|gameplay|video game|nintendo|playthrough|rental rodeo|rodeo fx|goat rodeo|not my first rodeo|fragment|incomplete)\b/.test(text)) return false;
   if (/\bpart\s+(?:\d+|[ivx]+)\s+(?:of\s+\d+)?\b|\b(?:trailers?|promos?|previews?|teasers?|tv spots?|dvd menus?|bonus features?)\b/.test(text)) return false;
   return /\b(?:rodeos?|bull ?riding|professional bull riders|national finals rodeo|barrel rac(?:e|es|ing)|calf roping|breakaway roping|team roping|steer wrestling|saddle bronc|bareback riding|mutton bust(?:in|ing)|goat tying|pole bending)\b/.test(text);
 }
@@ -12210,7 +12210,7 @@ async function getIaQueue(request, url, env, ctx) {
     ...(channel === "66" ? { stationSportsPolicy: "action-programs-7624" } : {}),
     ...(channel === "68" ? { stationSportsPolicy: "coaching-programs-7626" } : {}),
     ...(channel === "69" ? { stationSportsPolicy: "newsreel-programs-7626" } : {}),
-    ...(channel === "70" ? { stationSportsPolicy: "rodeo-programs-7626" } : {}),
+    ...(channel === "70" ? { stationSportsPolicy: "rodeo-programs-7628" } : {}),
     ...(channel === "73" ? { stationSportsPolicy: "equestrian-programs-6126" } : {}),
     ...(channel === "74" ? { stationSportsPolicy: "winter-programs-6127" } : {}),
     ...(channel === "75" ? { stationSportsPolicy: "water-programs-6128" } : {}),

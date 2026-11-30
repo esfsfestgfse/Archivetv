@@ -34,3 +34,13 @@ test('outdoor ready selection prefers available standard video without deleting 
  assert.equal(selected.length,3);assert.ok(selected.every(x=>x.identifier.startsWith('standard-')),'cold ready programs should use an available normal-size recording');
  const remaining=Sports.select(slow,{channel:65,count:3});assert.equal(remaining.length,3,'large originals retain their distinct unseen program depth');
 });
+
+test('The Fishin Hole returns as a fishing program and clear openings outrank the dark Bill Dance intro',()=>{
+ const Sports=require('../assets/sports-programs.js');
+ const episode=row('fishin-hole', "The Fishin' Hole with Jerry McKinnis");
+ assert.equal(relay.outdoor.gate('65',episode),true);
+ assert.equal(Sports.describe(episode,65).competition,'outdoor-fishing');
+ const bill=row('Bill_Dance_Outdoor_Fish_N_Bloopers_2002_VHSRip::Bill_Dance_Outdoor_Fish_N_Bloopers.mp4','Bill Dance Outdoor Fish N Bloopers');
+ const a=Sports.select([bill,episode],{channel:65,count:2});
+ assert.deepEqual(a.map(x=>x.identifier),[episode.identifier,bill.identifier]);
+});

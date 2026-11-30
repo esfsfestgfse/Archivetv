@@ -93,7 +93,7 @@
    return 'action-mixed';
   }
   if(Number(channel)===65){
-   if(/\b(?:fishing|fisherman|angler|angling|in fisherman|catfish|panfish|bassin|bill dance|jimmy houston|babe winkelman|orlando wilson)\b/.test(text))return 'outdoor-fishing';
+   if(/\b(?:fishing|fisherman|fishin hole|jerry mckinnis|angler|angling|in fisherman|catfish|panfish|bassin|bill dance|jimmy houston|babe winkelman|orlando wilson)\b/.test(text))return 'outdoor-fishing';
    if(/\b(?:hunting|bowhunting|whitetail|realtree|real tree|monster bucks|buckmasters|mossy oak|turkey school|sports afield|eastmans|capstick)\b/.test(text))return 'outdoor-hunting';
    if(/\b(?:archery|skeet|trap|sporting clays|sporting dogs|field trials?)\b/.test(text))return 'outdoor-field';
    return 'outdoor-recreation';
@@ -168,7 +168,7 @@
  function athleticsDescription(item){
   var raw=selectedTitle(item,64),file=String(item.fileName||id(item).split('::')[1]||''),text=clean(raw+' '+file),label=clean(raw+' '+String(item.title||'')+' '+String(item.seriesTitle||''));
   var y=(file+' '+raw).match(/\b((?:19|20)\d{2})\b/),year=Number(y?y[1]:String(item.year||'').slice(0,4))||0,discipline='meet';
-  var types=[['combined',/\b(?:heptathlon|decathlon)\b/],['road',/\b(?:marathon|road running|road race)\b/],['walk',/\brace walk(?:ing)?\b/],['jumps',/\b(?:high jump|long jump|triple jump|pole vault)\b/],['throws',/\b(?:discus|shot put|javelin|hammer)\b/],['hurdles',/\b(?:hurdles|steeplechase)\b/],['distance',/\b(?:[135]\d{3}|10000)m\b/],['sprints',/\b(?:100|200|400|800)m\b|\brelay\b/]];
+  var types=[['distance',/\bcross country(?: running| championships?| meet| race)?\b/],['combined',/\b(?:heptathlon|decathlon)\b/],['road',/\b(?:marathon|road running|road race)\b/],['walk',/\brace walk(?:ing)?\b/],['jumps',/\b(?:high jump|long jump|triple jump|pole vault)\b/],['throws',/\b(?:discus|shot put|javelin|hammer)\b/],['hurdles',/\b(?:hurdles|steeplechase)\b/],['distance',/\b(?:[135]\d{3}|10000)m\b/],['sprints',/\b(?:100|200|400|800)m\b|\brelay\b/]];
   for(var d=0;d<types.length;d++)if(types[d][1].test(text)){discipline=types[d][0];break;}
   var result={eventId:'',competition:'athletics-'+discipline,sport:'athletics',year:year,era:year?Math.floor(year/10)*10:0,participants:[],format:'program'};
   if(/\b(?:documentary|history|biography|american experience|this is your life|fire on the track)\b/.test(label)){result.format='documentary';return result;}
@@ -431,7 +431,10 @@
      var cue=['recreation-pool','recreation-snooker'],cueAvailable=pool.some(g=>cue.includes(g.info.competition)),matchAvailable=pool.some(g=>cue.includes(g.info.competition)&&g.info.format==='event');
      if(cueAvailable&&!cue.includes(info.competition))score+=40;
      if(matchAvailable&&cue.includes(info.competition)&&info.format!=='event')score+=32;
-    }if(Number(channel)===65){var media=group.rows[0].media||group.rows[0];if(Number(media.width)>1920||Number(media.height)>1080)score+=16;}recent.slice(-8).forEach(function(prior){if(Number(channel)===53&&prior.sport&&prior.sport===info.sport)score+=16;if(Number(channel)===66&&prior.programFamily&&prior.programFamily===info.programFamily)score+=12;if(prior.competition===info.competition)score+=4;if(prior.era&&prior.era===info.era)score+=1;info.participants.forEach(function(p){if(prior.participants.includes(p))score+=3;});});
+    }if(Number(channel)===65){var media=group.rows[0].media||group.rows[0];if(Number(media.width)>1920||Number(media.height)>1080)score+=16;
+      // This recording has a dark leader before the outdoor program starts.
+      if(group.key==='Bill_Dance_Outdoor_Fish_N_Bloopers_2002_VHSRip::Bill_Dance_Outdoor_Fish_N_Bloopers.mp4')score+=40;
+     }recent.slice(-8).forEach(function(prior){if(Number(channel)===53&&prior.sport&&prior.sport===info.sport)score+=16;if(Number(channel)===66&&prior.programFamily&&prior.programFamily===info.programFamily)score+=12;if(prior.competition===info.competition)score+=4;if(prior.era&&prior.era===info.era)score+=1;info.participants.forEach(function(p){if(prior.participants.includes(p))score+=3;});});
     if(derbyDue&&info.competition==='roller-derby')score-=100;
      if(info.year&&recentEditions?.has(info.year))score+=24;
      if(info.competition!=='olympics'&&recentDisciplines?.has(info.competition))score+=28;

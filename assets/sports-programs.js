@@ -432,8 +432,8 @@
      if(cueAvailable&&!cue.includes(info.competition))score+=40;
      if(matchAvailable&&cue.includes(info.competition)&&info.format!=='event')score+=32;
     }if(Number(channel)===65){var media=group.rows[0].media||group.rows[0];if(Number(media.width)>1920||Number(media.height)>1080)score+=16;
-      // This recording has a dark leader before the outdoor program starts.
-      if(group.key==='Bill_Dance_Outdoor_Fish_N_Bloopers_2002_VHSRip::Bill_Dance_Outdoor_Fish_N_Bloopers.mp4')score+=40;
+      // These recordings have dark leaders before the outdoor programs start.
+      if(['Bill_Dance_Outdoor_Fish_N_Bloopers_2002_VHSRip::Bill_Dance_Outdoor_Fish_N_Bloopers.mp4','garyborgerskillsofflyfishing::Gary Borger Skills of Fly Fishing.mp4'].includes(group.key))score+=40;
      }recent.slice(-8).forEach(function(prior){if(Number(channel)===53&&prior.sport&&prior.sport===info.sport)score+=16;if(Number(channel)===66&&prior.programFamily&&prior.programFamily===info.programFamily)score+=12;if(prior.competition===info.competition)score+=4;if(prior.era&&prior.era===info.era)score+=1;info.participants.forEach(function(p){if(prior.participants.includes(p))score+=3;});});
     if(derbyDue&&info.competition==='roller-derby')score-=100;
      if(info.year&&recentEditions?.has(info.year))score+=24;

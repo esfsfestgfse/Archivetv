@@ -9,14 +9,14 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.6.23</title>
+<title>REALSIGNAL · Retro Cable 7.6.24</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
 <script src="assets/ia-playback-shelf.js?v=7.6.23"></script>
-<script src="assets/sports-programs.js?v=7.6.23"></script>
+<script src="assets/sports-programs.js?v=7.6.24"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.1"></script>
 <!-- Source Suite starts verified YouTube playback on a cold tune. Warm the exact
@@ -1702,7 +1702,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.6.23-desktop-retro-cable";
+window.__ATV_BUILD="7.6.24-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -8533,7 +8533,7 @@ function iaSurfSkateSnowAllowed(item = {}) {
   if (['ian-and-jay-space-out-2024-07-07','Xcorps16TheMUSIChd2','Xcorps64NoodSailingHD2_201802','Xcorps4AIRBORNEhd2'].includes(source)) return false;
   const text = [item.title,item.seriesTitle,item.fileName,item.media?.sourceTitle,source,item.identifier || item.id,item.meta?.title]
     .filter(Boolean).join(' ').toLowerCase().replace(/[_./-]+/g,' ');
-  if (/\b(?:city council|council meeting|public hearing|politics|political|podcasts?|talk show|full movie comedy|surf school|surf nazis|surf ninjas|surf s up|johnny tsunami|johnny kapahala|chalet girl|out cold|fan made|parody|gameplay|video games?|simulator|press conference|software tutorial)\b/.test(text)) return false;
+  if (/\b(?:city council|council meeting|public hearing|politics|political|podcasts?|talk show|full movie comedy|surf school|surf nazis|surf ninjas|surf s up|johnny tsunami|johnny kapahala|chalet girl|out cold|balamory|cbeebies|fan made|parody|gameplay|video games?|simulator|press conference|software tutorial)\b/.test(text)) return false;
   // Specific reviewed mixed episodes contain actual skating, unlike the excluded sibling episodes.
   if (['Xcorps21ASRhd2','Xcorps25MOTOSK8hd2','Xcorps47BIGAIRhd2','heroin-roger-homage-2022','element-bams-or-bust-2008','girl-chocolate-badass-meets-dumbass-2007','fourstar-gang-of-fourstar-2009'].includes(source)) return true;
   return /\b(?:surf(?:ing)?|skateboard(?:ing)?|snowboard(?:ing)?|skiing|skate video|skate film|transworld|411 ?vm|411 video magazine|mack dawg|endless summer|september sessions|world industries|tree fort|lo fi skate explosion)\b/.test(text);
@@ -8547,7 +8547,7 @@ function iaSportingLifeAllowed(item = {}) {
   const meta = item.meta || {};
   const text = [item.title, item.seriesTitle, item.fileName, item.media?.sourceTitle,
     item.sourceIdentifier, item.identifier || item.id, meta.title].filter(Boolean).join(' ').toLowerCase().replace(/[_./-]+/g, ' ');
-  if (/\b(?:city council|council meeting|committee hearing|press conference|politics|political|concert|full performance|music video|podcast|commercial breaks|logo compilation|drupal|wordpress|web development|software tutorial|ed bassmaster|easy money|good will hunting|funny or die|twitch|full movie|feature film|cartoons?|animation|swimming|basketball|football|baseball|video games?|gameplay|simulation|public lecture|panel discussion|webinars?|seminars?|symposium|conference|home movies?)\b/.test(text)) return false;
+  if (/\b(?:city council|council meeting|committee hearing|press conference|politics|political|concert|full performance|music video|podcast|commercial breaks|logo compilation|drupal|wordpress|web development|software tutorial|access new jersey 37|ghost hunting|hunting ghosts|ghost hunt|paranormal investigation|ed bassmaster|easy money|good will hunting|funny or die|twitch|full movie|feature film|cartoons?|animation|swimming|basketball|football|baseball|video games?|gameplay|simulation|public lecture|panel discussion|webinars?|seminars?|symposium|conference|home movies?)\b/.test(text)) return false;
   // Equipment-buying listicles are not an outdoor program or field event.
   if (/\b(?:rifles?|guns?|crossbows?|hunting gear|hunting equipment)\b/.test(text) && /\b(?:you should avoid|quietly avoiding|poor accuracy|outdated designs|before you buy|buying guide)\b/.test(text)) return false;
   return /\b(?:fishing|fisherman|fishin'? hole|jerry mckinnis|hunting|angling|angler|archery|bowhunting|realtree|whitetail|bassmaster|buckmasters|mossy oak|trap and skeet|sporting clays|sporting dogs|american sportsman|bill dance|jimmy houston|babe winkelman|orlando wilson)\b/.test(text);

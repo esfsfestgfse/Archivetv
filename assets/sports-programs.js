@@ -65,6 +65,7 @@
   if(Number(channel)===76){
    if(/\b(?:nhra|drag rac(?:e|es|ing))\b/.test(text))return 'stockcar-drag';
    if(/\barca\b/.test(text))return 'stockcar-arca';
+   if(/\b(?:craftsman truck|super ?truck|truck series|california truck stop 300)\b/.test(text))return 'stockcar-truck';
    if(/\bnascar\b|\b01 1990 daytona 500 full broadcast\b|\b(?:daytona 500|talladega|brickyard 400)\b/.test(text))return 'stockcar-nascar';
    if(/\b(?:dirt track|sprint car|world of outlaws|pdtr|late model)\b/.test(text))return 'stockcar-dirt';
    return 'stockcar-short-track';

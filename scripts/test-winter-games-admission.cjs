@@ -45,3 +45,19 @@ test('the API preserves relay-only played exclusions when a viewer has no person
  const d=await(await api.fetch(new Request('https://api.invalid/api/v3/ia/queue',{method:'POST',body:JSON.stringify({channel:'74',serverCatalog:true,count:5,queries:['winter'],mediaTypes:['movies'],viewerRecentIds:[]})}),{RELAY:{fetch:async()=>Response.json(payload)}},{waitUntil:p=>pending.push(p)})).json();await Promise.allSettled(pending);
  assert.equal(d.items.length,5);assert.ok(d.items.every(x=>!watched.has(x.identifier)),'balancing cannot reintroduce a relay-excluded program');
 });
+
+test('Miracle on Ice hockey discs cannot enter under generic Winter Olympics filenames',async()=>{
+ const {catalogFallbackAllowed}=await import('../realsignal_api_v2_worker.js');
+ for(const disc of [1,2]){
+  const source='1980-2-22-winter-olympics-d-1',fileName='1980-2-22 Winter Olympics D'+disc+'.mp4';
+  const item=row(source+'::'+fileName,'1980-2-22 Winter Olympics Miracle On Ice USA vs USSR (KOMO)',{fileName});
+  item.media={...item.media,url:'https://archive.org/download/'+source+'/'+encodeURIComponent(fileName)};
+  assert.equal(relay.winter.gate('74',item),false,fileName);
+  assert.equal(catalogFallbackAllowed(item,{channel:'74'}),false,fileName);
+ }
+});
+test('winter openings span disciplines and editions before the large Sochi batches',()=>{
+ const rows=relay.winter.seeds('74',0).slice(0,9);
+ assert.ok(new Set(rows.map(row=>Sports.describe(row,74).competition)).size>=3);
+ assert.ok(new Set(rows.map(row=>row.year).filter(Boolean)).size>=3);
+});

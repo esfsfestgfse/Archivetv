@@ -972,3 +972,23 @@ test('the reviewed Fairway and Racquet Club opening rails mix their program fami
     assert.ok(racquet.some(title => sport.test(title)), racquet.join(' | '));
   }
 });
+
+test('Regatta and Stock Car Nation serve the balanced verified bank before cold Archive discovery',async()=>{
+  for(const [channel,themeTerms,first] of [['75',['regatta','sailing','rowing','swimming','diving','water polo'],'bevcamma-'],['76',['nascar','stock car','dirt track','sprint car','drag racing','arca','nhra'],'1998-arca-']]){
+    let searches=0;
+    const f=relay({},206,'',async url=>{
+      if(/advancedsearch|services\/search/.test(String(url))){searches++;return Response.json({response:{docs:[],numFound:0}});}
+      if(/\/metadata\//.test(String(url)))return Response.json({metadata:{},files:[]});
+      return new Response('x',{status:206,headers:{'content-type':'video/mp4'}});
+    });
+    const env={REALSIGNAL_QUEUE:{get:async()=>null,put:async()=>{}},IA_HARVEST_QUEUE:{send:async()=>{}}},pending=[];
+    const body={channel,iaRepair:true,count:3,queries:['mediatype:movies AND title:sport'],themeTerms,mediaTypes:['movies']};
+    const response=await f.worker.fetch(new Request('https://relay.invalid/ia/queue',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),env,{waitUntil:p=>pending.push(p)});
+    const payload=await response.json();
+    assert.equal(response.headers.get('X-Afterglow-Source'),'program-director-strict-recovery',channel);
+    assert.equal(payload.ready,3,channel);
+    assert.ok(payload.items.some(row=>row.sourceIdentifier.startsWith(first)),channel);
+    assert.equal(searches,0,channel);
+    await Promise.allSettled(pending);
+  }
+});

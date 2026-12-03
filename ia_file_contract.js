@@ -738,7 +738,7 @@ export function iaStockCarAllowed(item = {}) {
   const norm=value=>String(value||'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[_./-]+/g,' '),leaf=file.split('/').pop().replace(/(?:\.ia)?\.[^.]+$/i,''),generic=/^(?:(?:video|program|race|drag|title|vts)\W*\d*|\d+)$/i.test(leaf);
   const selected=norm(file&&!generic?file:[item.title,meta.title,file].filter(Boolean).join(' ')),text=selected+' '+norm(source);
   if(/^(?:CNN|FOXNEWS|HLN|KGO|KPIX|KNTV|KRON|WBAL|WJZ|WPVI|WTSP|WUSA|TELEARUBA)[A-Z0-9]*_/i.test(source))return false;
-  if(/\b(?:newsroom|anderson cooper|fox friends|fox news|hannity|jesse watters|political|politics|newscast|eyewitness news|news report|o reilly factor|bonnie hunt|louder with crowder|podcasts?|press conference|interview|driver education|driver safety|slot cars|model cars|video games?|gameplay|playthrough|longplay|simulation|nintendo|test drive unlimited|nascar racers|cartoons?|anime|talladega nights|full movie|feature film|tutorial|how to|spark plug|promo|promotional|film trailer)\b/.test(text))return false;
+  if(/\b(?:newsroom|anderson cooper|fox friends|fox news|hannity|jesse watters|political|politics|newscast|eyewitness news|news report|o reilly factor|bonnie hunt|louder with crowder|podcasts?|press conference|interview|driver education|driver safety|slot cars|model cars|nascar (?:the game|21 ignition|heat [2-5]|thunder 20\d\d)|video games?|gameplay|playthrough|longplay|simulation|nintendo|test drive unlimited|nascar racers|cartoons?|anime|talladega nights|full movie|feature film|tutorial|how to|spark plug|promo|promotional|film trailer)\b/.test(text))return false;
   if(/\b(?:formula (?:one|1|two|2|three|3)|f1|grand prix|indycar|indy car|indianapolis 500|indy 500|imsa|alms|le mans|endurance racing|motorcycle racing|motocross|bicycle racing)\b/.test(text))return false;
   const edition=norm(file.toLowerCase());
   if(/\b(?:dublado|subtitulado)\b|\b(?:russian|german|french|spanish|japanese|portuguese) (?:audio|commentary|broadcast|dubbed|subtitles|720p|1080p|mp4)\b/.test(edition))return false;
@@ -747,12 +747,13 @@ export function iaStockCarAllowed(item = {}) {
   if(/\b(?:partial|incomplete|fragment|highlights?|recaps?|clips?|previews?|trailers?|post race|rainout|year in review|season review|qualifying|practice|happy hour|on ?board|in car only)\b|\b(?:part|pt|cd|disc)\s*\d+\b/.test(selected))return false;
   if(/\bdays of thunder\b/.test(selected)&&!/\b(?:daytona 500|full race|full broadcast)\b/.test(selected))return false;
   if(reviewed&&file&&!/^(?:\d{1,2} +)?(?:(?:nascar|nsc) +)?(?:19|20)\d{2}\b/.test(norm(leaf)))return false;
-  const topic=/\b(?:nascar|stock ?car|dirt track|short track|sprint car|world of outlaws|late model racing|arca|nhra|drag rac(?:e|es|ing)|hot rod rac(?:e|es|ing)|daytona 500|talladega|brickyard)\b/;
-  if(!topic.test(text))return false;
+  const topic=/\b(?:nascar|stock ?car|dirt track|short track|sprint car|world of outlaws|late model (?:racing|championship)|arca|nhra|drag rac(?:e|es|ing)|hot rod rac(?:e|es|ing)|daytona 500|talladega|brickyard)\b/;
+  const truckRace=/\b(?:nascar (?:craftsman truck|super ?truck) series|california truck stop 300)\b/.test(selected);
+  if(!topic.test(text)&&!truckRace)return false;
   const format=/\b(?:rac(?:e|es|ing)|full broadcast|raw satellite feed|championships?|finals?|event|round|documentary|history)\b/.test(selected);
   const declared=/\b(?:full|complete) (?:race|broadcast|event)|\braw satellite feed\b|\b(?:documentary|history)\b/.test(selected);
   const value=String(media.runtime||item.runtime||item.duration||0).split(':').map(Number),seconds=value.every(Number.isFinite)?value.reduce((sum,v)=>sum*60+v,0):0;
-  return (format||reviewed)&&(reviewed||declared||seconds>=3600||index);
+  return (format||reviewed||truckRace)&&(reviewed||declared||seconds>=3600||index);
 }
 
 export function iaWaterSportsAllowed(item = {}) {
@@ -769,7 +770,7 @@ export function iaWaterSportsAllowed(item = {}) {
   const languageFile=norm(file.toLowerCase());
   if(/\b(?:swehd|schaatsen|purjehdus|olympiakisat|naisten|sd slo|dublado|subtitulado)\b/.test(languageFile))return false;
   if(/\b(?:swedish|norsk|finnish|russian|german|italian|spanish|japanese|french) (?:audio|commentary|broadcast|dubbed|subtitles|720p|1080p|hdtv|pdtv|webrip|mp4|m4v|webm)\b|\b(?:audio|commentary|language) (?:swedish|finnish|russian|german|italian|spanish|japanese|french)\b/.test(languageFile))return false;
-  if(/\b(?:athletics|equestrian|dressage|basketball|football|hockey|tennis|volleyball|boxing|skiing|snowboard|wrestling)\b/.test(selected))return false;
+  if(/\b(?:athletics|equestrian|dressage|basketball|football|hockey|tennis|volleyball|boxing|gymnastics|skiing|snowboard|wrestling)\b/.test(selected))return false;
   const water=/\b(?:sailing|sail regatta|sailboat rac(?:e|ing)|yacht rac(?:e|ing)|regatta|rowing|crew rac(?:e|ing)|canoe(?:ing)?|kayak(?:ing)?|swimming|diving|water ?polo|w polo|w w polo|aquatics)\b/;
   if(['2008_Beijing_Olympics','2016_Rio_Olympics_Aquatics'].includes(source)&&file&&!water.test(selected))return false;
   if(!water.test(text))return false;
@@ -786,7 +787,7 @@ export function iaWinterSportsAllowed(item = {}) {
   const norm=value=>String(value||'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[_./-]+/g,' ');
   const selected=norm(file),text=norm([item.title,meta.title,file,source].filter(Boolean).join(' '));
   // Shared winter tags cannot qualify a game, resort promo or unrelated collection child.
-  if(/\b(?:gameplay|video games?|gamevideoarchive|c64|playthrough|longplay|simulation|nintendo|anime|cartoon|bob the builder|little bear|full movie|feature film|podcasts?|talk show|news report|newscast|press conference|politics|protest|home movies?|family scenes|vacation|resort tour|opening day|open house|ribbon cutting|fundraiser|music video|concert|hair|ice hockey|roller skat(?:e|ing)|water ski(?:ing)?|waterskiing|tutorial|how to|lesson|workout|ski better|ski with a ranger)\b/.test(text))return false;
+  if(/\b(?:gameplay|video games?|gamevideoarchive|c64|playthrough|longplay|simulation|nintendo|anime|cartoon|bob the builder|little bear|full movie|feature film|podcasts?|talk show|news report|newscast|press conference|politics|protest|home movies?|family scenes|vacation|resort tour|opening day|open house|ribbon cutting|fundraiser|music video|concert|hair|hockey|miracle on ice|roller skat(?:e|ing)|water ski(?:ing)?|waterskiing|tutorial|how to|lesson|workout|ski better|ski with a ranger)\b/.test(text))return false;
   if(/\b(?:partial|fragment|incomplete|trailers?|promos?|previews?|teasers?|highlights?|clips?|recaps?|scenes|best of the meet|run of the meet)\b|\b(?:part|pt|cd|disc)\s*\d+\b/.test(text))return false;
   if(/\b(?:opening|closing) ceremon(?:y|ies)\b/.test(text)||/\bceremon(?:y|ies)\b/.test(selected)&&!/\b(?:finals?|competition|runs?)\b/.test(selected))return false;
   if(/\b(?:swedish|swehd|schaatsen|norsk|norwegian|sloveni[ae]n|sd slo|german|russian|rus|italian|japanese|spanish|french|dublado|subtitulado)\b/.test(norm(file.toLowerCase())))return false;

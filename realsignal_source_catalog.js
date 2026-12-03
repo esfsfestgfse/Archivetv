@@ -22,6 +22,7 @@ import { OK_ANIMATION_VERIFIED_SEED } from "./ok_animation_verified_seed.js";
 import { SOURCE_PROFILE_REGISTRY, channelSourceProfileKey } from "./channel_registry.js";
 import { reviewedWarFilms } from "./war_film_catalog.js";
 import { nascarCatalog, nascarReplayAllowed } from "./nascar_catalog.js";
+import { iaSportsChannel, iaSchoolSportsProgram } from "./ia_file_contract.js";
 import SourcePrograms from "./assets/source-program-policy.js";
 import PeerTubeMedia from "./assets/peertube-media.js";
 import { OK_PUBLIC_EMBED_MANIFEST } from "./ok_public_embed_catalog.js";
@@ -640,6 +641,7 @@ export function isOKSourceProfile(value) {
 
 export function qualifySourceItem(profile, item) {
   if (!profile || !item) return null;
+  if (iaSportsChannel(profile.profileKey) && iaSchoolSportsProgram(item)) return null;
   const warFilms = reviewedWarFilms(profile.profileKey);
   if (warFilms) {
     if (!SourcePrograms.allow(profile.profileKey, item)) return null;

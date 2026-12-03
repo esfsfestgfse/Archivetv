@@ -16,13 +16,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RealSignal">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>REALSIGNAL · Retro Cable 7.6.32</title>
+<title>REALSIGNAL · Retro Cable 7.6.33</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.32"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.33"></script>
 <script src="assets/sports-programs.js?v=7.6.32"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.19"></script>
@@ -1741,7 +1741,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    treated as fatal, ever, and (2) once the app finishes its first successful boot, later errors are
    logged quietly instead of taking over the screen -- the app clearly isn't "failed to start" if
    it already started. */
-window.__ATV_BUILD="7.6.32-mobile-retro-cable";
+window.__ATV_BUILD="7.6.33-mobile-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -7722,8 +7722,10 @@ function iaThemeMatches(item,sl){var terms=iaProgramThemeTerms(sl);if(!terms.len
    exemption from the station identity. Other stations keep their own rules. */
 function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const meta = item.meta || {}, media = item.media || meta.media || {};
-  if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
   const channel = String(rules.channel || '');
+  if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
+  if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
+  if (channel === '82' && /\b(?:home[ _-]+movies?|virtual[ _-]+hikes?)\b/i.test([item.title,item.fileName,media.fileName,meta.title].join(' '))) return true;
   if (channel === '65' && !iaSportingLifeAllowed(item)) return true;
   if (channel === '66' && !iaSurfSkateSnowAllowed(item)) return true;
   if (channel === '68' && !iaCoachingAllowed(item)) return true;
@@ -7990,6 +7992,31 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     || /\b(?:unofficial|homemade|bootleg)\b.{0,48}\b(?:film|movie|feature|parody|remake|reconstruction)\b|\b(?:film|movie|feature|parody|remake|reconstruction)\b.{0,48}\b(?:unofficial|homemade|bootleg)\b/.test(text);
 }
 
+
+function iaSportsChannel(channel) {
+  const key = String(channel || '');
+  return /^(?:5[0-9]|[67][0-9]|8[0-4]|130|573|nascar-classics|sports-film-room)$/.test(key);
+}
+
+function iaSchoolSportsProgram(item = {}) {
+  const meta = item.meta || {}, media = item.media || meta.media || {};
+  const identity = [item.title, item.name, item.shortName, item.displayName, item.shortDisplayName, item.headline, item.strEvent, item.strLeague, item.strHomeTeam, item.strAwayTeam,
+    item.fileName, item.identifier, item.id, item.sourceIdentifier, item.source_identifier, item.sourceTitle,
+    item.subject, item.subjects, item.tags, item.category, item.cat, item.level, item.league,
+    item.account, item.channelTitle, item.tvgId, item.provider,
+    meta.title, meta.fileName, meta.identifier, meta.sourceIdentifier, meta.subject,
+    media.fileName, media.sourceIdentifier, media.sourceTitle,
+    ...[item.url, item.mediaUrl, item.sourceUrl, media.url].filter(Boolean)
+      .map(value => String(value).replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/, 1)[0])]
+    .filter(Boolean).map(value => {
+      try { return decodeURIComponent(String(value)); } catch (_) { return String(value); }
+    }).join(' ').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase().replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ');
+  // Untagged state-meet tapes are identified as high-school meets in their Archive descriptions.
+  if (/\b(?:1990 west virginia|1992) state track meet laidley field charleston west virginia\b/.test(identity)) return true;
+  if (/\bvarsity\b/.test(identity) && !/\b(?:college|university|collegiate|ncaa|naia)\b/.test(identity)) return true;
+  return /\b(?:high\s*schools?|secondary schools?|interscholastic|junior varsity|nfhs|fhsaa|ghsa|ghsaa|ihsa|ihsaa|mhsaa|nhiaa|ohsaa|osaa|piaa|tssaa|khsaa|nchsaa|uil|wihsaa|wiaa|(?:boys|girls) (?:varsity|(?:(?:district |regional )?(?:basketball|football|baseball|soccer|softball|hockey|volleyball|wrestling)))|cif (?:state|southern|central|north coast|san diego|los angeles)|prep (?:sports|athletics|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling|championships?)|hs (?:vs|versus|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling)|jv (?:game|final|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling))\b/.test(identity);
+}
 
 function iaReviewedFileAllowed(item, channel) {
   if (!item || typeof item !== 'object') return false;
@@ -9612,7 +9639,7 @@ function v2NoirCatalogOrder(key,items){
   return seats.concat(routes.filter(function(item){return !primary.has(item);}));
 }
 function v2CatalogOrder(key,items,profileKey){if(profileKey==="film-noir-desk")return v2NoirCatalogOrder(key,items);if(/^NASCAR Classics$/i.test(String(key))&&typeof window!=="undefined"&&window.RealSignalSports){var recentSports=v2Recent(key);items=window.RealSignalSports.select(items,{channel:"nascar-classics",count:items.length,history:window.RealSignalSports.history(items,recentSports.slice().reverse()),seenKeys:recentSports.filter(function(x){return /^sports:/.test(x);})});}var recent=v2Recent(key),rejected=v2Rejected(key),shelf=v2Shelf(key),fresh=[],played=[];items.filter(function(item){return rejected.indexOf(String(item&&item.id||""))<0;}).forEach(function(item){(recent.indexOf(String(item.id||""))>=0?played:fresh).push(item);});if(typeof window!=="undefined"&&window.RealSignalSourcePrograms?.warFilmProfile?.(profileKey))return v2WarFilmOrder(key,fresh,played);if(/^OK(?: |Cartoon)/.test(key)&&window.RealSignalOKEmbed){var identities=store.get("v2recentPrograms:"+key,[]),series=store.get("v2recentSeries:"+key,[]);series=Array.isArray(series)?series:[];var unseen=fresh.filter(function(item){return !Array.isArray(identities)||identities.indexOf(window.RealSignalOKEmbed.programKey(item))<0&&(!item.musicVerified||identities.indexOf(item.identityReference)<0);}),pool=unseen.length?unseen:fresh.concat(played),newShows=pool.filter(function(item){var id=item&&!item.musicVerified&&item.seriesId?String(item.seriesId):"";return !id||series.indexOf(id)<0;}),oldShows=pool.filter(function(item){var id=item&&!item.musicVerified&&item.seriesId?String(item.seriesId):"";return id&&series.indexOf(id)>=0;}),out=window.RealSignalOKEmbed.order({intent:key==="OK Movie Channel"?"film":"television"},v2Shuffle(newShows).concat(v2Shuffle(oldShows)),store.get("v2recentArtists:"+key,[]));store.set("v2shelf:"+key,out.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return String(item.id||"");}));return out;}if(/^Vimeo (Movie|TV) Channel$/.test(key)){var out=v2Shuffle(fresh).concat(v2Shuffle(played));store.set("v2shelf:"+key,out.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return String(item.id||"");}));return out;}var order=v2Shuffle(fresh).concat(v2Shuffle(played)),cold=order.filter(function(item){return shelf.indexOf(String(item&&item.id||""))<0;}),warm=order.filter(function(item){return shelf.indexOf(String(item&&item.id||""))>=0;});if(cold.length>=Math.min(V2_SOURCE_READY_BUFFER,order.length))order=cold.concat(warm);else if(order.length>1){var previous=Number(store.get("v2offset:"+key,0))||0,step=Math.max(1,Math.min(V2_SOURCE_READY_BUFFER-1,order.length-1)),offset=(previous+step)%order.length;store.set("v2offset:"+key,offset);order=order.slice(offset).concat(order.slice(0,offset));}if(order.length)store.set("v2shelf:"+key,order.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return String(item&&item.id||"");}));return order;}
-function v2RightsOkay(value,provider,item){if(provider==="NASCAR Classics")return !!item&&item.officialReplay===true&&item.verification==="hls-vod-segment"&&Number(item.duration)>=3600&&/^https:\/\/va\.aws\.nascar\.com\/[^?#]+\.m3u8(?:[?]|$)/.test(String(item.url||""))&&/^https:\/\/classics\.nascar\.com\/video\/[A-Za-z0-9_~-]+$/.test(String(item.sourceUrl||""));var s=v2Text(value).toLowerCase();if(provider==="YouTube")return true;if(/vimeo|ok\.ru/i.test(String(provider||""))&&item&&item.embedAllowed===true)return true;if(!s||/unknown|all rights reserved/i.test(s))return false;return /creative commons|public domain|no known copyright|not aware of any.*copyright restriction|no known restriction|cc[- ]?(by|0|nc|sa)|attribution|free culture|unlicense|government work|copyright free/i.test(s);}
+function v2RightsOkay(value,provider,item){if(provider==="NASCAR Classics")return !!item&&!iaSchoolSportsProgram(item)&&item.officialReplay===true&&item.verification==="hls-vod-segment"&&Number(item.duration)>=3600&&/^https:\/\/va\.aws\.nascar\.com\/[^?#]+\.m3u8(?:[?]|$)/.test(String(item.url||""))&&/^https:\/\/classics\.nascar\.com\/video\/[A-Za-z0-9_~-]+$/.test(String(item.sourceUrl||""));var s=v2Text(value).toLowerCase();if(provider==="YouTube")return true;if(/vimeo|ok\.ru/i.test(String(provider||""))&&item&&item.embedAllowed===true)return true;if(!s||/unknown|all rights reserved/i.test(s))return false;return /creative commons|public domain|no known copyright|not aware of any.*copyright restriction|no known restriction|cc[- ]?(by|0|nc|sa)|attribution|free culture|unlicense|government work|copyright free/i.test(s);}
 function v2AspectRatio(value){if(value==null)return 0;if(Array.isArray(value)){for(var i=0;i<value.length;i++){var found=v2AspectRatio(value[i]);if(found)return found;}return 0;}if(typeof value==="number")return isFinite(value)&&value>0?value:0;if(typeof value==="string"){var pair=value.match(/(\d+(?:\.\d+)?)\s*[:x\/]\s*(\d+(?:\.\d+)?)/i);if(pair&&Number(pair[2]))return Number(pair[1])/Number(pair[2]);var widthAttr=value.match(/\bwidth\s*=\s*["']?(\d+(?:\.\d+)?)/i),heightAttr=value.match(/\bheight\s*=\s*["']?(\d+(?:\.\d+)?)/i);if(widthAttr&&heightAttr&&Number(heightAttr[1]))return Number(widthAttr[1])/Number(heightAttr[1]);var numeric=Number(value);return isFinite(numeric)&&numeric>0?numeric:0;}if(typeof value==="object"){var direct=v2AspectRatio(value.aspectRatio);if(direct)return direct;var width=Number(value.width||value.embedWidth||0),height=Number(value.height||value.embedHeight||0);if(width>0&&height>0)return width/height;var embedded=v2AspectRatio(value.embedHtml||value.html);if(embedded)return embedded;var fileRatio=v2AspectRatio(value.files);if(fileRatio)return fileRatio;var playlistRatio=v2AspectRatio(value.streamingPlaylists);if(playlistRatio)return playlistRatio;var thumb=value.thumbnails&&value.thumbnails[0];if(thumb)return v2AspectRatio(thumb);}return 0;}
 function v2Landscape(item){return v2AspectRatio(item)>=1.2;}
 /* Some PeerTube instances omit width/height on rendition records but expose a
@@ -9636,7 +9663,7 @@ function v2TermHit(hay,term){var t=v2Text(term).toLowerCase();if(!t)return false
 function v2QueryTokens(values){var out=[];(values||[]).forEach(function(value){v2Text(value).toLowerCase().split(/\s+/).forEach(function(word){word=word.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,"");if(word.length<4||/^(?:and|the|for|with|from|this|that|into|over|from|some|more)$/.test(word)||out.indexOf(word)>=0)return;out.push(word);});});return out;}
 function v2StrictProgramFallback(profile,item){var mode=profile.intent||"";if(!/^(?:animation|film|television|performance)$/.test(mode))return false;var title=v2Text(item&&item.title).toLowerCase(),hay=v2Text([item&&item.title,item&&item.description,item&&item.tags,item&&item.category,item&&item.account,item&&item.query]).toLowerCase();if(v2ProgramDeny(profile).some(function(t){return v2TermHit(hay,t)||hay.indexOf(v2Text(t).toLowerCase())>=0;}))return false;if(v2ProgramTitleDeny(profile).some(function(t){return v2TermHit(title,t);}))return false;return v2ProgramFormats(profile).some(function(t){return v2TermHit(title,t);});}
 function v2Relevant(profile,item){var title=v2Text(item.title).toLowerCase(),hay=v2Text([item.title,item.description,item.tags,item.subject,item.category,item.account,item.query]).toLowerCase(),identity=v2Text([item.title,item.tags,item.subject,item.category,item.account,item.query]).toLowerCase(),deny=v2ProgramDeny(profile),titleDeny=v2ProgramTitleDeny(profile),topics=v2ProgramTopics(profile),formats=v2ProgramFormats(profile),strict=/^(?:animation|film|television|performance)$/.test(profile.intent||"");if(!v2ProgramCategoryOkay(profile,item))return false;if(deny.some(function(t){return v2TermHit(hay,t)||hay.indexOf(v2Text(t).toLowerCase())>=0;}))return false;if(titleDeny.some(function(t){return v2TermHit(title,t);} ))return false;var topicIdentity=topics.some(function(t){return v2TermHit(identity,t);}),topicEvidence=topicIdentity||topics.some(function(t){return v2TermHit(hay,t);}),formatIdentity=formats.some(function(t){return v2TermHit(identity,t);}),formatEvidence=formatIdentity||formats.some(function(t){return v2TermHit(hay,t);});if(strict)return (topicEvidence&&formatEvidence&&formatIdentity)||(profile.profileKey==="black-stage"&&profile.formatRelaxed===true&&Number(item.duration)>=1200&&topicIdentity)||v2StrictProgramFallback(profile,item);var focus=v2SourceTokens(topics),focusHit=focus.some(function(t){return v2TermHit(identity,t);}),distinctive=focus.filter(function(t){return !/^(?:classic|production|network|broadcast|current|world|science|film|films|television|tv|video|videos|show|shows|program|programs|channel|media|story|stories)$/.test(t);}).some(function(t){return v2TermHit(identity,t);}),query=v2QueryTokens([item.query]),queryHits=query.filter(function(t){return v2TermHit(identity,t);}).length;return topicIdentity||distinctive||(topicEvidence&&formatEvidence)||(focusHit&&queryHits>=2);}
-function v2SourceProgramAllowed(profile,item){if(profile.profileKey==="film-noir-desk"&&!window.RealSignalSourcePrograms?.noirFilmKey)return false;if(window.RealSignalSourcePrograms&&typeof window.RealSignalSourcePrograms.allow==="function")return window.RealSignalSourcePrograms.allow(profile.profileKey,item);return !/^(?:cartoon-time-machine|garden-ledger|film-noir-desk)$/.test(profile.profileKey||"");}
+function v2SourceProgramAllowed(profile,item){if(/^(?:nascar-classics|sports-film-room)$/.test(profile.profileKey)&&iaSchoolSportsProgram(item))return false;if(profile.profileKey==="film-noir-desk"&&!window.RealSignalSourcePrograms?.noirFilmKey)return false;if(window.RealSignalSourcePrograms&&typeof window.RealSignalSourcePrograms.allow==="function")return window.RealSignalSourcePrograms.allow(profile.profileKey,item);return !/^(?:cartoon-time-machine|garden-ledger|film-noir-desk)$/.test(profile.profileKey||"");}
 function v2RestoreOKStartupItems(profile,state){
   var deferred=state.okStartupItems;
   if(!deferred?.length)return;
@@ -13170,7 +13197,8 @@ async function fetchSportsIPTV(){
 function sportsTVChannels(all){
   var out=[];
   (all||[]).forEach(function(channel){
-    var rows=tvChannelVariants(channel).filter(function(c){return !looksNonEnglish(String(c.cat||"")+" "+String(c.name||""));});
+    if(iaSchoolSportsProgram(channel))return;
+    var rows=tvChannelVariants(channel).filter(function(c){return !iaSchoolSportsProgram(c)&&!looksNonEnglish(String(c.cat||"")+" "+String(c.name||""));});
     if(rows.some(function(c){return /sport|motorsport|fight|racing|golf|tennis|boxing|wrestl|cricket|rugby|nfl|nba|mlb|nhl|soccer|football|outdoor/i.test(String(c.cat||"")+" "+String(c.name||""));}))out=out.concat(rows);
   });
   return mergeTVChannels(out);
@@ -14244,6 +14272,23 @@ async function ytUploads(handle){
   if(items.length) ytChannelCache[handle]=items;
   return items;
 }
+function sportsEventWithoutSchool(event) {
+  if (!event || iaSchoolSportsProgram(event)) return null;
+  function competitionAllowed(competition) {
+    if (iaSchoolSportsProgram(competition)) return false;
+    return !(competition.competitors || []).some(function(entry){
+      return iaSchoolSportsProgram(entry.team || entry.athlete || {});
+    });
+  }
+  var competitions = Array.isArray(event.competitions) ? event.competitions.filter(competitionAllowed) : event.competitions;
+  var groupings = Array.isArray(event.groupings) ? event.groupings.map(function(group){
+    return Object.assign({},group,{competitions:(group.competitions || []).filter(competitionAllowed)});
+  }).filter(function(group){return group.competitions.length;}) : event.groupings;
+  if ((event.competitions || []).length && !competitions.length && !(groupings || []).length) return null;
+  if ((event.groupings || []).length && !groupings.length && !(competitions || []).length) return null;
+  return Object.assign({},event,{competitions:competitions,groupings:groupings});
+}
+
 async function tuneSports(ch,sl,my){
   if(my!==token)return; hideOv(); setSig("live","ON AIR"); showNow(ch,sl,"Sports Center","");
   if(screenArea) screenArea.innerHTML='<div class="dc-screen sports-screen" id="dcScreen" style="flex-direction:column">'+
@@ -14386,7 +14431,7 @@ async function tuneSports(ch,sl,my){
         if((providerDay&&providerDay[0].replace(/-/g,"")!==dateQ)||(data.events.length&&!events.length)){
           stale++; return;
         }
-        results[i]={sp:sp,events:events};
+        results[i]={sp:sp,events:events.map(sportsEventWithoutSchool).filter(Boolean)};
       }catch(e){ if(!controller.signal.aborted)failed++; }
     });
     try{ await withTO(Promise.all(pending),SPORTS_COVERAGE_TIMEOUT); }
@@ -14528,6 +14573,9 @@ async function tuneSports(ch,sl,my){
         }
         return null;
       }
+      function sportsFeedBlocked(c,now){
+        return iaSchoolSportsProgram(c)||iaSchoolSportsProgram(sportsProgramme(c,now)||{});
+      }
       function scheduleGuideRedraw(now){
         clearTimeout(sportsGuideTimer);
         var change=Infinity;
@@ -14548,7 +14596,11 @@ async function tuneSports(ch,sl,my){
         var q=String(query||"").toLowerCase().trim(), live=sportsLiveMode==="live", notice="", incomplete=false;
         var now=Date.now();
         if(guide)scheduleGuideRedraw(now);
-        var modeRows=live?chans.filter(function(c){return trustedSportsFeed(c)&&sportsProgramme(c,now);}):chans;
+        if(selectedFeed&&sportsFeedBlocked(selectedFeed,now)){
+          stopTVPlayback(); selectedFeed=null;
+          var pane=$("tvPane"); if(pane){pane.textContent="";pane.classList.remove("tv-pane-live","tv3-playing","tv3-connecting");pane.classList.add("tv-pane-idle");}
+        }
+        var modeRows=chans.filter(function(c){return !sportsFeedBlocked(c,now)&&(!live||trustedSportsFeed(c)&&sportsProgramme(c,now));});
         var visible=q?modeRows.filter(function(c){ return (String(c.name||"")+" "+String(c.cat||"")+" "+String(c.src||"")).toLowerCase().indexOf(q)>-1; }):modeRows;
         if(live){
           if(guideLoading)notice="Loading live sports guide\u2026";
@@ -14582,7 +14634,9 @@ async function tuneSports(ch,sl,my){
       function wireSportsCards(){ if(!sportsListEl)return;
         sportsListEl.querySelectorAll("[data-ci]").forEach(function(el){ el.addEventListener("click",function(){
           sportsListEl.querySelectorAll("[data-ci]").forEach(function(x){x.classList.remove("sel");}); el.classList.add("sel");
-          var i=+el.dataset.ci; selectedFeed=chans[i]; window.__tvNoAdvance=true; playTV(selectedFeed,my,chans,i,1);
+          var i=+el.dataset.ci, feed=chans[i];
+          if(!feed||sportsFeedBlocked(feed,Date.now()))return;
+          selectedFeed=feed; window.__tvNoAdvance=true; playTV(selectedFeed,my,chans,i,1);
           try{ bodyEl.scrollTop=0; }catch(e){}
         }); });
       }
@@ -14627,7 +14681,7 @@ async function tuneSports(ch,sl,my){
       if(!curSport.espn) throw new Error("news only available for ESPN-covered sports right now");
       var d=await fetchSportsData("https://site.api.espn.com/apis/site/v2/sports/"+curSport.espn+"/news?limit=20","sportsnews");
       if(my!==token||sportsSubView!=="news")return;
-      var articles=(d&&d.articles)||[];
+      var articles=((d&&d.articles)||[]).filter(function(row){return !iaSchoolSportsProgram(row);});
       if(!articles.length){ bodyEl.innerHTML='<div class="pop-empty">No recent news for '+esch(curSport.label)+'.</div>'; return; }
       bodyEl.innerHTML=articles.map(function(a){
         var img=a.images&&a.images[0]&&a.images[0].url;
@@ -15080,7 +15134,7 @@ async function tuneSports(ch,sl,my){
           if(activeLeague&&activeLeague.id){
             var cd=await fetchSportsData("https://site.api.espn.com/apis/site/v2/sports/cricket/"+encodeURIComponent(activeLeague.id)+"/scoreboard","cricket");
             if(my!==token||curSport!==sp)return;
-            var cEvents=(cd&&cd.events)||[];
+            var cEvents=((cd&&cd.events)||[]).map(sportsEventWithoutSchool).filter(Boolean);
             if(cEvents.length){
               curEvents=cEvents.map(function(ev){
                 var comp=ev.competitions&&ev.competitions[0];
@@ -15095,7 +15149,7 @@ async function tuneSports(ch,sl,my){
           /* ESPN's cricket discovery came back empty (no currently active series, or the shape
              didn't match) -- fall back to TheSportsDB rather than show nothing */
           var d2c=await fetchSportsData("https://www.thesportsdb.com/api/v1/json/3/eventspastleague.php?id="+encodeURIComponent(sp.sdb),"sports").catch(function(){return null;});
-          var evsC=(d2c&&d2c.events)||[];
+          var evsC=((d2c&&d2c.events)||[]).filter(function(ev){return !iaSchoolSportsProgram(ev);});
           curEvents=evsC.map(function(ev){
             var hasNames=ev.strHomeTeam&&ev.strAwayTeam;
             if(hasNames){
@@ -15111,7 +15165,7 @@ async function tuneSports(ch,sl,my){
       } else if(sp.espn){
         var d=await fetchSportsData("https://site.api.espn.com/apis/site/v2/sports/"+sp.espn+"/scoreboard","sports");
         if(my!==token||curSport!==sp)return;
-        var rawEvents=(d&&d.events)||[]; var flat=[];
+        var rawEvents=((d&&d.events)||[]).map(sportsEventWithoutSchool).filter(Boolean); var flat=[];
         rawEvents.forEach(function(ev){
           if(ev.competitions&&ev.competitions.length){
             /* QA FIX: used to push the whole event with every competition bundled together, but
@@ -15144,7 +15198,7 @@ async function tuneSports(ch,sl,my){
         var d2=await fetchJSON(sdbBase+"eventspastleague.php?id="+encodeURIComponent(sp.sdb)).catch(function(){return null;});
         var dNext=await fetchJSON(sdbBase+"eventsnextleague.php?id="+encodeURIComponent(sp.sdb)).catch(function(){return null;});
         var past=(d2&&d2.events)||[], next=(dNext&&dNext.events)||[];
-        var evs=past.concat(next);
+        var evs=past.concat(next).filter(function(ev){return !iaSchoolSportsProgram(ev);});
         /* normalize TheSportsDB's shape to match ESPN's so renderScores() doesn't need two code
            paths -- but individual/combat sports on TheSportsDB don't reliably populate
            strHomeTeam/strAwayTeam the way team sports do (that's exactly why boxing showed "?"

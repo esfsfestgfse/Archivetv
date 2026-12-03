@@ -3644,6 +3644,16 @@ const IA_PROMOTED_ARCHIVE_BANKS = Object.freeze({
 /* Exact Archive files reviewed for format, date, and byte-range delivery.
    Channel 2 keeps its existing vintage quiz episodes alongside network series. */
 const IA_TARGETED_RECOVERY_BANKS = Object.freeze({
+  "82": [
+    {"identifier":"TheVistaGroup-AmazingGraceTheBlindAppalachianTrailThruhikerBillIrwin1992::1992 VHS • Amazing Grace, The Blind Appalachian Trail Thru-hiker Bill Irwin 60 FPS.ia.mp4","sourceIdentifier":"TheVistaGroup-AmazingGraceTheBlindAppalachianTrailThruhikerBillIrwin1992","fileName":"1992 VHS • Amazing Grace, The Blind Appalachian Trail Thru-hiker Bill Irwin 60 FPS.ia.mp4","title":"Amazing Grace: Bill Irwin Hikes the Appalachian Trail","year":1992,"subject":"landscape hiking, canoe camping, wilderness documentary","language":"eng","sourceUrl":"https://archive.org/details/TheVistaGroup-AmazingGraceTheBlindAppalachianTrailThruhikerBillIrwin1992","media":{"type":"video","url":"https://dn600301.us.archive.org/0/items/TheVistaGroup-AmazingGraceTheBlindAppalachianTrailThruhikerBillIrwin1992/1992%20VHS%20%E2%80%A2%20Amazing%20Grace%2C%20The%20Blind%20Appalachian%20Trail%20Thru-hiker%20Bill%20Irwin%2060%20FPS.ia.mp4","alts":["https://archive.org/download/TheVistaGroup-AmazingGraceTheBlindAppalachianTrailThruhikerBillIrwin1992/1992%20VHS%20%E2%80%A2%20Amazing%20Grace%2C%20The%20Blind%20Appalachian%20Trail%20Thru-hiker%20Bill%20Irwin%2060%20FPS.ia.mp4"],"runtime":1219,"width":640,"height":480,"verifiedAt":1796288116329,"verification":"transport","metadataVerifiedAt":1796288116329},"recoveryVerified":true,"genreVerified":true},
+    {"identifier":"Only_the_Essential_-_Pacific_Crest_Trail_Documentary::Only the Essential - Pacific Crest Trail Documentary-v8A0ad_2mPc.ia.mp4","sourceIdentifier":"Only_the_Essential_-_Pacific_Crest_Trail_Documentary","fileName":"Only the Essential - Pacific Crest Trail Documentary-v8A0ad_2mPc.ia.mp4","title":"Only the Essential: Pacific Crest Trail","year":2014,"subject":"landscape hiking, canoe camping, wilderness documentary","language":"eng","sourceUrl":"https://archive.org/details/Only_the_Essential_-_Pacific_Crest_Trail_Documentary","media":{"type":"video","url":"https://archive.org/download/Only_the_Essential_-_Pacific_Crest_Trail_Documentary/Only%20the%20Essential%20-%20Pacific%20Crest%20Trail%20Documentary-v8A0ad_2mPc.ia.mp4","alts":["https://dn800301.us.archive.org/0/items/Only_the_Essential_-_Pacific_Crest_Trail_Documentary/Only%20the%20Essential%20-%20Pacific%20Crest%20Trail%20Documentary-v8A0ad_2mPc.ia.mp4"],"runtime":2395,"width":1920,"height":1080,"verifiedAt":1796288116329,"verification":"transport","metadataVerifiedAt":1796288116329},"recoveryVerified":true,"genreVerified":true},
+    {"identifier":"nNzQqSBX7yFyhlOJa8PYJouUzpuimF::tmps__pzpnc.mp4","sourceIdentifier":"nNzQqSBX7yFyhlOJa8PYJouUzpuimF","fileName":"tmps__pzpnc.mp4","title":"Discovery: Journey Through the Wilderness","year":1970,"subject":"landscape hiking, canoe camping, wilderness documentary","language":"eng","sourceUrl":"https://archive.org/details/nNzQqSBX7yFyhlOJa8PYJouUzpuimF","media":{"type":"video","url":"https://dn600202.us.archive.org/0/items/nNzQqSBX7yFyhlOJa8PYJouUzpuimF/tmps__pzpnc.mp4","alts":["https://archive.org/download/nNzQqSBX7yFyhlOJa8PYJouUzpuimF/tmps__pzpnc.mp4"],"runtime":1336,"width":854,"height":480,"verifiedAt":1796288116329,"verification":"transport","metadataVerifiedAt":1796288116329},"recoveryVerified":true,"genreVerified":true},
+    {"identifier":"walking-west-with-freedom::Walking West With Freedom.mp4","sourceIdentifier":"walking-west-with-freedom","fileName":"Walking West With Freedom.mp4","title":"Walking West with Freedom: Pacific Crest Trail","year":2007,"subject":"landscape hiking, canoe camping, wilderness documentary","language":"eng","sourceUrl":"https://archive.org/details/walking-west-with-freedom","media":{"type":"video","url":"https://dn601209.us.archive.org/0/items/walking-west-with-freedom/Walking%20West%20With%20Freedom.mp4","alts":["https://archive.org/download/walking-west-with-freedom/Walking%20West%20With%20Freedom.mp4"],"runtime":5621,"width":640,"height":480,"verifiedAt":1796288116329,"verification":"transport","metadataVerifiedAt":1796288116329},"recoveryVerified":true,"genreVerified":true},
+    {"identifier":"trek-AT::Trek.mp4","sourceIdentifier":"trek-AT","fileName":"Trek.mp4","title":"TREK: A Journey on the Appalachian Trail","year":2003,"subject":"landscape hiking, canoe camping, wilderness documentary","language":"eng","sourceUrl":"https://archive.org/details/trek-AT","media":{"type":"video","url":"https://dn801206.us.archive.org/0/items/trek-AT/Trek.mp4","alts":["https://archive.org/download/trek-AT/Trek.mp4"],"runtime":6203,"width":640,"height":480,"verifiedAt":1796288116329,"verification":"transport","metadataVerifiedAt":1796288116329},"recoveryVerified":true,"genreVerified":true},
+    {"identifier":"nps-video-glba-beneath-the-reflections---a-journey-into-glacier-bay-s-unseen-wilderness::85ee14e6-e044-4fca-8f48-39b4c7082b941080p.mp4","sourceIdentifier":"nps-video-glba-beneath-the-reflections---a-journey-into-glacier-bay-s-unseen-wilderness","fileName":"85ee14e6-e044-4fca-8f48-39b4c7082b941080p.mp4","title":"Beneath the Reflections: Glacier Bay","subject":"landscape hiking, canoe camping, wilderness documentary","language":"eng","sourceUrl":"https://archive.org/details/nps-video-glba-beneath-the-reflections---a-journey-into-glacier-bay-s-unseen-wilderness","media":{"type":"video","url":"https://ia601906.us.archive.org/15/items/nps-video-glba-beneath-the-reflections---a-journey-into-glacier-bay-s-unseen-wilderness/85ee14e6-e044-4fca-8f48-39b4c7082b941080p.mp4","alts":["https://archive.org/download/nps-video-glba-beneath-the-reflections---a-journey-into-glacier-bay-s-unseen-wilderness/85ee14e6-e044-4fca-8f48-39b4c7082b941080p.mp4","https://ia801906.us.archive.org/15/items/nps-video-glba-beneath-the-reflections---a-journey-into-glacier-bay-s-unseen-wilderness/85ee14e6-e044-4fca-8f48-39b4c7082b941080p.mp4"],"runtime":1623,"width":1920,"height":1080,"verifiedAt":1796288116330,"verification":"transport","metadataVerifiedAt":1796288116330},"recoveryVerified":true,"genreVerified":true},
+    {"identifier":"PacificCrestTrailThruHike2014::Pacific Crest Trail Thru Hike 2014.mp4","sourceIdentifier":"PacificCrestTrailThruHike2014","fileName":"Pacific Crest Trail Thru Hike 2014.mp4","title":"Pacific Crest Trail Thru Hike","year":2014,"subject":"landscape hiking, canoe camping, wilderness documentary","language":"eng","sourceUrl":"https://archive.org/details/PacificCrestTrailThruHike2014","media":{"type":"video","url":"https://dn600200.us.archive.org/0/items/PacificCrestTrailThruHike2014/Pacific%20Crest%20Trail%20Thru%20Hike%202014.mp4","alts":["https://archive.org/download/PacificCrestTrailThruHike2014/Pacific%20Crest%20Trail%20Thru%20Hike%202014.mp4"],"runtime":2329,"width":1280,"height":720,"verifiedAt":1796288116330,"verification":"transport","metadataVerifiedAt":1796288116330},"recoveryVerified":true,"genreVerified":true},
+    {"identifier":"journeys-in-japan-hiking-the-sanin-coast-tottori-2007568-en::Journeys in Japan - Hiking the San'in Coast： Tottori [2007568-en].mp4","sourceIdentifier":"journeys-in-japan-hiking-the-sanin-coast-tottori-2007568-en","fileName":"Journeys in Japan - Hiking the San'in Coast： Tottori [2007568-en].mp4","title":"Journeys in Japan: Hiking the San’in Coast","subject":"landscape hiking, canoe camping, wilderness documentary","language":"eng","sourceUrl":"https://archive.org/details/journeys-in-japan-hiking-the-sanin-coast-tottori-2007568-en","media":{"type":"video","url":"https://ia600508.us.archive.org/4/items/journeys-in-japan-hiking-the-sanin-coast-tottori-2007568-en/Journeys%20in%20Japan%20-%20Hiking%20the%20San'in%20Coast%EF%BC%9A%20Tottori%20%5B2007568-en%5D.mp4","alts":["https://archive.org/download/journeys-in-japan-hiking-the-sanin-coast-tottori-2007568-en/Journeys%20in%20Japan%20-%20Hiking%20the%20San'in%20Coast%EF%BC%9A%20Tottori%20%5B2007568-en%5D.mp4","https://ia800508.us.archive.org/4/items/journeys-in-japan-hiking-the-sanin-coast-tottori-2007568-en/Journeys%20in%20Japan%20-%20Hiking%20the%20San'in%20Coast%EF%BC%9A%20Tottori%20%5B2007568-en%5D.mp4"],"runtime":1679,"width":854,"height":480,"verifiedAt":1796288116330,"verification":"transport","metadataVerifiedAt":1796288116330},"recoveryVerified":true,"genreVerified":true}
+  ],
   "74": [
     {"identifier":"wfktvme-U.S._Biathlon_National_Championships_-_Day_1::U.S._Biathlon_National_Championships_-_Day_1.mp4","sourceIdentifier":"wfktvme-U.S._Biathlon_National_Championships_-_Day_1","fileName":"U.S._Biathlon_National_Championships_-_Day_1.mp4","title":"U.S. Biathlon National Championships · Day 1 (2024)","year":2024,"subject":"biathlon winter sports","genreVerified":true,"recoveryVerified":true,"media":{"type":"video","url":"https://dn800302.us.archive.org/0/items/wfktvme-U.S._Biathlon_National_Championships_-_Day_1/U.S._Biathlon_National_Championships_-_Day_1.mp4","alts":["https://archive.org/download/wfktvme-U.S._Biathlon_National_Championships_-_Day_1/U.S._Biathlon_National_Championships_-_Day_1.mp4"],"sourceIdentifier":"wfktvme-U.S._Biathlon_National_Championships_-_Day_1","fileName":"U.S._Biathlon_National_Championships_-_Day_1.mp4","sourceTitle":"U.S. Biathlon National Championships · Day 1 (2024)","sourceUrl":"https://archive.org/details/wfktvme-U.S._Biathlon_National_Championships_-_Day_1","metadataVerifiedAt":"2026-12-03","runtime":14951.65,"width":854,"height":480,"size":1483103439}},
     {"identifier":"wfktvme-U.S._Biathlon_National_Championships_-_Day2::U.S._Biathlon_National_Championships_-_Day2.mp4","sourceIdentifier":"wfktvme-U.S._Biathlon_National_Championships_-_Day2","fileName":"U.S._Biathlon_National_Championships_-_Day2.mp4","title":"U.S. Biathlon National Championships · Day 2 (2024)","year":2024,"subject":"biathlon winter sports","genreVerified":true,"recoveryVerified":true,"media":{"type":"video","url":"https://dn600307.us.archive.org/0/items/wfktvme-U.S._Biathlon_National_Championships_-_Day2/U.S._Biathlon_National_Championships_-_Day2.mp4","alts":["https://archive.org/download/wfktvme-U.S._Biathlon_National_Championships_-_Day2/U.S._Biathlon_National_Championships_-_Day2.mp4"],"sourceIdentifier":"wfktvme-U.S._Biathlon_National_Championships_-_Day2","fileName":"U.S._Biathlon_National_Championships_-_Day2.mp4","sourceTitle":"U.S. Biathlon National Championships · Day 2 (2024)","sourceUrl":"https://archive.org/details/wfktvme-U.S._Biathlon_National_Championships_-_Day2","metadataVerifiedAt":"2026-12-03","runtime":22977.54,"width":854,"height":480,"size":2267797616}},
@@ -6212,8 +6222,10 @@ function iaModernGameShowAllowed(item = {}) {
 
 function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const meta = item.meta || {}, media = item.media || meta.media || {};
-  if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
   const channel = String(rules.channel || '');
+  if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
+  if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
+  if (channel === '82' && /\b(?:home[ _-]+movies?|virtual[ _-]+hikes?)\b/i.test([item.title,item.fileName,media.fileName,meta.title].join(' '))) return true;
   if (channel === '65' && !iaSportingLifeAllowed(item)) return true;
   if (channel === '66' && !iaSurfSkateSnowAllowed(item)) return true;
   if (channel === '68' && !iaCoachingAllowed(item)) return true;
@@ -6480,6 +6492,31 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     || /\b(?:unofficial|homemade|bootleg)\b.{0,48}\b(?:film|movie|feature|parody|remake|reconstruction)\b|\b(?:film|movie|feature|parody|remake|reconstruction)\b.{0,48}\b(?:unofficial|homemade|bootleg)\b/.test(text);
 }
 
+
+function iaSportsChannel(channel) {
+  const key = String(channel || '');
+  return /^(?:5[0-9]|[67][0-9]|8[0-4]|130|573|nascar-classics|sports-film-room)$/.test(key);
+}
+
+function iaSchoolSportsProgram(item = {}) {
+  const meta = item.meta || {}, media = item.media || meta.media || {};
+  const identity = [item.title, item.name, item.shortName, item.displayName, item.shortDisplayName, item.headline, item.strEvent, item.strLeague, item.strHomeTeam, item.strAwayTeam,
+    item.fileName, item.identifier, item.id, item.sourceIdentifier, item.source_identifier, item.sourceTitle,
+    item.subject, item.subjects, item.tags, item.category, item.cat, item.level, item.league,
+    item.account, item.channelTitle, item.tvgId, item.provider,
+    meta.title, meta.fileName, meta.identifier, meta.sourceIdentifier, meta.subject,
+    media.fileName, media.sourceIdentifier, media.sourceTitle,
+    ...[item.url, item.mediaUrl, item.sourceUrl, media.url].filter(Boolean)
+      .map(value => String(value).replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/, 1)[0])]
+    .filter(Boolean).map(value => {
+      try { return decodeURIComponent(String(value)); } catch (_) { return String(value); }
+    }).join(' ').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase().replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ');
+  // Untagged state-meet tapes are identified as high-school meets in their Archive descriptions.
+  if (/\b(?:1990 west virginia|1992) state track meet laidley field charleston west virginia\b/.test(identity)) return true;
+  if (/\bvarsity\b/.test(identity) && !/\b(?:college|university|collegiate|ncaa|naia)\b/.test(identity)) return true;
+  return /\b(?:high\s*schools?|secondary schools?|interscholastic|junior varsity|nfhs|fhsaa|ghsa|ghsaa|ihsa|ihsaa|mhsaa|nhiaa|ohsaa|osaa|piaa|tssaa|khsaa|nchsaa|uil|wihsaa|wiaa|(?:boys|girls) (?:varsity|(?:(?:district |regional )?(?:basketball|football|baseball|soccer|softball|hockey|volleyball|wrestling)))|cif (?:state|southern|central|north coast|san diego|los angeles)|prep (?:sports|athletics|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling|championships?)|hs (?:vs|versus|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling)|jv (?:game|final|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling))\b/.test(identity);
+}
 
 function iaReviewedFileAllowed(item, channel) {
   if (!item || typeof item !== 'object') return false;
@@ -9906,7 +9943,7 @@ function orderedIaEmergencySeeds(channel, rotation) {
   for (let i = 0; i < Math.max(0,...vaultBanks.map(bank => bank.length)); i++) for (const bank of vaultBanks) if (bank[i]) vaultFiles.push(bank[i]);
   const ownedFiles = ["77","78","79"].includes(String(channel)) ? IA_VERIFIED_FILE_DEPTH_RAILS[String(channel)] || [] : [];
   const ownedParents = new Set(ownedFiles.map(item => item.sourceIdentifier)), ownedIds = new Set(ownedFiles.map(item => item.identifier));
-  const openingRail = ["2", "3", "13", "14", "15", "17", "18", "19", "20", "22", "55", "56", "57", "58", "59", "60", "62", "63", "64", "65", "66", "71", "72", "73", "74", "75", "76"].includes(String(channel)) ? IA_TARGETED_RECOVERY_BANKS[String(channel)] || [] : [];
+  const openingRail = ["2", "3", "13", "14", "15", "17", "18", "19", "20", "22", "55", "56", "57", "58", "59", "60", "62", "63", "64", "65", "66", "71", "72", "73", "74", "75", "76", "82"].includes(String(channel)) ? IA_TARGETED_RECOVERY_BANKS[String(channel)] || [] : [];
   const golfLessons = String(channel) === "71" ? IA_VERIFIED_FILE_DEPTH_RAILS["68"].filter(item => /\bgolf\b/i.test(item.title) && item.media?.runtime >= 2700 && iaStationQualityGate(channel,item)) : [];
   const borrowedRaces = String(channel) === "54" ? IA_VERIFIED_FILE_DEPTH_RAILS["77"].filter(item => iaStationQualityGate("54", item)) : [];
   const rawSeeds = ownedFiles.concat(vaultFiles, openingRail, golfLessons)
@@ -9947,10 +9984,11 @@ function orderedIaEmergencySeeds(channel, rotation) {
     if (source && fileName) fileParents.add(source);
   }
   const seen = new Set();
+  const checkStationProgram = ["52","53","54","55","56","57","58","59","60","61","62","63","64","66","68","69","70","71","72","73","74","75","76","77","78","79","82"].includes(String(channel));
+  const excludeSchoolSports = iaSportsChannel(channel);
   const seeds = rawSeeds.filter((item) => {
-    // This lane now promises race broadcasts. Direct cold-start recovery must
-    // apply the same admission as search, cached catalogs, and the player.
-    if (["52","53","54","55","56","57","58","59","60","61","62","63","64","66","68","69","70","71","72","73","74","75","76","77","78","79"].includes(String(channel)) && !iaStationQualityGate(channel,item)) return false;
+    // Direct recovery uses the same editorial exclusions as the catalog and player.
+    if (checkStationProgram ? !iaStationQualityGate(channel,item) : excludeSchoolSports && iaSchoolSportsProgram(item)) return false;
     const rawIdentifier = String(item && item.identifier || "");
     const source = String(item && item.sourceIdentifier || (rawIdentifier.includes("::") ? rawIdentifier.split("::")[0] : rawIdentifier));
     const fileName = String(item && item.fileName || (rawIdentifier.includes("::") ? rawIdentifier.slice(rawIdentifier.indexOf("::") + 2) : ""));
@@ -12298,6 +12336,7 @@ async function getIaQueue(request, url, env, ctx) {
   const fileContract = { ...(body && body.iaRepair === true ? { fileContract: "ia-file-1" } : {}),
     ...(IA_MEASURED_DEPTH_CHANNELS.has(channel) ? { stationDepthPolicy: channel === "83" ? "reviewed-files-5629" : ["81", "128"].includes(channel) ? "reviewed-files-5626" : ["66", "80", "212"].includes(channel) ? "reviewed-files-5624" : ["200", "201"].includes(channel) ? "reviewed-files-5623" : "reviewed-files-5622" } : {}),
     ...(channel === "705" ? { stationFileIdentity: "exact-halloween-files-5627" } : {}),
+    ...(iaSportsChannel(channel) ? { excludeSchoolSports: 1 } : {}),
     ...(["71","72"].includes(channel) ? { stationSportsPolicy: "broadcast-depth-7631" } : {}),
     ...(channel === "60" ? { stationSportsPolicy: "hockey-programs-7618" } : {}),
     ...(channel === "51" ? { stationSportsPolicy: "nfl-programs-7613" } : {}),

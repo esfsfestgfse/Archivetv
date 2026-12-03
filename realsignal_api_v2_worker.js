@@ -6,7 +6,7 @@
  */
 
 import { SessionRotation, archiveIdentityPilot, familyId } from "./realsignal_api_rotation.js";
-import { normalizeIaFileRecord, qualifyIaFileRecord, iaMinimumFileRuntimeSeconds, iaGameShowEraAllowed, iaGameShowYear, iaReviewedCartoonSource, iaKnownVideoPolicyViolation, iaSportingLifeAllowed, iaCourtroomAllowed, iaCookingAllowed, iaHuntingAllowed, iaReviewedFileAllowed } from "./ia_file_contract.js";
+import { normalizeIaFileRecord, qualifyIaFileRecord, iaMinimumFileRuntimeSeconds, iaGameShowEraAllowed, iaGameShowYear, iaReviewedCartoonSource, iaSportsChannel, iaSchoolSportsProgram, iaKnownVideoPolicyViolation, iaSportingLifeAllowed, iaCourtroomAllowed, iaCookingAllowed, iaHuntingAllowed, iaReviewedFileAllowed } from "./ia_file_contract.js";
 import { archiveMovieChannel, archiveMovieDiscovery, archiveMovieReleaseYear, balanceArchiveMovieEras } from "./ia_movie_programs.js";
 import { EdgeRateLimiter } from "./realsignal_api_rate_limit.js";
 import { RokuSession } from "./realsignal_roku_session.js";
@@ -926,6 +926,7 @@ function rotateCatalogItems(items, rotation) {
 }
 
 function catalogFallbackAllowed(item, body) {
+  if (item && body && body.sourceCatalog === true && iaSportsChannel(body.channel) && iaSchoolSportsProgram(item)) return false;
   if (body && body.sourceCatalog === true && !SourcePrograms.allow(body.channel, item)) return false;
   if (body && body.sourceCatalog !== true && !iaReviewedFileAllowed(item, body.channel)) return false;
   if (body && body.sourceCatalog !== true && String(body.channel) === '80' && !iaHuntingAllowed(item)) return false;
@@ -2031,12 +2032,12 @@ async function handleQueue(request, env, ctx, id) {
       return prepared;
     }
   }
-  const hasReadyBackup = ['2', '3', '10', '14', '15', '17', '18', '19', '20', '61', '62', '63', '65', '108'].includes(String(body.channel)) || (String(body.channel) === '502' && archiveIdentityPilot(body.channel, body.archiveProgramIdentity));
+  const hasReadyBackup = ['2', '3', '10', '14', '15', '17', '18', '19', '20', '61', '62', '63', '65', '81', '82', '108'].includes(String(body.channel)) || (String(body.channel) === '502' && archiveIdentityPilot(body.channel, body.archiveProgramIdentity));
   const warmDeferredIds = body.iaRepair === true && body.sourceCatalog !== true && body.sessionRefill === true &&
     hasReadyBackup && Array.isArray(body.warmDeferredIds)
     ? [...new Set(body.warmDeferredIds.slice(0,32).filter(id => typeof id === 'string' && id.length > 0 && id.length <= 500 && !/[\r\n]/.test(id)))] : [];
   const pendingPlaybackIds = body.iaRepair === true && body.sourceCatalog !== true && body.sessionRefill === true &&
-    ["2", "3", "10", "14", "15", "17", "18", "19", "20", "61", "62", "63", "65"].includes(String(body.channel)) && Array.isArray(body.pendingPlaybackIds)
+    ["2", "3", "10", "14", "15", "17", "18", "19", "20", "61", "62", "63", "65", "81", "82"].includes(String(body.channel)) && Array.isArray(body.pendingPlaybackIds)
     ? [...new Set(body.pendingPlaybackIds.slice(0, 32).filter(id => typeof id === "string" && id.length > 0 && id.length <= 500 && !/[\r\n]/.test(id)))] : [];
   body = { ...body, warmDeferredIds, pendingPlaybackIds };
   const requestedServerCatalog = body.serverCatalog === true;
@@ -2064,10 +2065,12 @@ async function handleQueue(request, env, ctx, id) {
       upstreamBody.hydrationPreferredIds = state.reservationIds || [];
       // Fast skips already have a qualified catalog in the session. Serving
       // it directly keeps a fresh Archive discovery request off that path.
+      const outdoorRefill = ["81", "82"].includes(String(body.channel));
       const reviewedBroadcastBatch = ["2", "3", "10", "14", "15", "17", "18", "19", "20", "57", "60", "61", "62", "63", "65"].includes(String(body.channel));
-      const hasDeepSession = reviewedBroadcastBatch ? state.catalogSize >= 16 : warmDeferredIds.length > 0 || (preparedStart
+      const hasDeepSession = outdoorRefill ? state.catalogSize >= 3 : reviewedBroadcastBatch ? state.catalogSize >= 16 : warmDeferredIds.length > 0 || (preparedStart
         ? state.catalogSize > IA_PREPARED_START_MAX_ITEMS : String(body.channel) === "150");
-      const readyTarget = warmDeferredIds.length ? 2 : count;
+      // A qualified unseen outdoor program can start while the rest refills in the background.
+      const readyTarget = outdoorRefill ? 1 : warmDeferredIds.length ? 2 : count;
       if (body.sessionRefill === true && hasDeepSession && state.exhaustion?.unseenBeforeSelection >= readyTarget) {
         const refill = await rotateShelf(env, { ...body, deferCycleReset: true }, { items: [], ready: 0 }, request);
         if (refill.payload.ready >= readyTarget) {

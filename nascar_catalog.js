@@ -2,6 +2,7 @@
  * clients consume the same verified race records and rolling history as other
  * sources. Public replays remain NASCAR's content, not public-domain media. */
 import { NASCAR_VERIFIED_SEED } from './nascar_verified_seed.js';
+import { iaSchoolSportsProgram } from './ia_file_contract.js';
 
 const API = 'https://apiv3.videoflow.io/ch/vfc-veql4g7blzgd';
 const SEARCH = '/pages/wszPshklHN/sections/SIvJii7uAC/content';
@@ -12,6 +13,7 @@ function mediaUrl(value) {
 }
 export function nascarReplayAllowed(item) {
   if (!item || item.officialReplay !== true || item.verification !== 'hls-vod-segment' || item.provider !== 'NASCAR Classics') return false;
+  if (iaSchoolSportsProgram(item)) return false;
   const id = String(item.id || ''), match = String(item.sourceUrl || '').match(/^https:\/\/classics\.nascar\.com\/video\/([A-Za-z0-9_-]+)(?:~[A-Za-z0-9_~-]+)?$/);
   return !!match && id === 'nascar:' + match[1] && !!mediaUrl(item.url) && /\.m3u8(?:\?|$)/i.test(item.url) &&
     Number(item.duration) >= 3600 && Number(item.aspectRatio || Number(item.width) / Number(item.height)) >= 1.2 &&

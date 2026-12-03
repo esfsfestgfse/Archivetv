@@ -131,7 +131,8 @@ function sportsDesk(file, dependencies = {}) {
   };
   vm.createContext(scope);
   for (const [start, end] of [['function withTO(', 'function fetchJSON('],
-    ['var epgNow=', 'async function fetchSportsIPTV('], ['async function tuneSports(', '/* Public WebSDR']]) {
+    ['function iaSchoolSportsProgram(', 'function iaReviewedFileAllowed('],
+    ['var epgNow=', 'async function fetchSportsIPTV('], ['function sportsEventWithoutSchool(', '/* Public WebSDR']]) {
     vm.runInContext(source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start))), scope);
   }
   scope.tuneSports({ num: 50 }, {}, 1);
@@ -181,6 +182,31 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
       assert.match(desk.body.innerHTML, expected);
       if (absent) assert.doesNotMatch(desk.body.innerHTML, absent);
     }
+  });
+
+  test(file + ': Live sports schedules omit school events and still expose college broadcasts', async () => {
+    let selected;
+    const desk = sportsDesk(file, {
+      fetchSportsData: async () => ({ events: [
+        sportsEvent('NFHS State Basketball Final'), sportsEvent('College Championship')
+      ] }),
+      fetch: async () => guideResponse(epgProgramme('one','20261122170000','20261122190000','High School Football') +
+        epgProgramme('two','20261122170000','20261122190000','College Football')),
+      playTV: feed => { selected = feed; }
+    });
+    desk.tab('today');
+    await flushSports();
+    assert.match(desk.body.innerHTML, /College Championship/);
+    assert.doesNotMatch(desk.body.innerHTML, /NFHS/);
+    desk.tab('livetv');
+    await flushSports();
+    for (const mode of ['healthy','live']) {
+      desk.mode(mode);
+      assert.match(desk.list.innerHTML, /College Football/);
+      assert.doesNotMatch(desk.list.innerHTML, /Arena One|High School/);
+    }
+    desk.selectFeed(1);
+    assert.equal(selected?.name, 'Arena Two');
   });
 
   test(file + ': On Today has a 10s deadline, preserves partial results and ignores prior dates', async () => {

@@ -23,8 +23,10 @@ const FEATURES = new Set(['100', '101', '102', '103', '105', '106', '108', '110'
 // Full file qualification is separate. Original cartoon shorts and TV satire remain allowed.
 export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const meta = item.meta || {}, media = item.media || meta.media || {};
-  if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
   const channel = String(rules.channel || '');
+  if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
+  if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
+  if (channel === '82' && /\b(?:home[ _-]+movies?|virtual[ _-]+hikes?)\b/i.test([item.title,item.fileName,media.fileName,meta.title].join(' '))) return true;
   if (channel === '65' && !iaSportingLifeAllowed(item)) return true;
   if (channel === '66' && !iaSurfSkateSnowAllowed(item)) return true;
   if (channel === '68' && !iaCoachingAllowed(item)) return true;
@@ -289,6 +291,31 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     .replace(/<[^>]+>/g, ' ').normalize('NFKD').toLowerCase().replace(/[_-]+/g, ' ');
   return /\b(?:pod\s?casts?|vodcasts?|fan\s?(?:made|film|movie|edit|production|fic)|reaction video)\b|\b(?:portrait|vertical)\s+(?:video|format|orientation|mode|footage|clip)\b|\b(?:shot|filmed|recorded|uploaded) in (?:portrait|vertical)\b|9\s*:\s*16|1080\s*[x×]\s*1920|#shorts\b|\byoutube shorts\b/.test(text)
     || /\b(?:unofficial|homemade|bootleg)\b.{0,48}\b(?:film|movie|feature|parody|remake|reconstruction)\b|\b(?:film|movie|feature|parody|remake|reconstruction)\b.{0,48}\b(?:unofficial|homemade|bootleg)\b/.test(text);
+}
+
+export function iaSportsChannel(channel) {
+  const key = String(channel || '');
+  return /^(?:5[0-9]|[67][0-9]|8[0-4]|130|573|nascar-classics|sports-film-room)$/.test(key);
+}
+
+export function iaSchoolSportsProgram(item = {}) {
+  const meta = item.meta || {}, media = item.media || meta.media || {};
+  const identity = [item.title, item.name, item.shortName, item.displayName, item.shortDisplayName, item.headline, item.strEvent, item.strLeague, item.strHomeTeam, item.strAwayTeam,
+    item.fileName, item.identifier, item.id, item.sourceIdentifier, item.source_identifier, item.sourceTitle,
+    item.subject, item.subjects, item.tags, item.category, item.cat, item.level, item.league,
+    item.account, item.channelTitle, item.tvgId, item.provider,
+    meta.title, meta.fileName, meta.identifier, meta.sourceIdentifier, meta.subject,
+    media.fileName, media.sourceIdentifier, media.sourceTitle,
+    ...[item.url, item.mediaUrl, item.sourceUrl, media.url].filter(Boolean)
+      .map(value => String(value).replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/, 1)[0])]
+    .filter(Boolean).map(value => {
+      try { return decodeURIComponent(String(value)); } catch (_) { return String(value); }
+    }).join(' ').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase().replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ');
+  // Untagged state-meet tapes are identified as high-school meets in their Archive descriptions.
+  if (/\b(?:1990 west virginia|1992) state track meet laidley field charleston west virginia\b/.test(identity)) return true;
+  if (/\bvarsity\b/.test(identity) && !/\b(?:college|university|collegiate|ncaa|naia)\b/.test(identity)) return true;
+  return /\b(?:high\s*schools?|secondary schools?|interscholastic|junior varsity|nfhs|fhsaa|ghsa|ghsaa|ihsa|ihsaa|mhsaa|nhiaa|ohsaa|osaa|piaa|tssaa|khsaa|nchsaa|uil|wihsaa|wiaa|(?:boys|girls) (?:varsity|(?:(?:district |regional )?(?:basketball|football|baseball|soccer|softball|hockey|volleyball|wrestling)))|cif (?:state|southern|central|north coast|san diego|los angeles)|prep (?:sports|athletics|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling|championships?)|hs (?:vs|versus|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling)|jv (?:game|final|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling))\b/.test(identity);
 }
 
 export function iaReviewedFileAllowed(item, channel) {

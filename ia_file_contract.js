@@ -232,6 +232,19 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     // in descriptions of intermission coverage inside a complete broadcast.
     const sportsText = [item.title,item.identifier || item.id,item.sourceIdentifier,item.fileName,media.fileName,meta.title,meta.sourceIdentifier,meta.fileName].filter(Boolean).join(' ').toLowerCase().replace(/[_./-]+/g,' ').replace(/\b(?:with|without)(?: original)? commercial(?: break)?s\b/g,' ');
     if (/\b(?:highlights?|clips?|recaps?|condensed|abridged|incomplete|partial|previews?|trailers?|promos?|commercials?|interviews?|post match|press conference|gameplay|longplay|playthrough|video games?|simulation|ytp|youtube poop|grand slam tennis 2|andre agassi tennis|asg golf)\b/.test(sportsText)) return true;
+    if (channel === '71' || channel === '72') {
+      const id = String(item.identifier || item.id || '');
+      const file = item.fileName || media.fileName || meta.fileName || id.split('::')[1];
+      const ready = Boolean(media.url || item.url || item.mediaUrl || file);
+      const selected = [item.title || meta.title,file].filter(Boolean).join(' ')
+        .replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[_./-]+/g,' ');
+      if (/\b(?:home movies?|court hearing|district court|city council|planning commission|strawberry festival|video essay|talk show|podcasts?|s\d{1,2}\s*e\d{1,3})\b/.test(selected)) return true;
+      const golf = /\b(?:golf|pga|lpga|ryder cup|solheim cup|masters (?:tournament|final round)|the open championship|british open)\b/.test(selected);
+      const golfProgram = /\b(?:championships?|tournament|broadcasts?|finals?|full round|first round|second round|third round|fourth round|ryder cup|solheim cup|golf history|history of golf|documentary|instruction(?:al)?|fundamentals|lesson)\b/.test(selected);
+      const racquet = /\b(?:tennis|badm(?:inton|ington)|ping pong|squash|racquetball|wimbledon|roland garros|davis cup|indian wells|acapulco|usta pro circuit|wta|atp)\b|\bu ?s open\b(?! cup\b)(?=.{0,30}\b(?:men.?s|women.?s|singles|doubles|tennis)\b)/.test(selected);
+      const racquetProgram = /\b(?:vs?|versus|at|match(?:es)?|tournament|finals?|semi finals?|championships?|singles|doubles|medal|session|quarter finals?|opening day|history|documentary)\b/.test(selected);
+      if (ready && (channel === '71' ? !golf || !golfProgram : !racquet || !racquetProgram)) return true;
+    }
     if (channel === '60' && /\b(?:pickup ?hockey|field hockey|underwater hockey|street hockey|floor hockey)\b/.test(sportsText)) return true;
     if (channel === '60') {
       const selectedTitle = String(item.title || meta.title || '');

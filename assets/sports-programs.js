@@ -24,6 +24,21 @@
   return parent+(part&&!/\b(?:part|pt|disc)\s*\d+\b/i.test(parent)?' Part '+part[1]:'');
  }
  function competition(text,channel){
+  if(Number(channel)===71){
+   if(/\bmasters(?: tournament)?\b/.test(text))return 'pga';
+   if(/\b(?:ryder cup|solheim cup)\b/.test(text))return 'golf-ryder-cup';
+   if(/\b(?:british open|open championship)\b/.test(text))return 'golf-open';
+   if(/\b(?:lpga|women s golf)\b/.test(text))return 'golf-women';
+   if(/\b(?:instruction(?:al)?|golf swing|fundamentals|lesson|golf one on one)\b/.test(text))return 'golf-instruction';
+   return 'golf';
+  }
+  if(Number(channel)===72){
+   if(/\bbadm(?:inton|ington)\b/.test(text))return 'racquet-badminton';
+   if(/\b(?:table tennis|ping pong)\b/.test(text))return 'racquet-table-tennis';
+   if(/\b(?:racquetball|squash)\b/.test(text))return 'racquet-court';
+   if(/\b(?:boys|girls|high school|varsity) tennis\b/.test(text))return 'racquet-school';
+   return 'racquet-tennis';
+  }
   if(Number(channel)===52){
    var promotions=[['pfl',/\bpfl vs bellator\b/],['ufc',/\b(?:ufc|ultimate fighting championship)\b/],['pride',/\bpride (?:fc|fighting|\d)\b/],['bellator',/\bbellator\b/],['pancrase',/\bpancrase\b/],['strikeforce',/\bstrikeforce\b/],['k1',/\bk ?1\b/],['glory',/\bglory kickboxing\b/],['one',/\bone championship\b/],['pfl',/\bpfl\b/],['iafc',/\biafc\b/]];
    for(var p=0;p<promotions.length;p++)if(promotions[p][1].test(text))return promotions[p][0];
@@ -212,7 +227,7 @@
   var raw=selectedTitle(item,channel);
   if(Number(channel)===54&&/^\d{4}(?: \d{2}){5}$/.test(clean(raw))&&item.title)raw=String(item.title);
   var text=clean(raw),yearMatch=raw.match(/\b((?:19|20)\d{2})\b/),year=Number(yearMatch?yearMatch[1]:String(item.year||'').slice(0,4))||0;
-  var competitionText=[55,57,58,59,60,61,65,66,68,69,70,73,74,75,76,77,78,79].includes(Number(channel))?text+' '+clean(item.title)+' '+clean(item.seriesTitle):text;
+  var competitionText=[55,57,58,59,60,61,65,66,68,69,70,71,72,73,74,75,76,77,78,79].includes(Number(channel))?text+' '+clean(item.title)+' '+clean(item.seriesTitle):text;
   if(Number(channel)===52||Number(channel)===54)competitionText=clean([raw,item.title,item.seriesTitle].filter(Boolean).join(' '));
   if(Number(channel)===52&&competition(competitionText,channel)==='mma')competitionText+=' '+clean(item.sourceIdentifier||id(item).split('::')[0]);
   if(Number(channel)===54){

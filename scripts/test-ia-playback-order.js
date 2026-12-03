@@ -946,7 +946,7 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   assert.equal(scope.iaMediaWarmers['502:vhs-backup'],undefined);
 });
 
-for (const channel of ['15', '57', '63', '68', '69', '70']) test('legacy recovery on ' + channel + ' excludes programs already shown to this viewer', () => {
+for (const channel of ['15', '57', '63', '68', '69', '70', '71', '72', '73']) test('legacy recovery on ' + channel + ' excludes programs already shown to this viewer', () => {
   const watched = 'archive-program::recording.mp4';
   const shelf = runtime('', '*', undefined, undefined, Date,
     key => key === 'identity:' + channel ? [watched] : []);

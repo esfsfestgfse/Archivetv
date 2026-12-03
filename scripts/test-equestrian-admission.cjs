@@ -55,3 +55,9 @@ test('the Rio team-jumping final alternate cannot count as a fresh second sessio
  const fresh=item('equestrian-individual-jumping-final-432p.mp4');
  assert.equal(Sports.key(item(one),73),Sports.key(item(two),73));assert.equal(Sports.uniqueCount([item(one),item(two)],73),1);assert.equal(Sports.select([item(one),item(two),fresh],{channel:73,count:1,history:[item(one)]})[0].identifier,fresh.identifier);
 });
+
+test('Equestrian opens across Olympic editions and horse racing',()=>{
+ const ready=relay.horses.seeds('73',0).slice(0,6);
+ assert.ok(ready.some(item=>/breeders.? cup|belmont stakes|secretariat/i.test(item.title)),ready.map(item=>item.title).join(' | '));
+ assert.ok(new Set(ready.filter(item=>/olympic/i.test(item.title)).map(item=>item.year)).size>=3);
+});

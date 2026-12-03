@@ -927,3 +927,48 @@ test('the Two Italian Guys public-access special stays off Halloween Cartoons', 
     assert.equal(gate(item,'708'),true);
   }
 });
+
+test('golf and racquet lanes require sport and format evidence on the selected program', async () => {
+  const { iaKnownVideoPolicyViolation } = await import('../ia_file_contract.js');
+  const { catalogFallbackAllowed } = await import('../realsignal_api_v2_worker.js');
+  const { iaStationQualityGate } = relay();
+  const cacheContexts = ['the_dial_desktop.html', 'the_dial_mobile.html'].map(file => {
+    const source = fs.readFileSync(path.join(root, file), 'utf8'), context = {};
+    vm.createContext(context);
+    vm.runInContext(source.slice(source.indexOf('function iaKnownVideoPolicyViolation('), source.indexOf('function iaProgramDenyTerms(')), context);
+    return context;
+  });
+  const cases = [
+    ['71', '[Home movie: 098670: Florida, 1941, F. W. Heyl]', false],
+    ['71', '14-56433 Hermosa on Metropole, LLC v. City of Avalon', false],
+    ['71', 'Office Gossip S03E05: Golf Tournament', false],
+    ['72', 'Wimbledon Strawberry Festival Documentary', false],
+    ['72', 'Everybody Loves Raymond S03E11: The Tennis Match', false],
+    ['71', '1993 Ryder Cup Golf Broadcast', true],
+    ['71', 'PGA Golf Instruction', true],
+    ['72', 'London 2012 Table Tennis Team Gold Medal Match', true],
+    ['72', 'Beijing 2008 Badminton Men’s Singles Final', true],
+    ['72', 'US Open 2013 Mens Final Rafael Nadal Vs Novak Djokovic', true],
+    ['72', '2024 US Open Cup Soccer Final', false],
+    ['72', 'Wimbledon 2005 Final Federer vs. Roddick', true],
+  ];
+  for (const [channel, title, accepted] of cases) {
+    const item = { ...verified, title, subject: 'golf tennis racquet sport competition', genreVerified: true, recoveryVerified: true, media: { ...verified.media, runtime: 5400 } };
+    assert.equal(iaKnownVideoPolicyViolation(item, { channel }), !accepted, title);
+    assert.equal(catalogFallbackAllowed(item, { channel }), accepted, title);
+    assert.equal(iaStationQualityGate(channel, item), accepted, title);
+    for (const context of cacheContexts) assert.equal(context.iaCachedProgramAllowed({ num: +channel }, item), accepted, title);
+  }
+});
+
+test('the reviewed Fairway and Racquet Club opening rails mix their program families', () => {
+  const { recoverySeeds } = relay();
+  const golf = recoverySeeds('71', 0).slice(0, 6).map(row => row.title);
+  assert.ok(golf.some(title => /Masters/.test(title)), golf.join(' | '));
+  assert.ok(golf.some(title => /Open Championship/.test(title)), golf.join(' | '));
+  assert.ok(golf.some(title => /Instruction/.test(title)), golf.join(' | '));
+  const racquet = recoverySeeds('72', 0).slice(0, 6).map(row => row.title);
+  for (const sport of [/table tennis/i, /badminton/i, /wimbledon|davis cup|serena williams vs/i]) {
+    assert.ok(racquet.some(title => sport.test(title)), racquet.join(' | '));
+  }
+});

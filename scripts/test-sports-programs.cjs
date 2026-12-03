@@ -203,3 +203,21 @@ test('Hardwood chooses an available basketball game after a recent documentary',
  assert.equal(sports.select([second, game], {channel:58, count:1, history:[priorGame, priorGame, priorGame, earlier]})[0].identifier, game.identifier);
  assert.equal(sports.select([second], {channel:58, count:1, history:[priorGame, priorGame, priorGame, earlier]})[0].identifier, second.identifier);
 });
+
+test('The Fairway gives other tournaments a turn even with decades of Masters inventory',()=>{
+ const masters=[1969,1972,1986,1994,2003,2014].map(y=>race('masters-'+y,y+' Masters Tournament Final Round Broadcast'));
+ const other=[race('ryder','1993 Ryder Cup Golf Broadcast'),race('open','2006 Open Championship Golf Broadcast')];
+ const opening=sports.select(masters.concat(other),{channel:71,count:5});
+ assert.ok(opening.some(p=>p.id==='ryder'));
+ assert.ok(opening.some(p=>p.id==='open'));
+ assert.equal(sports.describe(other[0],71).competition,'golf-ryder-cup');
+});
+
+test('Racquet Club gives Olympic badminton, table tennis and tennis their own turns',()=>{
+ const tennis=Array.from({length:8},(_,i)=>race('school-'+i,'Boys Tennis: School '+i+' vs Attleboro'));
+ const other=[race('badminton','London 2012 Badminton Mixed Doubles'),race('table-tennis','London 2012 Table Tennis Team Gold Medal Match'),race('wimbledon','Wimbledon 2005 Men’s Final')];
+ const opening=sports.select(tennis.concat(other),{channel:72,count:5});
+ for(const program of other)assert.ok(opening.some(p=>p.id===program.id),program.title);
+ assert.equal(sports.describe(other[0],72).competition,'racquet-badminton');
+ assert.equal(sports.describe(other[1],72).competition,'racquet-table-tennis');
+});

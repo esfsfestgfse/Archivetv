@@ -66,12 +66,13 @@
     function reserve(key, body) {
       var value = state(key);
       if (value.inflight) return value.inflight;
-      var sessionRefill = value.items.length > 0;
+      var sustainedRefill = wholeLineup && ['119', '122'].includes(String(key));
+      var sessionRefill = value.items.length > 0 || sustainedRefill && value.established === true;
       var overlap = wholeLineup && sessionRefill && (['2', '3', '10'].includes(String(key)) || reviewedBroadcastChannel(key));
       var revision;
       value.inflight = waitForReports(value, overlap).then(function () {
         revision = value.revision;
-        var count = String(key) === '53' || sessionRefill && readyBackup(key) ? 5 : 3;
+        var count = String(key) === '53' || sustainedRefill || sessionRefill && readyBackup(key) ? 5 : 3;
         var request = { channel: String(key), count: count, iaRepair: true, sessionRefill: sessionRefill };
         if (overlap) request.pendingPlaybackIds = pendingPlaybackIds(value);
         if (tracksFallbackHistory(key) && reviewedBroadcastChannel(key)) request.viewerRecentIds = options.viewerRecentIds?.(key) || [];
@@ -90,6 +91,7 @@
           });
         } else if (payload.v2 && payload.v2.cycleReset && !unacknowledged.size && revision === value.revision) value.removed = Object.create(null);
         var ready = (payload.items || []).filter(function (item) { return item && item.media && item.media.url; });
+        if (sustainedRefill && ready.length) value.established = true;
         // Keep the program already listed while its reservation remains valid.
         var listed = !newCycle && previousHead ? ready.findIndex(function (item) { return id(item) === previousHead; }) : -1;
         if (listed > 0) ready.unshift(ready.splice(listed, 1)[0]);
@@ -228,7 +230,7 @@
     return enabled && query.get('iaProgramIdentity') === '1' && query.get('castReceiver') !== '1' &&
       ['150', '502', '929'].includes(String(channel));
   }
-  function reviewedBroadcastChannel(channel) { return ['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '68', '69', '70', '71', '72', '73', '74', '75', '76', '79', '81', '82'].includes(String(channel)); }
+  function reviewedBroadcastChannel(channel) { return ['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '68', '69', '70', '71', '72', '73', '74', '75', '76', '79', '81', '82', '119', '122'].includes(String(channel)); }
   function readyBackup(channel) {
     if (['2', '3', '10', '108'].includes(String(channel)) || reviewedBroadcastChannel(channel)) {
       return enabled && (wholeLineup || optIn === '1' || promoted.includes(String(channel))) && query.get('castReceiver') !== '1';

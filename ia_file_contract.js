@@ -26,13 +26,13 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^1(?:0\d|1[01])$/.test(channel)) {
+  if (/^1(?:0\d|1[0-79]|20|22)$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
     const source = String(item.sourceIdentifier || media.sourceIdentifier || id).split('::')[0]
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
-    if (/^twitch vod\b|^(?:cnn[wi]?|cnbc|msnbc|foxnewsw?)\s+(?:19|20)\d{6}\b/.test(source)
+    if (/^twitch vod\b|^(?:cnn[wi]?|cnbc|msnbc|msnow|foxnewsw?|dw|gbn|kpix|aljaz)\s+(?:19|20)\d{6}\b/.test(source)
       || /\bfilm festival\b.{0,72}\b(?:open|clean|satellite) feed\b/.test(label)) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
@@ -42,6 +42,14 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
       || /^blackpantherforthefinal|^american beauty mp 4$/.test(source))) return true;
     if (channel === '107' && (/\breel +0*[1-9]\d*\b/.test(label) || source === 'the four horsemen of the apocalypse' && /\bfh[1-9]\d* 512kb\b/.test(label))) return true;
     if (channel === '109' && /\b(?:with commentary|commentary track|audio commentary)\b/.test(label+' '+source)) return true;
+    if (channel === '112' && /\b(?:colombian requiem|12 angry men)\b/.test(label+' '+source)) return true;
+    if (channel === '114' && /\bnccmaa show\b/.test(label+' '+source)) return true;
+    if (channel === '115' && (/^(?:ultraman1|uq2bn|1966 gammera the invincible 4 k sdr reconstruction)$/.test(source)
+      || /\b(?:ultraman|ultra q) (?:episode|episodio|capitulo)\b/.test(label))) return true;
+    if (channel === '117' && /\b(?:golden film award.+winners|2016goldenfilmawardgfawinnerslongversion)\b/.test(label+' '+source)) return true;
+    if (channel === '119' && /\b(?:the discarnates|rubbers lover|rubber s lover|samurai x)\b/.test(label+' '+source)) return true;
+    if (channel === '122' && (/\b(?:red dwarf us pilot|reddwarfuspilot1992|every musical this year|marblehead manor|stephen fry carpool|ashens nerdcubed advent calendars|william pattison s bloodbath theatre)\b/.test(label+' '+source)
+      || source === 'mr bean unseen bean 1995')) return true;
     // Keep the normal-length transfer of this feature instead of the second, overlong upload.
     if (channel === '111' && source === 'murder a la mod 1968') return true;
   }
@@ -1099,7 +1107,7 @@ export function qualifyIaFileRecord(raw, rules = {}, now = Date.now()) {
   const text = [item.title, item.description, item.subject, item.fileName].filter(Boolean).join(' ').toLowerCase();
   const channel = String(rules.channel || '');
   if (['52','53','55','56','57','58','59','60','61','62','63','64','65','66','68','69','70','71','72','73','74','75','76','77','78','79'].includes(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-sports');
-  if (/^1(?:0\d|1[01])$/.test(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
+  if (/^1(?:0\d|1[0-79]|20|22)$/.test(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
   if (!iaReviewedFileAllowed(item, channel)) return reject('off-genre-reviewed-collection');
   const completeCartoon = channel === '150' && COMPLETE_CARTOON_SHORT_PARENTS.has(item.sourceIdentifier)
     && !/\b(?:clip|trailer|preview|teaser|promo|bumper|intro|introduction|outro|review|reaction|tutorial|interview|bonus|menu|featurette|tiktok|reels)\b|#shorts|youtube shorts/i.test(text);

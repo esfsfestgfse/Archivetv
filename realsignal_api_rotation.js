@@ -13,7 +13,7 @@ const MAX_ITEMS = 96;
 const MAX_RESERVATION_ITEMS = 1024;
 const ARCHIVE_IDENTITY_PILOTS = new Set(['502', '150', '929']);
 export function archiveIdentityPilot(channel, requested) { return requested === true && ARCHIVE_IDENTITY_PILOTS.has(String(channel)); }
-const REVIEWED_BROADCAST_CHANNELS = new Set(['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '79', '81', '82']);
+const REVIEWED_BROADCAST_CHANNELS = new Set(['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '79', '81', '82', '119', '122']);
 
 function itemId(item) {
   const value = item && (item.identifier || item.id || (item.media && item.media.url));
@@ -121,6 +121,12 @@ function familyId(item) {
      When that synthetic value matches the source identifier, prefer the
      editorial series prefix already present in our normalized display title. */
   return normalizedFamily(titleFamily && (!explicit || explicitIsUploadId) ? titleFamily : (explicit || titleFamily || source));
+}
+
+function monsterFilmFamily(item) {
+  const title = normalizedFamily(item.title || item.sourceIdentifier || itemId(item));
+  const franchise = title.match(/\b(?:godzilla|gojira|gamera|king kong|ultraman|mothra|rodan)\b/)?.[0];
+  return franchise ? 'kaiju:' + (franchise === 'gojira' ? 'godzilla' : franchise) : familyId(item);
 }
 
 function episodeKey(item) {
@@ -408,10 +414,15 @@ export class SessionRotation {
     const viewerIds = playedOnly ? body.viewerRecentIds.filter(id => typeof id === 'string' && !/[\r\n]/.test(id))
       .map(id => id.trim().slice(0, 500)).filter(Boolean).slice(-256) : current.seen;
     const sportsChannel = body.stationChannel, sportsEnabled = Sports.enabled(sportsChannel);
+    const movieVersions = playedOnly && ['115','117'].includes(String(sportsChannel));
+    const playedIdentity = item => {
+      const record = typeof item === 'string' ? {identifier:item} : item;
+      return (movieVersions ? archiveFilmKey(record) : '') || episodeKey(item);
+    };
     const knownSportsItems = [...current.catalog, ...rawCandidates];
     const knownById = new Map(knownSportsItems.map(item => [itemId(item), item]));
-    const historyIdentity = item => sportsEnabled && typeof item !== 'string' && Sports.describe(item,sportsChannel).eventId || (playedOnly ? episodeKey(item) : itemId(item));
-    const prior = new Set(viewerIds.map(id => knownById.has(id) ? historyIdentity(knownById.get(id)) : playedOnly ? episodeKey(id) : id));
+    const historyIdentity = item => sportsEnabled && typeof item !== 'string' && Sports.describe(item,sportsChannel).eventId || (playedOnly ? playedIdentity(item) : itemId(item));
+    const prior = new Set(viewerIds.map(id => knownById.has(id) ? historyIdentity(knownById.get(id)) : playedOnly ? playedIdentity(id) : id));
     if (sportsEnabled && playedOnly) for (const key of current.sportsSeen || []) prior.add(key);
     // Legacy playback reports may name the parent alias while this same row
     // now carries its actual file. Resolve only matching reported row IDs;
@@ -423,7 +434,7 @@ export class SessionRotation {
     const catalog = mergeCatalog(current.catalog.filter(allowed), rawCandidates, [...prior], MAX_ITEMS, body.requirePlayable === true, historyIdentity)
       .filter(item => {
         if (!playedOnly) return true;
-        const key = episodeKey(item);
+        const key = playedIdentity(item);
         if (catalogIdentities.has(key)) return false;
         catalogIdentities.add(key); return true;
       });
@@ -456,9 +467,10 @@ export class SessionRotation {
     const balanceFamilies = body.requirePlayable === true && Number(body.diversity?.maxPerFamily) > 0;
     const selected = sportsEnabled ? Sports.select(ordered, {channel:sportsChannel,count:limit,
       history:Sports.history(knownSportsItems,viewerIds),seenKeys:cycleReset?[]:[...prior]}) : balanceFamilies ? [] : ordered.slice(0, limit);
-    if (balanceFamilies && !sportsEnabled) appendBalanced(selected, ordered, limit, body.diversity);
+    if (balanceFamilies && !sportsEnabled) appendBalanced(selected, ordered, limit, body.diversity, true,
+      String(sportsChannel) === "115" ? monsterFilmFamily : familyId);
     const selectedIds = selected.map(itemId).filter(Boolean);
-    const selectionRepeatIds = cycleReset ? [] : selectedIds.filter((id) => prior.has(knownById.has(id) ? historyIdentity(knownById.get(id)) : playedOnly ? episodeKey(id) : id));
+    const selectionRepeatIds = cycleReset ? [] : selectedIds.filter((id) => prior.has(knownById.has(id) ? historyIdentity(knownById.get(id)) : playedOnly ? playedIdentity(id) : id));
     const seenAfterSelection = new Set(playedOnly ? [...prior] : cycleReset ? selectedIds : current.seen.concat(selectedIds));
     const seenInCatalogBeforeSelection = eligible.filter((item) => prior.has(historyIdentity(item))).length;
     const unseenAfterSelection = eligible.filter((item) => !seenAfterSelection.has(historyIdentity(item))).length;
@@ -507,10 +519,10 @@ export class SessionRotation {
     const pilot = archiveIdentityPilot(channel, body.archiveProgramIdentity || body.rules?.archiveProgramIdentity);
     const movie = channel === '3' || archiveMovieChannel(channel);
     const copyAware = pilot || movie || ['17', '18', '19', '20', '22'].includes(channel);
-    const prioritizeVariety = ['15', '17', '18', '19', '20', '22'].includes(channel);
+    const prioritizeVariety = ['15', '17', '18', '19', '20', '22', '115'].includes(channel);
     const diversity = prioritizeVariety ? { ...body.diversity, maxPerFamily: 1 } : body.diversity;
     const families = new Map();
-    const familyFor = copyAware || prioritizeVariety ? item => {
+    const familyFor = channel === "115" ? monsterFilmFamily : copyAware || prioritizeVariety ? item => {
       const id = itemId(item);
       if (!families.has(id)) families.set(id,movie ? archiveFilmKey(item) || familyId(item) : archiveFamilyId(item,channel));
       return families.get(id);

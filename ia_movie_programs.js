@@ -89,6 +89,8 @@ export function archiveMovieReleaseYear(item = {}) {
 export function archiveFilmKey(item) {
   const [parent, file] = String(item.identifier || item.id || '').replace(/^ia:/i,'').split('::');
   const source = String(item.sourceIdentifier || item.media?.sourceIdentifier || parent);
+  if (/^(?:thereturnofgodzilla1984|godzilla-1984-americanized-version)$/i.test(source)) return 'film:1984:return of godzilla';
+  if (/^(?:delbanco_d_1990|delbanco_d1990_155minextversion)$/i.test(source)) return 'film:1990:delbanco';
   if (/^batman-1943(?:-colorized|-\d{2}(?:[.-]|$)|$)/i.test(source)) {
     const selected = String(item.fileName || item.media?.fileName || file || '').split('/').pop();
     const chapter = selected.match(/^(?:batman\s*\(1943\)\s*)?0?([1-9]|1[0-5])(?:[.\s_-]|$)/i);

@@ -6235,17 +6235,20 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (['100','102','104','105','107','109','111'].includes(channel)) {
+  if (/^1(?:0\d|1[01])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
     const source = String(item.sourceIdentifier || media.sourceIdentifier || id).split('::')[0]
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
+    if (/^twitch vod\b|^(?:cnn[wi]?|cnbc|msnbc|foxnewsw?)\s+(?:19|20)\d{6}\b/.test(source)
+      || /\bfilm festival\b.{0,72}\b(?:open|clean|satellite) feed\b/.test(label)) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;
     if (channel === '105' && (/\b(?:final girl friday|horror filmography|a bucket of blood|(?:3 000|3000) miles to graceland|a new leaf 1971|andy warhol s bad|a grunt s life|a grunts life)\b/.test(label+' '+source)
-      || /^blackpantherforthefinal/.test(source))) return true;
+      || /\b(?:official (?:hip hop )?music video|american beauty 1999)\b/.test(label)
+      || /^blackpantherforthefinal|^american beauty mp 4$/.test(source))) return true;
     if (channel === '107' && (/\breel +0*[1-9]\d*\b/.test(label) || source === 'the four horsemen of the apocalypse' && /\bfh[1-9]\d* 512kb\b/.test(label))) return true;
     if (channel === '109' && /\b(?:with commentary|commentary track|audio commentary)\b/.test(label+' '+source)) return true;
     // Keep the normal-length transfer of this feature instead of the second, overlong upload.
@@ -12375,7 +12378,7 @@ async function getIaQueue(request, url, env, ctx) {
     ...(IA_MEASURED_DEPTH_CHANNELS.has(channel) ? { stationDepthPolicy: channel === "83" ? "reviewed-files-5629" : ["81", "128"].includes(channel) ? "reviewed-files-5626" : ["66", "80", "212"].includes(channel) ? "reviewed-files-5624" : ["200", "201"].includes(channel) ? "reviewed-files-5623" : "reviewed-files-5622" } : {}),
     ...(channel === "705" ? { stationFileIdentity: "exact-halloween-files-5627" } : {}),
     ...(iaSportsChannel(channel) ? { excludeSchoolSports: 1 } : {}),
-    ...(["100","102","104","105","107","109","111"].includes(channel) ? { stationMoviePolicy: "reviewed-format-7634" } : {}),
+    ...(/^1(?:0\d|1[01])$/.test(channel) ? { stationMoviePolicy: "reviewed-format-7635" } : {}),
     ...(["71","72"].includes(channel) ? { stationSportsPolicy: "broadcast-depth-7631" } : {}),
     ...(channel === "60" ? { stationSportsPolicy: "hockey-programs-7618" } : {}),
     ...(channel === "51" ? { stationSportsPolicy: "nfl-programs-7613" } : {}),

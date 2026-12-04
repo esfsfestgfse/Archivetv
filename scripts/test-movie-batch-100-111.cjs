@@ -18,7 +18,13 @@ const cases = [
   ['105', 'Black Panther Discussion', 'Blackpantherforthefinalgoddamntimesohelpmegodalsoconnoriswrong'],
   ['107', 'The Four Horsemen of the Apocalypse (1921) · Reel 1', 'The_Four_Horsemen_of_the_Apocalypse', 'fh1_512kb.mp4'],
   ['109', 'JUNGLE QUEEN (1945) Part 3 with commentary', '011-jungle-queen-pt-3', '011 Jungle Queen Pt 3.ia.mp4'],
-  ['111', 'Murder a la Mod (1968)', 'murder-_a_la_mod_1968', 'videoplayback (12).mp4']
+  ['111', 'Murder a la Mod (1968)', 'murder-_a_la_mod_1968', 'videoplayback (12).mp4'],
+  ['101', 'Down with the Sickness: A Psychological Horror Excursion', 'twitch-vod-v2910735426'],
+  ['105', 'American Beauty (1999) eng dub + esp sub', 'american-beauty.mp-4'],
+  ['105', 'Boogiie Byrd Spike Lee Official Hip Hop Music Video', 'BoogiieByrdSpikeLeeOfficialHipHopMusicVideo'],
+  ['105', 'CNN Tonight', 'CNNW_20150605_020000_CNN_Tonight'],
+  ['105', 'Squawk on the Street', 'CNBC_20130813_130000_Squawk_on_the_Street'],
+  ['106', '12th Silk Road International Film Festival China Open Feed 1080i', '12th-silk-road-international-film-festival-china-open-feed-2025-09-26']
 ];
 
 test('the reproduced film contaminants stay out of browser, relay, and persisted API shelves', async () => {

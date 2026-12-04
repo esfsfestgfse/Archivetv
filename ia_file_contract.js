@@ -26,17 +26,20 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (['100','102','104','105','107','109','111'].includes(channel)) {
+  if (/^1(?:0\d|1[01])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
     const source = String(item.sourceIdentifier || media.sourceIdentifier || id).split('::')[0]
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
+    if (/^twitch vod\b|^(?:cnn[wi]?|cnbc|msnbc|foxnewsw?)\s+(?:19|20)\d{6}\b/.test(source)
+      || /\bfilm festival\b.{0,72}\b(?:open|clean|satellite) feed\b/.test(label)) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;
     if (channel === '105' && (/\b(?:final girl friday|horror filmography|a bucket of blood|(?:3 000|3000) miles to graceland|a new leaf 1971|andy warhol s bad|a grunt s life|a grunts life)\b/.test(label+' '+source)
-      || /^blackpantherforthefinal/.test(source))) return true;
+      || /\b(?:official (?:hip hop )?music video|american beauty 1999)\b/.test(label)
+      || /^blackpantherforthefinal|^american beauty mp 4$/.test(source))) return true;
     if (channel === '107' && (/\breel +0*[1-9]\d*\b/.test(label) || source === 'the four horsemen of the apocalypse' && /\bfh[1-9]\d* 512kb\b/.test(label))) return true;
     if (channel === '109' && /\b(?:with commentary|commentary track|audio commentary)\b/.test(label+' '+source)) return true;
     // Keep the normal-length transfer of this feature instead of the second, overlong upload.
@@ -1096,7 +1099,7 @@ export function qualifyIaFileRecord(raw, rules = {}, now = Date.now()) {
   const text = [item.title, item.description, item.subject, item.fileName].filter(Boolean).join(' ').toLowerCase();
   const channel = String(rules.channel || '');
   if (['52','53','55','56','57','58','59','60','61','62','63','64','65','66','68','69','70','71','72','73','74','75','76','77','78','79'].includes(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-sports');
-  if (['100','102','104','105','107','109','111'].includes(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
+  if (/^1(?:0\d|1[01])$/.test(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
   if (!iaReviewedFileAllowed(item, channel)) return reject('off-genre-reviewed-collection');
   const completeCartoon = channel === '150' && COMPLETE_CARTOON_SHORT_PARENTS.has(item.sourceIdentifier)
     && !/\b(?:clip|trailer|preview|teaser|promo|bumper|intro|introduction|outro|review|reaction|tutorial|interview|bonus|menu|featurette|tiktok|reels)\b|#shorts|youtube shorts/i.test(text);

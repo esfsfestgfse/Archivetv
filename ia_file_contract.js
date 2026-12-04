@@ -26,7 +26,7 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])$/.test(channel)) {
+  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[13])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
@@ -41,6 +41,7 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '129' && (/\b(?:1 minute ago|podcasts?|h3podcast|university challenge|queen of the seas|queensoftheseas|cunardwhitestar|george martin larry king|getting there is half the fun)\b/.test(program)
       || /\b(?:royal family tensions|prince william s alleged royal ultimatum|ba alroom blitz|rms queen|coming fall of the house of windsor|pennsylvania.{0,24}travelogue)\b/.test(program)
       || /\b(?:cunard white star|ocean liner queen|windsor shad|joshua t berglan|a walk in the garden with liz davey|veggie tales credits|worst case scenario)\b/.test(program)
+      || /^breaking (?:king|prince(?:ss)?|queen|royal)\b/.test(source)
       || /^(?:007 the return 1995|2007 05 07 queen elizabeth white house arrival|8hpyivazgpk469eawljwh7ijioyukn)$/.test(source))) return true;
     if (channel === '131' && /\b(?:dracula hammer horror film anth(?:ology|logy)|house of master vyle presents|photos by harold|all six parts compiled)\b/.test(program)) return true;
     if (channel === '133' && /\b(?:high school|middle school|elementary school|interviews?|daves gone by|dave s gone by|the ultimate rym sampler|playwrighting directing styles|entertainment now|grade \d+ dance|talent show|a taste of theater|arts culture court square)\b/.test(program)) return true;
@@ -50,9 +51,19 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (['135','136'].includes(channel) && (/^(?:12 angry men 202605|12 to the moon|20261021 20261021 1937|31 days in marshall north carolina|a very long carriage ride(?: (?:2 d|stop motion))?)$/.test(source.trim())
       || /\b(?:movie night (?:w|with)|east side kids|eastsidekids|colombian requiem|eng requiem feb|365 nights in hollywood|nostalgia merchant kronos)\b/.test(program))) return true;
     if (channel === '152' && /\b(?:arcade fire|vtubers?|feedback week of|video game rumors|gameplay comentado)\b/.test(program)) return true;
-    if (channel === '154' && (/\b(?:graduation ceremony|school commencement|brigade band|fireworks parade|july parade|4th of july in cannon falls|high school graduation|federal appeals court)\b/.test(program)
-      || /^16 55471 fernandez california$/.test(source))) return true;
+    if (channel === '154') {
+      const show = /\b(?:adam 12|baretta|barnaby jones|barney miller|cagney (?:and )?lacey|charlie s angels|chi ?ps|columbo|dragnet|hawaii five (?:o|0)|hill street blues|highway patrol|ironside|kojak|magnum p i|mannix|matlock|miami vice|murder she wrote|perry mason|police story|police woman|quincy m e|rockford files|rookies|s w a t|starsky (?:and )?hutch|streets of san francisco|t j hooker|21 jump street)\b/i;
+      const evidence = (program + ' ' + String(item.seriesTitle || meta.seriesTitle || '').toLowerCase().replace(/[^a-z0-9]+/g,' ')).trim();
+      if (/\b(?:graduation ceremony|school commencement|brigade band|fireworks parade|july parade|4th of july in cannon falls|high school graduation|federal appeals court|a generation of sociopaths|gerri cannon|cannon and the boxes|real stories of the highway patrol|academy awards part)\b/.test(evidence)
+        || /^(?:16 55471 fernandez california|2021 06 18 21 09 41)$/.test(source)) return true;
+      if (!show.test(evidence) && !/^cannon\b/.test(label.trim()) && !/^(?:1 hypobandit|521218agunforchristmas|dragnet\w+)\s*$/.test(source)) return true;
+    }
     if (channel === '158' && /puppet ?s?of ?praise|\b(?:puppets of praise|children s tv almanac extra)\b/.test(program)) return true;
+    if (channel === '202' && /\bindigen episode 274\b/.test(program)) return true;
+    if (channel === '205' && /\b(?:qur ?an|surah|al ?faatiha|al ?fatiha|al ?kahf|bible verse of the day|king james bible verses|winter concert jazz choir)\b|^\d+al(?:faa?tiha|kahf)\b/.test(program)) return true;
+    if (channel === '208' && (/^(?:0e8pqxnunilgy9ujjbr5bhub0fhcbz|18 sfp 9233)\s*$/.test(source) || /\b(?:thomas and friends|thomas the tank engine|duke the lost engine|jack benny|10 3 23 railroad forum|mountain climber explorer jack graham|footage of olympic stadium in berlin)\b/.test(program))) return true;
+    if (channel === '211' && (!iaCookingAllowed(item) || /\bi ve got munchies\b|^igm\s*\d+/.test(program.trim()) || /^igm\s*\d+/.test(source))) return true;
+    if (channel === '213' && /\b(?:shoutout for nasa tv|expedition \d+ b roll|crew profile version|suni s shoutout)\b/.test(program)) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;
@@ -1126,7 +1137,7 @@ export function qualifyIaFileRecord(raw, rules = {}, now = Date.now()) {
   const text = [item.title, item.description, item.subject, item.fileName].filter(Boolean).join(' ').toLowerCase();
   const channel = String(rules.channel || '');
   if (['52','53','55','56','57','58','59','60','61','62','63','64','65','66','68','69','70','71','72','73','74','75','76','77','78','79'].includes(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-sports');
-  if (/^1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])$/.test(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
+  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[13])$/.test(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
   if (!iaReviewedFileAllowed(item, channel)) return reject('off-genre-reviewed-collection');
   const completeCartoon = channel === '150' && COMPLETE_CARTOON_SHORT_PARENTS.has(item.sourceIdentifier)
     && !/\b(?:clip|trailer|preview|teaser|promo|bumper|intro|introduction|outro|review|reaction|tutorial|interview|bonus|menu|featurette|tiktok|reels)\b|#shorts|youtube shorts/i.test(text);

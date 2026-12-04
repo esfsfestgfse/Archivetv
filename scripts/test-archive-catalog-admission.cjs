@@ -5,6 +5,18 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["129","Breaking: King Charles Makes a Major Move — Royal Family Stunned","breaking-king-charles-makes-a-major-move-royal-family-stunned"],
+  ["129","Breaking: Princess Anne Speaks Out","breaking-princess-anne-speaks-out-after-tense-moment-with-king-charles-queen-cam"],
+  ["154","A Generation of Sociopaths by Bruce Cannon Gibney","a-generation-of-sociopaths-how-the-baby-boomers-betrayed-america-by-author-bruce-cannon-gibney"],
+  ["154","Kelly’s Quest: Gerri Cannon Interview","actonma-Kelly_s_Quest_Transnational_Journey_-_NH_Gerri_Cannon"],
+  ["154","Eric Boulander and Cannon and the Boxes, live at the Iron Factory","2021-06-18-21-09-41"],
+  ["202","Indigen — Episode 274","indigen-episode-274"],
+  ["205","001 Al Fatiha","001AlFaatiha_201510"],
+  ["208","10 Years of Thomas and Friends — Segments","10-years-of-thomas-and-friends-but-only-the-segments"],
+  ["208","True Adventure — Mountain Climber & Explorer Jack Graham","0E8pQXNUNiLGy9UJJBr5bHub0FHcBZ"],
+  ["208","Footage of Olympic Stadium in Berlin; Bomb Damage to Potsdamer Railroad Station","18-sfp-9233"],
+  ["211","I’ve Got Munchies — Takes a Bite Out of Tuna Tomato Rice Cakes","igm-173-internet-device"],
+  ["213","Suni’s Shoutout for NASA TV","nasa_tv-Suni_s_Shoutout_for_NASA-TV"],
   ["129","Launching of Ocean Liner Queen Elizabeth","78894CunardWhiteStar"],
   ["129","A Walk in the Garden with Liz Davey","A_Walk_in_the_Garden_with_Liz_Davey_-_Episode_39"],
   ["133","A Taste of Theater — Tom Parks","scm-443482-2514atasteoftheatertomparks"],
@@ -84,7 +96,8 @@ test('the reproduced film contaminants stay out of browser, relay, and persisted
   const clients = ['desktop', 'mobile'].map(surface => {
     const text = readFileSync('the_dial_' + surface + '.html', 'utf8');
     const state = vm.createContext({ URL });
-    vm.runInContext(text.slice(text.indexOf('function iaKnownVideoPolicyViolation('), text.indexOf('function iaProgramDenyTerms(')), state);
+    const cooking = text.match(/function iaCookingAllowed\(item = \{\}\) \{[\s\S]*?\n\}/)[0];
+    vm.runInContext(cooking + '\n' + text.slice(text.indexOf('function iaKnownVideoPolicyViolation('), text.indexOf('function iaProgramDenyTerms(')), state);
     return state;
   });
   for (const [channel, title, sourceIdentifier, fileName = 'video.mp4'] of cases) {
@@ -99,7 +112,7 @@ test('the reproduced film contaminants stay out of browser, relay, and persisted
   }
   assert.equal(iaKnownVideoPolicyViolation({title:'Murder à la Mod',sourceIdentifier:'murder-a-la-mod-brian-de-palma-1968'},{channel:111}),false);
   for(const [channel,title] of [['100','Decay (2012)'], ['104','Sita Sings the Blues (2008)'],
-    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot'], ['125','The Lavender Hill Mob'], ['127','The Chart Show'], ['129','BBC News — The Royal Wedding'], ['131','A Warning to the Curious'], ['133','Jekyll & Hyde — Full Stage Performance'], ['134','Joe Bob Briggs — MonsterVision full broadcast']]){
+    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot'], ['154','Highway Patrol — Hypo Bandit'], ['154','Cannon — The Salinas Jackpot'], ['211','Julia Child — The French Chef'], ['213','NASA — Artemis I Mission Highlights'], ['205','Memorial Baptist Church — Sunday Service'], ['125','The Lavender Hill Mob'], ['127','The Chart Show'], ['129','BBC News — The Royal Wedding'], ['131','A Warning to the Curious'], ['133','Jekyll & Hyde — Full Stage Performance'], ['134','Joe Bob Briggs — MonsterVision full broadcast']]){
     assert.equal(iaKnownVideoPolicyViolation({ title }, {channel}),false,title);
   }
 });
@@ -162,6 +175,10 @@ test('new monster and samurai films and original British sitcom episodes survive
   assert.ok(seeds('129').filter(item => item.media?.verification === 'transport').length >= 10);
   assert.ok(seeds('133').filter(item => item.media?.verification === 'transport').length >= 8);
   assert.ok(new Set(seeds('151').filter(item => item.media?.verification === 'transport').map(item => item.seriesTitle)).size >= 7);
+  assert.ok(seeds('205').filter(item => item.media?.verification === 'transport').length >= 7);
+  assert.ok(seeds('208').filter(item => item.media?.verification === 'transport').length >= 8);
+  assert.ok(seeds('213').filter(item => item.media?.verification === 'transport').length >= 12);
+  assert.ok(seeds('211').some(item => /America.s Test Kitchen|Jacques P[eé]pin/i.test(item.title)));
   assert.ok(britcom.some(x=>x.sourceIdentifier==='unseen-bean-1995-uk-vhs'));
   assert.ok(britcom.every(x=>!/\bUS Pilot\b/.test(x.title)&&x.sourceIdentifier!=='mr-bean-unseen-bean-1995'));
 });

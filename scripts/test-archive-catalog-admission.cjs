@@ -5,6 +5,11 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["129","Descendants The Royal Wedding 2021","descendants.-the.-royal.-wedding.-2021.-hulu.-web.-h-264-rbb"],
+  ["154","1986 ( Nov ) Waltons, Miami Vice","1986-nov-waltons-miami-vice"],
+  ["202","1st Annual SUASA Candlelight Vigil — September 28, 2014","1st_Annual_SUASA_Candlelight_Vigil_-_September_28_2014"],
+  ["202","Music clips | c. 1980–1981","1981-music-programs"],
+  ["208","10 Years Of Thomas","10-years-of-thomas_202609"],
   ["129","Breaking: King Charles Makes a Major Move — Royal Family Stunned","breaking-king-charles-makes-a-major-move-royal-family-stunned"],
   ["129","Breaking: Princess Anne Speaks Out","breaking-princess-anne-speaks-out-after-tense-moment-with-king-charles-queen-cam"],
   ["154","A Generation of Sociopaths by Bruce Cannon Gibney","a-generation-of-sociopaths-how-the-baby-boomers-betrayed-america-by-author-bruce-cannon-gibney"],
@@ -236,4 +241,33 @@ test('the original Digimon Tamers broadcast has one identity across the two coll
   const distinct = { identifier: id + '::Digimon Tamers - 1x34 - Lionheart.mp4' };
   assert.equal(archiveProgramIdentity(original, '151'), archiveProgramIdentity(duplicate, '151'));
   assert.notEqual(archiveProgramIdentity(original, '151'), archiveProgramIdentity(distinct, '151'));
+});
+
+test('Sunday Service gives the two verified encodes of one sermon one program identity', async () => {
+  const { archiveProgramIdentity, SessionRotation } = await import('../realsignal_api_rotation.js');
+  const hd = '01.WithoutChristWeCanDoNothingZacPoonen1080p::Without Christ We Can Do Nothing (1080p).mp4';
+  const sd = hd.replaceAll('1080p','720p');
+  const other = '02.WithChristWeCanDoEverythingZacPoonen1080p::With Christ We Can Do Everything (1080p).mp4';
+  assert.equal(archiveProgramIdentity(hd, '205'), archiveProgramIdentity(sd, '205'));
+  assert.notEqual(archiveProgramIdentity(hd, '205'), archiveProgramIdentity(other, '205'));
+
+  const { rotationContext } = require('./ia-storage-test-helper.js');
+  const items = [hd, sd, other].map(identifier => {
+    const [source, file] = identifier.split('::');
+    return { identifier, title: file, media: {
+      type: 'video', url: 'https://archive.org/download/' + source + '/' + encodeURIComponent(file),
+      runtime: 3462, width: 1280, height: 720,
+    } };
+  });
+  for (const mode of [
+    {stationChannel: '205', requirePlayable: true, playedOnly: true, viewerRecentIds: []},
+    {mode: 'reserve', rules: {channel: '205', requireTransport: false}},
+  ]) {
+    const rotation = new SessionRotation(rotationContext(), {});
+    const request = new Request('https://rotation.internal/select', {method: 'POST',
+      body: JSON.stringify({...mode, count: 3, items})});
+    const result = await (await rotation.fetch(request)).json();
+    assert.equal(result.items.length, 2);
+    assert.equal(result.items.filter(item => [hd, sd].includes(item.identifier)).length, 1);
+  }
 });

@@ -296,6 +296,9 @@ function archiveProgramKey(record, channel) {
     const episode = normalizedFamily(fileName).match(/\bdigimon (?:tamers 1x|3x)(\d{1,2})\b/)?.[1];
     if (episode) return 'archive:tv:digimon tamers:e' + Number(episode);
   }
+  if (channel === '205' && /^01\.withoutchristwecandonothingzacpoonen(?:720|1080)p$/i.test(sourceIdentifier)) {
+    return 'archive:sermon:zac poonen:dubai meetings 2017:without christ we can do nothing';
+  }
   if (channel === '502') {
     // The two source archives contain the same 1986 Sidekicks premiere.
     // Restrict the alias to its selected episode file, even inside a collection.
@@ -446,7 +449,7 @@ export class SessionRotation {
     const movieVersions = playedOnly && ['115', '117', '124', '125', '134'].includes(String(sportsChannel));
     const playedIdentity = item => {
       const record = typeof item === 'string' ? {identifier:item} : item;
-      return (movieVersions ? archiveFilmKey(record) : '') || (String(sportsChannel) === '151' ? archiveProgramIdentity(record, '151') : episodeKey(item));
+      return (movieVersions ? archiveFilmKey(record) : '') || (['151', '205'].includes(String(sportsChannel)) ? archiveProgramIdentity(record, sportsChannel) : episodeKey(item));
     };
     const knownSportsItems = [...current.catalog, ...rawCandidates];
     const knownById = new Map(knownSportsItems.map(item => [itemId(item), item]));
@@ -550,7 +553,7 @@ export class SessionRotation {
     const classic = ['2', '10', '11', '12', '150'].includes(channel);
     const pilot = archiveIdentityPilot(channel, body.archiveProgramIdentity || body.rules?.archiveProgramIdentity);
     const movie = channel === '3' || archiveMovieChannel(channel);
-    const copyAware = pilot || movie || ['17', '18', '19', '20', '22', '151'].includes(channel);
+    const copyAware = pilot || movie || ['17', '18', '19', '20', '22', '151', '205'].includes(channel);
     const prioritizeVariety = ['15', '17', '18', '19', '20', '22', '115', '126', '127', '130', '151', '153', '154', '211', '213'].includes(channel);
     const diversity = prioritizeVariety ? { ...body.diversity, maxPerFamily: 1 } : body.diversity;
     const families = new Map();
@@ -568,7 +571,7 @@ export class SessionRotation {
       identities.set(normalized.logicalId, key);
       if (normalized.fileName) identities.set(normalized.sourceIdentifier + '::' + normalized.fileName, key);
     }
-    const keyFor = item => identities.get(typeof item === 'string' ? item : itemId(item)) || (pilot ? archiveProgramIdentity(item,channel) : episodeKey(item));
+    const keyFor = item => identities.get(typeof item === 'string' ? item : itemId(item)) || (pilot || channel === '205' ? archiveProgramIdentity(item,channel) : episodeKey(item));
     const now = Date.now();
     // Older shelves used a bare Archive parent ID even after resolving a file.
     // Preserve that exact episode when later discovery upgrades it to parent::file.

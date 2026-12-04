@@ -6455,7 +6455,7 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '127' && /\bkraft ?music ?hall/.test(program)) return true;
     if (channel === '129' && (/\b(?:1 minute ago|podcasts?|h3podcast|university challenge|queen of the seas|queensoftheseas|cunardwhitestar|george martin larry king|getting there is half the fun)\b/.test(program)
       || /\b(?:royal family tensions|prince william s alleged royal ultimatum|ba alroom blitz|rms queen|coming fall of the house of windsor|pennsylvania.{0,24}travelogue)\b/.test(program)
-      || /\b(?:cunard white star|ocean liner queen|windsor shad|joshua t berglan|a walk in the garden with liz davey|veggie tales credits|worst case scenario)\b/.test(program)
+      || /\b(?:cunard white star|ocean liner queen|windsor shad|joshua t berglan|a walk in the garden with liz davey|veggie tales credits|worst case scenario|descendants the royal wedding)\b/.test(program)
       || /^breaking (?:king|prince(?:ss)?|queen|royal)\b/.test(source)
       || /^(?:007 the return 1995|2007 05 07 queen elizabeth white house arrival|8hpyivazgpk469eawljwh7ijioyukn)$/.test(source))) return true;
     if (channel === '131' && /\b(?:dracula hammer horror film anth(?:ology|logy)|house of master vyle presents|photos by harold|all six parts compiled)\b/.test(program)) return true;
@@ -6470,13 +6470,13 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
       const show = /\b(?:adam 12|baretta|barnaby jones|barney miller|cagney (?:and )?lacey|charlie s angels|chi ?ps|columbo|dragnet|hawaii five (?:o|0)|hill street blues|highway patrol|ironside|kojak|magnum p i|mannix|matlock|miami vice|murder she wrote|perry mason|police story|police woman|quincy m e|rockford files|rookies|s w a t|starsky (?:and )?hutch|streets of san francisco|t j hooker|21 jump street)\b/i;
       const evidence = (program + ' ' + String(item.seriesTitle || meta.seriesTitle || '').toLowerCase().replace(/[^a-z0-9]+/g,' ')).trim();
       if (/\b(?:graduation ceremony|school commencement|brigade band|fireworks parade|july parade|4th of july in cannon falls|high school graduation|federal appeals court|a generation of sociopaths|gerri cannon|cannon and the boxes|real stories of the highway patrol|academy awards part)\b/.test(evidence)
-        || /^(?:16 55471 fernandez california|2021 06 18 21 09 41)$/.test(source)) return true;
+        || /^(?:16 55471 fernandez california|2021 06 18 21 09 41|1986 nov waltons miami vice)$/.test(source)) return true;
       if (!show.test(evidence) && !/^cannon\b/.test(label.trim()) && !/^(?:1 hypobandit|521218agunforchristmas|dragnet\w+)\s*$/.test(source)) return true;
     }
     if (channel === '158' && /puppet ?s?of ?praise|\b(?:puppets of praise|children s tv almanac extra)\b/.test(program)) return true;
-    if (channel === '202' && /\bindigen episode 274\b/.test(program)) return true;
+    if (channel === '202' && (/\b(?:indigen episode 274|suasa candlelight vigil)\b/.test(program) || /^1981 music programs$/.test(source.trim()))) return true;
     if (channel === '205' && /\b(?:qur ?an|surah|al ?faatiha|al ?fatiha|al ?kahf|bible verse of the day|king james bible verses|winter concert jazz choir)\b|^\d+al(?:faa?tiha|kahf)\b/.test(program)) return true;
-    if (channel === '208' && (/^(?:0e8pqxnunilgy9ujjbr5bhub0fhcbz|18 sfp 9233)\s*$/.test(source) || /\b(?:thomas and friends|thomas the tank engine|duke the lost engine|jack benny|10 3 23 railroad forum|mountain climber explorer jack graham|footage of olympic stadium in berlin)\b/.test(program))) return true;
+    if (channel === '208' && (/^(?:0e8pqxnunilgy9ujjbr5bhub0fhcbz|18 sfp 9233|10 years of thomas 202609)\s*$/.test(source) || /\b(?:thomas and friends|thomas the tank engine|duke the lost engine|jack benny|10 3 23 railroad forum|mountain climber explorer jack graham|footage of olympic stadium in berlin)\b/.test(program))) return true;
     if (channel === '211' && (!iaCookingAllowed(item) || /\bi ve got munchies\b|^igm\s*\d+/.test(program.trim()) || /^igm\s*\d+/.test(source))) return true;
     if (channel === '213' && /\b(?:shoutout for nasa tv|expedition \d+ b roll|crew profile version|suni s shoutout)\b/.test(program)) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
@@ -12656,7 +12656,7 @@ async function getIaQueue(request, url, env, ctx) {
     ...(/^1(?:1[2-79]|20|22)$/.test(channel) ? { stationMoviePolicy: "reviewed-format-7636" } : {}),
     ...(/^1(?:2[4-7]|3[015])$/.test(channel) ? { stationContentPolicy: "reviewed-programs-7637" } : {}),
     ...(["133","134","136","151","152","153","158"].includes(channel) ? { stationContentPolicy: "reviewed-programs-7639" } : {}),
-    ...(["129","154","202","205","208","211","213"].includes(channel) ? { stationContentPolicy: "reviewed-programs-7640" } : {}),
+    ...(["129","154","202","205","208","211","213"].includes(channel) ? { stationContentPolicy: ["129","154","202","208"].includes(channel) ? "reviewed-programs-7641" : "reviewed-programs-7640" } : {}),
     ...(["71","72"].includes(channel) ? { stationSportsPolicy: "broadcast-depth-7631" } : {}),
     ...(channel === "60" ? { stationSportsPolicy: "hockey-programs-7618" } : {}),
     ...(channel === "51" ? { stationSportsPolicy: "nfl-programs-7613" } : {}),

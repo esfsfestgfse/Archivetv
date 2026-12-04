@@ -9,13 +9,13 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.6.36</title>
+<title>REALSIGNAL · Retro Cable 7.6.37</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.36"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.37"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.1"></script>
@@ -1702,7 +1702,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.6.36-desktop-retro-cable";
+window.__ATV_BUILD="7.6.37-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -7687,14 +7687,27 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^1(?:0\d|1[0-79]|20|22)$/.test(channel)) {
+  if (/^1(?:0\d|1[0-79]|2[024-79]|3[01345])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
     const source = String(item.sourceIdentifier || media.sourceIdentifier || id).split('::')[0]
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
-    if (/^twitch vod\b|^(?:cnn[wi]?|cnbc|msnbc|msnow|foxnewsw?|dw|gbn|kpix|aljaz)\s+(?:19|20)\d{6}\b/.test(source)
+    if (/^twitch vod\b/.test(source) || channel !== '129' && /^(?:cnn[wi]?|cnbc|msnbc|msnow|foxnewsw?|dw|gbn|kpix|aljaz)\s+(?:19|20)\d{6}\b/.test(source)
       || /\bfilm festival\b.{0,72}\b(?:open|clean|satellite) feed\b/.test(label)) return true;
+    // Use the actual title and file identity to keep unrelated programs out of these lanes.
+    const program = label + ' ' + source;
+    if (channel === '125' && /^cspan\d*\s+(?:19|20)\d{6}\b/.test(source)) return true;
+    if (channel === '127' && /\bkraft ?music ?hall/.test(program)) return true;
+    if (channel === '129' && (/\b(?:1 minute ago|podcasts?|h3podcast|university challenge|queen of the seas|queensoftheseas|cunardwhitestar|george martin larry king|getting there is half the fun)\b/.test(program)
+      || /\b(?:royal family tensions|prince william s alleged royal ultimatum|ba alroom blitz|rms queen|coming fall of the house of windsor|pennsylvania.{0,24}travelogue)\b/.test(program)
+      || /^(?:007 the return 1995|2007 05 07 queen elizabeth white house arrival|8hpyivazgpk469eawljwh7ijioyukn)$/.test(source))) return true;
+    if (channel === '131' && /\b(?:dracula hammer horror film anth(?:ology|logy)|house of master vyle presents|photos by harold|all six parts compiled)\b/.test(program)) return true;
+    if (channel === '133' && /\b(?:high school|middle school|elementary school|interviews?|daves gone by|dave s gone by|the ultimate rym sampler|playwrighting directing styles|entertainment now)\b/.test(program)) return true;
+
+    if (channel === '134' && /\b(?:partial recording|on tnt clip|trailer|teaser)\b/.test(program)) return true;
+    if (channel === '135' && (/^(?:12 angry men 202605|12 to the moon|20261021 20261021 1937|31 days in marshall north carolina|a very long carriage ride(?: (?:2 d|stop motion))?)$/.test(source.trim())
+      || /\b(?:movie night (?:w|with)|east side kids|eastsidekids|colombian requiem|eng requiem feb|365 nights in hollywood|nostalgia merchant kronos)\b/.test(program))) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;

@@ -26,14 +26,27 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^1(?:0\d|1[0-79]|20|22)$/.test(channel)) {
+  if (/^1(?:0\d|1[0-79]|2[024-79]|3[01345])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
     const source = String(item.sourceIdentifier || media.sourceIdentifier || id).split('::')[0]
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
-    if (/^twitch vod\b|^(?:cnn[wi]?|cnbc|msnbc|msnow|foxnewsw?|dw|gbn|kpix|aljaz)\s+(?:19|20)\d{6}\b/.test(source)
+    if (/^twitch vod\b/.test(source) || channel !== '129' && /^(?:cnn[wi]?|cnbc|msnbc|msnow|foxnewsw?|dw|gbn|kpix|aljaz)\s+(?:19|20)\d{6}\b/.test(source)
       || /\bfilm festival\b.{0,72}\b(?:open|clean|satellite) feed\b/.test(label)) return true;
+    // Use the actual title and file identity to keep unrelated programs out of these lanes.
+    const program = label + ' ' + source;
+    if (channel === '125' && /^cspan\d*\s+(?:19|20)\d{6}\b/.test(source)) return true;
+    if (channel === '127' && /\bkraft ?music ?hall/.test(program)) return true;
+    if (channel === '129' && (/\b(?:1 minute ago|podcasts?|h3podcast|university challenge|queen of the seas|queensoftheseas|cunardwhitestar|george martin larry king|getting there is half the fun)\b/.test(program)
+      || /\b(?:royal family tensions|prince william s alleged royal ultimatum|ba alroom blitz|rms queen|coming fall of the house of windsor|pennsylvania.{0,24}travelogue)\b/.test(program)
+      || /^(?:007 the return 1995|2007 05 07 queen elizabeth white house arrival|8hpyivazgpk469eawljwh7ijioyukn)$/.test(source))) return true;
+    if (channel === '131' && /\b(?:dracula hammer horror film anth(?:ology|logy)|house of master vyle presents|photos by harold|all six parts compiled)\b/.test(program)) return true;
+    if (channel === '133' && /\b(?:high school|middle school|elementary school|interviews?|daves gone by|dave s gone by|the ultimate rym sampler|playwrighting directing styles|entertainment now)\b/.test(program)) return true;
+
+    if (channel === '134' && /\b(?:partial recording|on tnt clip|trailer|teaser)\b/.test(program)) return true;
+    if (channel === '135' && (/^(?:12 angry men 202605|12 to the moon|20261021 20261021 1937|31 days in marshall north carolina|a very long carriage ride(?: (?:2 d|stop motion))?)$/.test(source.trim())
+      || /\b(?:movie night (?:w|with)|east side kids|eastsidekids|colombian requiem|eng requiem feb|365 nights in hollywood|nostalgia merchant kronos)\b/.test(program))) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;
@@ -1107,7 +1120,7 @@ export function qualifyIaFileRecord(raw, rules = {}, now = Date.now()) {
   const text = [item.title, item.description, item.subject, item.fileName].filter(Boolean).join(' ').toLowerCase();
   const channel = String(rules.channel || '');
   if (['52','53','55','56','57','58','59','60','61','62','63','64','65','66','68','69','70','71','72','73','74','75','76','77','78','79'].includes(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-sports');
-  if (/^1(?:0\d|1[0-79]|20|22)$/.test(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
+  if (/^1(?:0\d|1[0-79]|2[024-79]|3[01345])$/.test(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
   if (!iaReviewedFileAllowed(item, channel)) return reject('off-genre-reviewed-collection');
   const completeCartoon = channel === '150' && COMPLETE_CARTOON_SHORT_PARENTS.has(item.sourceIdentifier)
     && !/\b(?:clip|trailer|preview|teaser|promo|bumper|intro|introduction|outro|review|reaction|tutorial|interview|bonus|menu|featurette|tiktok|reels)\b|#shorts|youtube shorts/i.test(text);

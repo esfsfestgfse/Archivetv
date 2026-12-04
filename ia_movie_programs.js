@@ -91,6 +91,11 @@ export function archiveFilmKey(item) {
   const source = String(item.sourceIdentifier || item.media?.sourceIdentifier || parent);
   if (/^(?:thereturnofgodzilla1984|godzilla-1984-americanized-version)$/i.test(source)) return 'film:1984:return of godzilla';
   if (/^(?:delbanco_d_1990|delbanco_d1990_155minextversion)$/i.test(source)) return 'film:1990:delbanco';
+  if (/^the-curse-of-the-werewolf-1961(?:_202509)?$/i.test(source)) return 'film:1961:the curse of the werewolf';
+  if (/^(?:the-two-faces-of-dr-jekyll-1960|the-two-faces-of-dr\.-jekyll)$/i.test(source)) return 'film:1960:the two faces of dr jekyll';
+  if (/^the-devil-rides-out-1968(?:_202510)?$/i.test(source)) return 'film:1968:the devil rides out';
+  if (/^(?:contraband-1940-dvd-srt-kl|contraband-blackout-1940-restored-movie-576p-sd)$/i.test(source)) return 'film:1940:contraband';
+  if (/^(?:a-very-joe-bob-christmas-gremlins|joe-bob-briggs-xmas-part-1-gremlins)$/i.test(source)) return 'presentation:2018:joe bob christmas gremlins';
   if (/^batman-1943(?:-colorized|-\d{2}(?:[.-]|$)|$)/i.test(source)) {
     const selected = String(item.fileName || item.media?.fileName || file || '').split('/').pop();
     const chapter = selected.match(/^(?:batman\s*\(1943\)\s*)?0?([1-9]|1[0-5])(?:[.\s_-]|$)/i);

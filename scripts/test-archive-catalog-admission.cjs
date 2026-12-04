@@ -42,7 +42,27 @@ const cases = [
   ['122', 'Wait in the Wings: Every Musical This Year, But I’m Drunk & Didn’t See Any', 'every-musical-this-year-but-im-drunk-didnt-see-any'],
   ['122', 'Red Dwarf — US Pilot', 'RedDwarfUSPilot1992'],
   ['122', 'Marblehead Manor — Full Dress', 'marblehead-manor-full-dress-episode-7'],
-  ['122', 'Mr Bean · Unseen Bean', 'mr-bean-unseen-bean-1995']
+  ['122', 'Mr Bean · Unseen Bean', 'mr-bean-unseen-bean-1995'],
+  ['134', 'Halloween III on TNT (Clip)', 'halloween-3-on-tnt-clip'],
+  ['134', 'Godzilla King of the Monsters TNT Partial Recording', 'godzilla-king-of-the-monster-tnt-partial-recording'],
+  ["125","U.S. Senate","CSPAN2_20120502_160000_U.S._Senate"],
+  ["127","Kraft Music Hall — Andy Griffith","KraftMusicHallHostedByMiltonBerleGuestAndyGriffith"],
+  ["127","Perry Como — Kraft Music Hall","PerryComokraftMusicHall1959"],
+  ["129","RIP Queen Elizabeth","2022-09-09_h3podcast_RIP_Queen_Elizabeth_Keffals_vs_Kiwi_Farms_Harry_Styles_vs_C"],
+  ["129","1 Minute Ago: Prince William’s Royal Family Tensions","1-minute-ago-prince-williams-royal-family-tensions-spark-questions-about-king-ch"],
+  ["129","University Challenge","1984-04-27-university-challenge-1984-uwist-v-queen-elizabeth-london-program-no-1480p"],
+  ["129","George Martin — Larry King / The Roseanne Show","1998-10-26-george-martin-larry-king-the-roseanne-show"],
+  ["131","Dracula Hammer Horror Film Anthlogy (1958–1974)","dracula-hammer-horror-film-anthlogy-1958-1974"],
+  ["131","House Of Master Vyle Presents — Night Of The Ghoul","house-of-master-vyle-british-horror"],
+  ["133","Hanover High School Fall Cabaret Showcase","hpsma-Hanover_High_School_Fall_Cabaret_Showcase_10_15_26-VdDjBjHwL1U"],
+  ["133","Dave’s Gone By Interview","daves-gone-by-interview-video-lena-moy-borgen-rabbi-sol-solomon-12-05-2026"],
+  ["133","Playwrighting & Directing Styles — Kimberly Patterson","bctvpa-Playwrighting_Directing_Styles_-_Kimberly_Patterson_8-16-23"],
+  ["133","The Ultimate RYM Sampler","the-ultimate-rym-sampler-a-taste-of-almost-all-music-genres"],
+  ["135","12 Angry Men","12-angry-men_202605"],
+  ["135","12 to the Moon","12-to-the-moon"],
+  ["135","A Very Long Carriage Ride","a-very-long-carriage-ride-stop-motion"],
+  ["135","Madame Web Double Feature Movie Night","7-12-24-aksually-sing-madame-web-double-feature-movie-night-w-prezoh"],
+  ["135","31 Days in Marshall North Carolina","31-days-in-marshall-north-carolina"]
 ];
 
 test('the reproduced film contaminants stay out of browser, relay, and persisted API shelves', async () => {
@@ -69,7 +89,7 @@ test('the reproduced film contaminants stay out of browser, relay, and persisted
   }
   assert.equal(iaKnownVideoPolicyViolation({title:'Murder à la Mod',sourceIdentifier:'murder-a-la-mod-brian-de-palma-1968'},{channel:111}),false);
   for(const [channel,title] of [['100','Decay (2012)'], ['104','Sita Sings the Blues (2008)'],
-    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot']]){
+    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot'], ['125','The Lavender Hill Mob'], ['127','The Chart Show'], ['129','BBC News — The Royal Wedding'], ['131','A Warning to the Curious'], ['133','Jekyll & Hyde — Full Stage Performance'], ['134','Joe Bob Briggs — MonsterVision full broadcast']]){
     assert.equal(iaKnownVideoPolicyViolation({ title }, {channel}),false,title);
   }
 });
@@ -89,10 +109,14 @@ test('the same film in different Archive cuts cannot occupy two slots', async ()
   const { archiveFilmKey } = await import('../ia_movie_programs.js');
   const { SessionRotation } = await import('../realsignal_api_rotation.js');
   const { rotationContext } = require('./ia-storage-test-helper.js');
-  const row=(identifier,title)=>({identifier,title,year:1990,media:{type:'video',url:'https://archive.org/download/'+identifier+'/feature.mp4',runtime:5500,width:640,height:480}});
+  const row=(source,title,file='feature.mp4')=>({identifier:source+'::'+file,title,year:1990,subject:'hammer horror',
+    media:{type:'video',url:'https://archive.org/download/'+source+'/'+encodeURIComponent(file),runtime:5500,width:640,height:480}});
   for(const [channel,a,b] of [
     ['115',row('thereturnofgodzilla1984','The Return of Godzilla (1984)'),row('godzilla-1984-americanized-version','Godzilla 1985')],
-    ['117',row('Delbanco_D_1990','Delbanco'),row('Delbanco_D1990_155minextversion','Delbanco — Extended Edition')]
+    ['117',row('Delbanco_D_1990','Delbanco'),row('Delbanco_D1990_155minextversion','Delbanco — Extended Edition')],
+    ['124',row('the-curse-of-the-werewolf-1961','Curse of the Werewolf','The Curse of the Werewolf 1961.mp4'),row('the-curse-of-the-werewolf-1961_202509','The Curse of the Werewolf','The Curse of the Werewolf 1961.mp4')],
+    ['125',row('contraband-1940-dvd-srt-kl','Contraband'),row('contraband-blackout-1940-restored-movie-576p-sd','Blackout')],
+    ['134',row('a-very-joe-bob-christmas-gremlins','A Very Joe Bob Christmas (Gremlins)'),row('joe-bob-briggs-xmas-part-1-gremlins','Joe Bob Briggs Xmas Part 1 Gremlins')]
   ]){
     assert.ok(archiveFilmKey(a));
     assert.equal(archiveFilmKey(a),archiveFilmKey(b));
@@ -100,12 +124,12 @@ test('the same film in different Archive cuts cannot occupy two slots', async ()
     async function select(recent=[]){
       const response=await rotation.fetch(new Request('https://rotation.internal/select',{method:'POST',
         body:JSON.stringify({stationChannel:channel,requirePlayable:true,playedOnly:true,viewerRecentIds:recent,count:3,
-          items:[a,b,row('different','An Unseen Feature (1963)')]})}));
+          items:[a,b,row('different','An Unseen Feature (1963)','An Unseen Feature 1963.mp4')]})}));
       assert.equal(response.status,200);
       return (await response.json()).items;
     }
     assert.equal((await select()).length,2);
-    assert.deepEqual((await select([a.identifier])).map(x=>x.identifier),['different']);
+    assert.deepEqual((await select([a.identifier])).map(x=>x.identifier.split('::')[0]),['different']);
   }
 });
 
@@ -144,5 +168,28 @@ test('Monster Island uses different creature franchises when it has ready films 
     const result=await outcome.json();
     assert.equal(result.items.filter(x=>x.title.startsWith('Gamera')).length,1);
     assert.equal(result.items.length,3);
+  }
+});
+
+test('British shelves spread ready programs across series and clubs before repeating a family', async () => {
+  const { SessionRotation } = await import('../realsignal_api_rotation.js');
+  const { rotationContext } = require('./ia-storage-test-helper.js');
+  const samples = {
+    126: ['The Professionals — Stakeout', 'The Professionals — Klansmen', 'The Professionals — When the Heat Cools Off', 'The Sweeney — Ringer', 'Minder — Bury My Half at Waltham Green'],
+    127: ['Top of the Pops 1972', 'TOTP 1979', 'Top of the Pops 1983', 'The Chart Show 1988', 'The Old Grey Whistle Test 1995'],
+    130: ['Tottenham Hotspur v Liverpool', 'Spurs v Manchester United', 'Tottenham v Chelsea', 'Celtic vs Rangers', 'Arsenal vs Hull City'],
+  };
+  for (const [channel, titles] of Object.entries(samples)) {
+    const items = titles.map((title, i) => ({ identifier: 'broadcast-' + i + '::feature.mp4', title,
+      media: { type: 'video', url: 'https://archive.org/download/broadcast-' + i + '/feature.mp4', runtime: 6600, width: 640, height: 480 } }));
+    for (const selection of [{stationChannel: channel, requirePlayable: true, playedOnly: true},
+      {mode: 'reserve', rules: {channel, requireTransport: false}}]) {
+      const rotation = new SessionRotation(rotationContext(), {});
+      const request = new Request('https://rotation.internal/select', { method: 'POST',
+        body: JSON.stringify({...selection, items, count: 3}) });
+      const result = await (await rotation.fetch(request)).json();
+      assert.equal(result.items.length, 3, channel);
+      assert.equal(result.items.filter(item => titles.slice(0, 3).includes(item.title)).length, 1, channel);
+    }
   }
 });

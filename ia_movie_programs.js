@@ -95,6 +95,7 @@ export function archiveFilmKey(item) {
   if (/^(?:the-two-faces-of-dr-jekyll-1960|the-two-faces-of-dr\.-jekyll)$/i.test(source)) return 'film:1960:the two faces of dr jekyll';
   if (/^the-devil-rides-out-1968(?:_202510)?$/i.test(source)) return 'film:1968:the devil rides out';
   if (/^(?:contraband-1940-dvd-srt-kl|contraband-blackout-1940-restored-movie-576p-sd)$/i.test(source)) return 'film:1940:contraband';
+  if (/^godzilla-vs\.-mothra(?:-tnt-full)?$/i.test(source)) return 'presentation:tnt:godzilla vs mothra';
   if (/^(?:a-very-joe-bob-christmas-gremlins|joe-bob-briggs-xmas-part-1-gremlins)$/i.test(source)) return 'presentation:2018:joe bob christmas gremlins';
   if (/^batman-1943(?:-colorized|-\d{2}(?:[.-]|$)|$)/i.test(source)) {
     const selected = String(item.fileName || item.media?.fileName || file || '').split('/').pop();

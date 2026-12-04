@@ -116,7 +116,8 @@ test('the same film in different Archive cuts cannot occupy two slots', async ()
     ['117',row('Delbanco_D_1990','Delbanco'),row('Delbanco_D1990_155minextversion','Delbanco — Extended Edition')],
     ['124',row('the-curse-of-the-werewolf-1961','Curse of the Werewolf','The Curse of the Werewolf 1961.mp4'),row('the-curse-of-the-werewolf-1961_202509','The Curse of the Werewolf','The Curse of the Werewolf 1961.mp4')],
     ['125',row('contraband-1940-dvd-srt-kl','Contraband'),row('contraband-blackout-1940-restored-movie-576p-sd','Blackout')],
-    ['134',row('a-very-joe-bob-christmas-gremlins','A Very Joe Bob Christmas (Gremlins)'),row('joe-bob-briggs-xmas-part-1-gremlins','Joe Bob Briggs Xmas Part 1 Gremlins')]
+    ['134',row('a-very-joe-bob-christmas-gremlins','A Very Joe Bob Christmas (Gremlins)'),row('joe-bob-briggs-xmas-part-1-gremlins','Joe Bob Briggs Xmas Part 1 Gremlins')],
+    ['134',row('godzilla-vs.-mothra-tnt-full','TNT MonsterVision — Godzilla vs. Mothra'),row('godzilla-vs.-mothra','Godzilla vs. Mothra — TNT MonsterVision — RetroTINK')]
   ]){
     assert.ok(archiveFilmKey(a));
     assert.equal(archiveFilmKey(a),archiveFilmKey(b));
@@ -145,6 +146,9 @@ test('new monster and samurai films and original British sitcom episodes survive
   assert.ok(samurai.some(x=>x.title==='Love and Honor (2006)'&&x.media.runtime>3600));
   assert.ok(samurai.some(x=>x.title==='The Sword of Doom (1966)'&&x.media.runtime>3600));
   assert.ok(new Set(britcom.filter(x=>Number(x.media?.runtime)>=900).map(x=>x.seriesTitle).filter(Boolean)).size>=7);
+  const sweeney = seeds('126'), darcy = seeds('134');
+  assert.ok(new Set(sweeney.map(item => item.seriesTitle).filter(Boolean)).size >= 5);
+  assert.ok(darcy.filter(item => item.media?.runtime > 3000).length >= 18);
   assert.ok(britcom.some(x=>x.sourceIdentifier==='unseen-bean-1995-uk-vhs'));
   assert.ok(britcom.every(x=>!/\bUS Pilot\b/.test(x.title)&&x.sourceIdentifier!=='mr-bean-unseen-bean-1995'));
 });

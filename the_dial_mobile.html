@@ -16,13 +16,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RealSignal">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>REALSIGNAL · Retro Cable 7.6.38</title>
+<title>REALSIGNAL · Retro Cable 7.6.39</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.38"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.39"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.19"></script>
@@ -1741,7 +1741,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    treated as fatal, ever, and (2) once the app finishes its first successful boot, later errors are
    logged quietly instead of taking over the screen -- the app clearly isn't "failed to start" if
    it already started. */
-window.__ATV_BUILD="7.6.38-mobile-retro-cable";
+window.__ATV_BUILD="7.6.39-mobile-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -7725,7 +7725,7 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^1(?:0\d|1[0-79]|2[024-79]|3[01345])$/.test(channel)) {
+  if (/^1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
@@ -7739,13 +7739,19 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '127' && /\bkraft ?music ?hall/.test(program)) return true;
     if (channel === '129' && (/\b(?:1 minute ago|podcasts?|h3podcast|university challenge|queen of the seas|queensoftheseas|cunardwhitestar|george martin larry king|getting there is half the fun)\b/.test(program)
       || /\b(?:royal family tensions|prince william s alleged royal ultimatum|ba alroom blitz|rms queen|coming fall of the house of windsor|pennsylvania.{0,24}travelogue)\b/.test(program)
+      || /\b(?:cunard white star|ocean liner queen|windsor shad|joshua t berglan|a walk in the garden with liz davey|veggie tales credits|worst case scenario)\b/.test(program)
       || /^(?:007 the return 1995|2007 05 07 queen elizabeth white house arrival|8hpyivazgpk469eawljwh7ijioyukn)$/.test(source))) return true;
     if (channel === '131' && /\b(?:dracula hammer horror film anth(?:ology|logy)|house of master vyle presents|photos by harold|all six parts compiled)\b/.test(program)) return true;
-    if (channel === '133' && /\b(?:high school|middle school|elementary school|interviews?|daves gone by|dave s gone by|the ultimate rym sampler|playwrighting directing styles|entertainment now)\b/.test(program)) return true;
+    if (channel === '133' && /\b(?:high school|middle school|elementary school|interviews?|daves gone by|dave s gone by|the ultimate rym sampler|playwrighting directing styles|entertainment now|grade \d+ dance|talent show|a taste of theater|arts culture court square)\b/.test(program)) return true;
 
-    if (channel === '134' && /\b(?:partial recording|on tnt clip|trailer|teaser)\b/.test(program)) return true;
-    if (channel === '135' && (/^(?:12 angry men 202605|12 to the moon|20261021 20261021 1937|31 days in marshall north carolina|a very long carriage ride(?: (?:2 d|stop motion))?)$/.test(source.trim())
+    if (channel === '134' && (/\b(?:partial recording|on tnt clip|trailer|teaser)\b/.test(program)
+      || !/\b(?:joe ?bob(?: ?briggs)?|monster ?vision|(?:the )?last drive in)\b/.test(program))) return true;
+    if (['135','136'].includes(channel) && (/^(?:12 angry men 202605|12 to the moon|20261021 20261021 1937|31 days in marshall north carolina|a very long carriage ride(?: (?:2 d|stop motion))?)$/.test(source.trim())
       || /\b(?:movie night (?:w|with)|east side kids|eastsidekids|colombian requiem|eng requiem feb|365 nights in hollywood|nostalgia merchant kronos)\b/.test(program))) return true;
+    if (channel === '152' && /\b(?:arcade fire|vtubers?|feedback week of|video game rumors|gameplay comentado)\b/.test(program)) return true;
+    if (channel === '154' && (/\b(?:graduation ceremony|school commencement|brigade band|fireworks parade|july parade|4th of july in cannon falls|high school graduation|federal appeals court)\b/.test(program)
+      || /^16 55471 fernandez california$/.test(source))) return true;
+    if (channel === '158' && /puppet ?s?of ?praise|\b(?:puppets of praise|children s tv almanac extra)\b/.test(program)) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;

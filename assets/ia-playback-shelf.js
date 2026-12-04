@@ -66,7 +66,7 @@
     function reserve(key, body) {
       var value = state(key);
       if (value.inflight) return value.inflight;
-      var sustainedRefill = wholeLineup && ['119', '122', '127'].includes(String(key));
+      var sustainedRefill = wholeLineup && ['119', '122', '127', '129'].includes(String(key));
       var sessionRefill = value.items.length > 0 || sustainedRefill && value.established === true;
       var overlap = wholeLineup && sessionRefill && (['2', '3', '10'].includes(String(key)) || reviewedBroadcastChannel(key));
       var revision;
@@ -230,7 +230,7 @@
     return enabled && query.get('iaProgramIdentity') === '1' && query.get('castReceiver') !== '1' &&
       ['150', '502', '929'].includes(String(channel));
   }
-  function reviewedBroadcastChannel(channel) { return ['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '68', '69', '70', '71', '72', '73', '74', '75', '76', '79', '81', '82', '119', '122', '127'].includes(String(channel)); }
+  function reviewedBroadcastChannel(channel) { return ['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '68', '69', '70', '71', '72', '73', '74', '75', '76', '79', '81', '82', '119', '122', '127', '129'].includes(String(channel)); }
   function readyBackup(channel) {
     if (['2', '3', '10', '108'].includes(String(channel)) || reviewedBroadcastChannel(channel)) {
       return enabled && (wholeLineup || optIn === '1' || promoted.includes(String(channel))) && query.get('castReceiver') !== '1';
@@ -287,8 +287,9 @@
     if (identityPilot(body.channel)) sessionBody.archiveProgramIdentity = true;
     var timeout = wholeLineup && path === '/ia/queue' ? 5500 : 12000;
     var controller = new AbortController(), timer = setTimeout(function () { controller.abort(); }, timeout);
+    var preferred = ['2', '3', '10', '129'].includes(String(body.channel));
     try {
-      var response = await fetch(apiBase() + path, { method: 'POST', mode: 'cors', headers: { 'content-type': 'application/json', 'x-realsignal-session': iaSessionId() }, body: JSON.stringify(sessionBody), signal: controller.signal, priority: ['2', '3', '10'].includes(String(body.channel)) ? 'high' : 'auto', keepalive: path === '/ia/playback' });
+      var response = await fetch(apiBase() + path, { method: 'POST', mode: 'cors', headers: { 'content-type': 'application/json', 'x-realsignal-session': iaSessionId() }, body: JSON.stringify(sessionBody), signal: controller.signal, priority: preferred ? 'high' : 'auto', keepalive: path === '/ia/playback' });
       if (!response.ok) {
         var error = Error('IA repair ' + response.status);
         error.status = response.status;

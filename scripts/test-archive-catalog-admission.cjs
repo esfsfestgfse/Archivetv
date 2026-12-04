@@ -5,6 +5,16 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["129","Launching of Ocean Liner Queen Elizabeth","78894CunardWhiteStar"],
+  ["129","A Walk in the Garden with Liz Davey","A_Walk_in_the_Garden_with_Liz_Davey_-_Episode_39"],
+  ["133","A Taste of Theater — Tom Parks","scm-443482-2514atasteoftheatertomparks"],
+  ["134","Drive-In Theater Jakarta","drive-in-theater-jakarta"],
+  ["134","Drive-In Theater — Do or Die Party","drive-in-theater-do-or-die-party-incorporated"],
+  ["136","Madame Web Double Feature Movie Night","7-12-24-aksually-sing-madame-web-double-feature-movie-night-w-prezoh"],
+  ["152","Arcade Fire — Unstaged","1-arcade-fire-unstaged-full-show-hd"],
+  ["154","2017 Cannon Falls High School Commencement","2017_Cannon_Falls_High_School_Commencement"],
+  ["154","16-55471 Fernandez","16-55471_fernandez_california"],
+  ["158","Puppets of Praise Christmas Concert","GailHartman_PuppetsofPraise_ChristmasConcert"],
   ['100', 'Epicuros - Alien Landscapes (Ambient, PsyChill, Chillout)', '004.-epicuros-alien-landscapes-video'],
   ['100', "01 Let's Read Platformdecay Murderbot 13 8 By Martha Wells May 2026", '01-lets-read-platformdecay-murderbot-13-8'],
   ['102', 'Malizia. SP', 'Malizia.SP'],
@@ -125,7 +135,7 @@ test('the same film in different Archive cuts cannot occupy two slots', async ()
     async function select(recent=[]){
       const response=await rotation.fetch(new Request('https://rotation.internal/select',{method:'POST',
         body:JSON.stringify({stationChannel:channel,requirePlayable:true,playedOnly:true,viewerRecentIds:recent,count:3,
-          items:[a,b,row('different','An Unseen Feature (1963)','An Unseen Feature 1963.mp4')]})}));
+          items:[a,b,row('different',channel==='134'?'MonsterVision — An Unseen Feature (1963)':'An Unseen Feature (1963)','An Unseen Feature 1963.mp4')]})}));
       assert.equal(response.status,200);
       return (await response.json()).items;
     }
@@ -149,6 +159,9 @@ test('new monster and samurai films and original British sitcom episodes survive
   const sweeney = seeds('126'), darcy = seeds('134');
   assert.ok(new Set(sweeney.map(item => item.seriesTitle).filter(Boolean)).size >= 5);
   assert.ok(darcy.filter(item => item.media?.runtime > 3000).length >= 18);
+  assert.ok(seeds('129').filter(item => item.media?.verification === 'transport').length >= 10);
+  assert.ok(seeds('133').filter(item => item.media?.verification === 'transport').length >= 8);
+  assert.ok(new Set(seeds('151').filter(item => item.media?.verification === 'transport').map(item => item.seriesTitle)).size >= 7);
   assert.ok(britcom.some(x=>x.sourceIdentifier==='unseen-bean-1995-uk-vhs'));
   assert.ok(britcom.every(x=>!/\bUS Pilot\b/.test(x.title)&&x.sourceIdentifier!=='mr-bean-unseen-bean-1995'));
 });
@@ -196,4 +209,14 @@ test('British shelves spread ready programs across series and clubs before repea
       assert.equal(result.items.filter(item => titles.slice(0, 3).includes(item.title)).length, 1, channel);
     }
   }
+});
+
+test('the original Digimon Tamers broadcast has one identity across the two collection filenames', async () => {
+  const { archiveProgramIdentity } = await import('../realsignal_api_rotation.js');
+  const id = 'digimon-digital-monsters-the-complete-seasons-1-4-collection-1999-2003-saban-ent';
+  const original = { identifier: id + "::Digimon 3x21 - Jeri's Quest.mp4" };
+  const duplicate = { identifier: id + "::Digimon Tamers - 1x21 - Jeri's Quest.mp4" };
+  const distinct = { identifier: id + '::Digimon Tamers - 1x34 - Lionheart.mp4' };
+  assert.equal(archiveProgramIdentity(original, '151'), archiveProgramIdentity(duplicate, '151'));
+  assert.notEqual(archiveProgramIdentity(original, '151'), archiveProgramIdentity(distinct, '151'));
 });

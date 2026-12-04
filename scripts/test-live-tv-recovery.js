@@ -6,6 +6,7 @@ function catalog(file){
  const text=fs.readFileSync(path.join(root,file),'utf8').replace(/\r\n/g,'\n'),scope={console,URL,URLSearchParams,Date,store:{get:(k,v)=>v,set(){}},window:{},v2Hash:x=>x};
  vm.createContext(scope);
  if(fs.existsSync(path.join(root,'assets/fast-catalog.js')))vm.runInContext(fs.readFileSync(path.join(root,'assets/fast-catalog.js'),'utf8'),scope);
+ vm.runInContext(text.slice(text.indexOf('function iaSchoolSportsProgram('),text.indexOf('function iaReviewedFileAllowed(')),scope);
  vm.runInContext(text.slice(text.indexOf('function streamProxyList('),text.indexOf('function ensureTVCSS(')),scope);
  return {scope,text};
 }
@@ -95,7 +96,8 @@ for(const file of ['the_dial_desktop.html','the_dial_mobile.html']){
  });
  test(file+': Sports uses the already-warmed shared directory without repeating provider discovery',async()=>{
   const {scope}=catalog(file);scope.fetchIPTV=async()=>[{name:'Tennis',cat:'Sports',src:'Tablo',url:'https://a/live'},
-   {name:'Drama',cat:'General',url:'https://b/live'},{name:'Deportes',cat:'Sports',url:'https://c/live'}];
+   {name:'Drama',cat:'General',url:'https://b/live'},{name:'Deportes',cat:'Sports',url:'https://c/live'},
+   {name:'NFHS Network',cat:'Sports',url:'https://d/live'}];
   scope.fetch=()=>{throw Error('Sports must not restart network discovery');};
   assert.deepEqual(JSON.parse(JSON.stringify(await scope.fetchSportsIPTV())).map(x=>x.name),['Tennis']);
  });

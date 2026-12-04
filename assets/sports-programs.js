@@ -254,7 +254,7 @@
    }
    if(Number(channel)===79){
     var recreationLabel=label+' '+fileLabel;
-    if(/\b(?:instruction(?:al)?|learn|play better|standard video|power pool|tips|tactics)\b/.test(recreationLabel))result.format='instruction';
+    if(/\b(?:instruction(?:al)?|learn|play better|standard video|power pool|tips|tactics|master the game|understanding modern snooker|perfect 8 ball|pocket billiards)\b/.test(recreationLabel))result.format='instruction';
     else if(/\b(?:tournament|championships?|full match|full broadcast|competition|vs?|apa pro women|us amateur women)\b/.test(recreationLabel))result.format='event';
    }
    if(!result.eventId&&finalSource&&finalFile)result.eventId='sports:final:'+channel+':file:'+finalSource+':'+fileLabel.replace(/^\d{1,2} (?=(?:19|20)\d{2})/,'');
@@ -447,6 +447,8 @@
      var cue=['recreation-pool','recreation-snooker'],cueAvailable=pool.some(g=>cue.includes(g.info.competition)),matchAvailable=pool.some(g=>cue.includes(g.info.competition)&&g.info.format==='event');
      if(cueAvailable&&!cue.includes(info.competition))score+=40;
      if(matchAvailable&&cue.includes(info.competition)&&info.format!=='event')score+=32;
+     // Keep matches up front while giving unseen snooker a regular place in the rotation.
+     if(info.competition==='recreation-snooker'&&recent.length>=3&&recent.slice(-3).every(r=>r.competition!=='recreation-snooker'))score-=48;
     }if(Number(channel)===65){var media=group.rows[0].media||group.rows[0];if(Number(media.width)>1920||Number(media.height)>1080)score+=16;
       // These recordings have dark leaders before the outdoor programs start.
       if(['Bill_Dance_Outdoor_Fish_N_Bloopers_2002_VHSRip::Bill_Dance_Outdoor_Fish_N_Bloopers.mp4','garyborgerskillsofflyfishing::Gary Borger Skills of Fly Fishing.mp4'].includes(group.key))score+=40;

@@ -87,6 +87,13 @@ export function archiveMovieReleaseYear(item = {}) {
 }
 
 export function archiveFilmKey(item) {
+  const [parent, file] = String(item.identifier || item.id || '').replace(/^ia:/i,'').split('::');
+  const source = String(item.sourceIdentifier || item.media?.sourceIdentifier || parent);
+  if (/^batman-1943(?:-colorized|-\d{2}(?:[.-]|$)|$)/i.test(source)) {
+    const selected = String(item.fileName || item.media?.fileName || file || '').split('/').pop();
+    const chapter = selected.match(/^(?:batman\s*\(1943\)\s*)?0?([1-9]|1[0-5])(?:[.\s_-]|$)/i);
+    if (chapter) return 'film:1943:batman:chapter:' + Number(chapter[1]);
+  }
   const year = archiveMovieReleaseYear(item);
   let title = String(item.title || '').replace(RESOLUTION, '');
   title = title.replace(new RegExp('\\s*[([]' + year + '[)\\]].*$|\\s+' + year + '$'), '');

@@ -26,6 +26,22 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
+  if (['100','102','104','105','107','109','111'].includes(channel)) {
+    const id = String(item.identifier || item.id || '');
+    const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
+      .toLowerCase().replace(/[^a-z0-9]+/g,' ');
+    const source = String(item.sourceIdentifier || media.sourceIdentifier || id).split('::')[0]
+      .toLowerCase().replace(/[^a-z0-9]+/g,' ');
+    if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
+    if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
+    if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;
+    if (channel === '105' && (/\b(?:final girl friday|horror filmography|a bucket of blood|(?:3 000|3000) miles to graceland|a new leaf 1971|andy warhol s bad|a grunt s life|a grunts life)\b/.test(label+' '+source)
+      || /^blackpantherforthefinal/.test(source))) return true;
+    if (channel === '107' && (/\breel +0*[1-9]\d*\b/.test(label) || source === 'the four horsemen of the apocalypse' && /\bfh[1-9]\d* 512kb\b/.test(label))) return true;
+    if (channel === '109' && /\b(?:with commentary|commentary track|audio commentary)\b/.test(label+' '+source)) return true;
+    // Keep the normal-length transfer of this feature instead of the second, overlong upload.
+    if (channel === '111' && source === 'murder a la mod 1968') return true;
+  }
   if (channel === '82' && /\b(?:home[ _-]+movies?|virtual[ _-]+hikes?)\b/i.test([item.title,item.fileName,media.fileName,meta.title].join(' '))) return true;
   if (channel === '65' && !iaSportingLifeAllowed(item)) return true;
   if (channel === '66' && !iaSurfSkateSnowAllowed(item)) return true;
@@ -741,10 +757,22 @@ export function iaFinalSportsAllowed(item = {}, channel = '') {
     return reviewed||/\b(?:fitness|workout|work out|exercise|bodybuilding|weightlifting|weight lifting|strength training|aerobics?|pilates|gymnastics|athletic (?:training|conditioning)|physical fitness|pumping iron|balletcise|ab doer)\b/.test(selected);
   }
   if(String(channel)==='79'){
+    // This transfer decodes a long black leader before the snooker begins.
+    if (source === 'vid-20231030-130126') return false;
     // Cue sports lead this channel. Retain the finals-day specials from these
     // large darts packages, not every long preliminary-day recording.
     if(/^(?:03-wsdt-|wsdt-world-darts-|20260205_20260205_2255)/.test(source)&&!index&&!/\bfinals? day\b/.test(selected))return false;
     if(/\b(?:swimming|swim|pool party|hot tub|swimming pool|hotel|parks and recreation|ozzie and harriet|city council|council meeting|the hustler|the color of money|kingpin|big lebowski|trick shots?|highlights?|recaps?|tutorial shorts|bowling for columbine)\b|\b(?:part|pt|disc)\s*\d+\b/.test(selected))return false;
+    // Metadata and visible frames verified these exact VHS programs and community recordings.
+    // Generic filenames do not admit the rest of the parent upload.
+    const reviewedCueFiles = {
+      "music-01_20210326_0814": ["MUSIC01.mp4", "MUSIC02.mp4"],
+      "videoplayback_20261119_1527": ["videoplayback.mp4"],
+      "AH-the_show_offs_colonial_cues_nov_12_2015": ["AH-the_show_offs_colonial_cues_nov_12_2015.mp4"],
+      "AH-the_show_offs_ep3_loree_jon": ["AH-the_show_offs_ep3_loree_jon.mp4"],
+      "AH-the_show_offs_ep4_humboldt_pool": ["AH-the_show_offs_ep4_humboldt_pool.mp4"],
+    };
+    if (Object.hasOwn(reviewedCueFiles,source)) return index || reviewedCueFiles[source].includes(file);
     // These broadcaster filenames name players instead of the sport. Admit
     // only the reviewed media file; unrelated siblings still pass every veto above.
     const poolBroadcasts=['AH-show_offs_strickland_v_reyes_8_ball','AH-the_show_offs_us_amateur_women_3-2016','AH-the_show_offs_apa_pro_women','AH-the_show_offs_massey_vs_morris_3-2017'];
@@ -1068,6 +1096,7 @@ export function qualifyIaFileRecord(raw, rules = {}, now = Date.now()) {
   const text = [item.title, item.description, item.subject, item.fileName].filter(Boolean).join(' ').toLowerCase();
   const channel = String(rules.channel || '');
   if (['52','53','55','56','57','58','59','60','61','62','63','64','65','66','68','69','70','71','72','73','74','75','76','77','78','79'].includes(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-sports');
+  if (['100','102','104','105','107','109','111'].includes(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
   if (!iaReviewedFileAllowed(item, channel)) return reject('off-genre-reviewed-collection');
   const completeCartoon = channel === '150' && COMPLETE_CARTOON_SHORT_PARENTS.has(item.sourceIdentifier)
     && !/\b(?:clip|trailer|preview|teaser|promo|bumper|intro|introduction|outro|review|reaction|tutorial|interview|bonus|menu|featurette|tiktok|reels)\b|#shorts|youtube shorts/i.test(text);

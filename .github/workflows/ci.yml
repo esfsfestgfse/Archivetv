@@ -89,7 +89,7 @@ jobs:
       - name: Test IA catalog integrity and played-only reservations
         run: node --test scripts/test-ia-audit-integrity.js
       - name: Test IA selected-file qualification and transport
-        run: node --test scripts/test-ia-file-qualification.js
+        run: node --test scripts/test-ia-file-qualification.js scripts/test-movie-batch-100-111.cjs
       - name: Test classic and modern game-show eras and depth
         run: node --test scripts/test-ia-gameshow-split.js
       - name: Test broad IA file depth and show identity

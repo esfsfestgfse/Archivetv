@@ -14,6 +14,15 @@ const observed=[
  ['christmas-cartoon-club','PKnJ Cartoon Podcast - Frosty & The Simpsons Christmas Spectacular!'],
 ];
 const program=(title,extra={})=>({id:'yt:abcdefghijk',title,description:'A substantial original television program.',provider:'YouTube',type:'embed',url:'https://www.youtube-nocookie.com/embed/abcdefghijk',duration:1800,aspectRatio:16/9,language:'en',rights:'Standard YouTube license',...extra});
+test("Source Suite editorial checks work on older receivers without Object.hasOwn",()=>{
+ const browser={window:{}};
+ const source=fs.readFileSync(new URL("../assets/source-program-policy.js",import.meta.url),"utf8");
+ vm.runInNewContext("Object.hasOwn=undefined;\n"+source,browser);
+ const legacy=browser.window.RealSignalSourcePrograms;
+ assert.equal(legacy.allow("map-room",program("Single-player Minecraft, Episode 4: Mapping & surveying")),false);
+ assert.equal(legacy.allow("map-room",program("History of planetary cartography and map layout")),true);
+});
+
 test("batch 511 Source Suite enforces the program topic in live and saved catalogs", async()=>{
  const pairs = [
   [

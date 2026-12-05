@@ -37,7 +37,7 @@
   };
   function reviewedNoirWork(item) {
     var id = item && (item.id || item.identifier);
-    return Object.hasOwn(reviewedNoirWorks, id) ? reviewedNoirWorks[id] : '';
+    return Object.prototype.hasOwnProperty.call(reviewedNoirWorks, id) ? reviewedNoirWorks[id] : '';
   }
   function noirFilmKey(item) {
     var reviewed = reviewedNoirWork(item);
@@ -220,7 +220,7 @@
       if(/^(?:pt:indymotion\.fr\/)(?:2f2b99fa-3fe2-4141-8520-14296e580125|bf85b376-fad9-41df-b97f-f9453743d0d9|db41bbcc-fb64-4526-92c1-520756c638fd)$/.test(String(item&&item.id||'')))return false;
     }
     var title=String(item&&item.title||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
-    if(Object.hasOwn(topicConflicts,profileKey)&&topicConflicts[profileKey].test(title))return false;
+    if(Object.prototype.hasOwnProperty.call(topicConflicts,profileKey)&&topicConflicts[profileKey].test(title))return false;
     if(profileKey==='comedy-circuit'){
       // A performer in the subject or description does not establish the program's format.
       if(/\bat:\s*debconf(?:\d{2,4})?\b/i.test(introduction)

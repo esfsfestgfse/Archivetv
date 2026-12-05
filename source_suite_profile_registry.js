@@ -1819,7 +1819,8 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
   },
   "legal-record": {
     "name": "The Legal Record",
-    "queryLimit": 8,
+    "queryLimit": 12,
+    "queryWindow": 6,
     "providers": [
       "peertube",
       "youtube"
@@ -1829,7 +1830,11 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "courtroom history film",
       "law and justice documentary",
       "constitutional history film",
-      "legal education documentary"
+      "legal education documentary",
+      "landmark Supreme Court cases constitutional history documentary",
+      "Supreme Court historical society landmark court cases full program",
+      "constitutional history civil rights legal history full documentary",
+      "judicial history public legal education courtroom documentary"
     ],
     "match": [
       "legal history",
@@ -2747,12 +2752,19 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
   },
   "cooks-table": {
     "name": "The Cook's Table",
-    "queryLimit": 8,
+    "queryLimit": 12,
+    "queryWindow": 6,
     "providers": [
       "peertube",
       "youtube"
     ],
     "queries": [
+      "The French Chef Julia Child full episode",
+      "Julia Child Cooking with Master Chefs full episode",
+      "Jacques Pepin Essential Pepin full episode",
+      "Great Chefs of the World full episode",
+      "America's Test Kitchen full episode Cooking",
+      "Cook's Country full episode Cooking",
       "cooking show archive",
       "cooking show full episode",
       "classic cooking television episode",
@@ -2773,7 +2785,15 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "chef profile",
       "food television",
       "food television program",
-      "cooking archive"
+      "cooking archive",
+      "the french chef",
+      "julia child",
+      "essential pepin",
+      "jacques pépin",
+      "jacques pepin",
+      "great chefs",
+      "america's test kitchen",
+      "cook's country"
     ],
     "deny": [
       "fictional",

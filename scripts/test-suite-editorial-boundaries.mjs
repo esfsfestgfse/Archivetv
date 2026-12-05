@@ -173,6 +173,27 @@ for(const file of ["the_dial_desktop.html","the_dial_mobile.html"])test(file+": 
  cast=true;assert.equal(scope.v2WorkshopOpening(profile,state),-1);
  assert.match(html,/if\(!requestedProgramId&&profile\.profileKey==="workshop"\)\{\s*\/\/ This Workshop film has a measured first frame[\s\S]*?v2WorkshopOpening\(profile,state\)/);
 });
+test("batch 548 excludes observed topic and format mismatches",()=>{
+ const examples=[
+  ["language-lab","Dopcom Creechers pixel art 2025-02-27: Non-Negotiable Linguistics Lesson","NOVA: In Search of the First Language (1994)"],
+  ["language-lab","The Entire History of Language | History for Sleep","The science of how humans fall asleep and lose the ability to speak"],
+  ["legal-record","TEI source files and the Zenodo archive","RIPPLE Rights in Practice Public Legal Education Film"],
+  ["earth-lab","Geology — 8 Hours of Facts to Fall Asleep To — No Adverts","New Zealand’s Wild Geology"],
+  ["textile-archive","[FR][Chobitty] Weaving Tides - Découverte","The Art of Basket Weaving | Artbound | Season 9, Episode 8"],
+  ["stage-door","Goldberg Variations Complete (J.S. Bach BWV 988), with score, Kimiko Ishizaka piano","The Nutcracker Ballet (FULL PERFORMANCE)"],
+  ["print-shop","Publishing 14000 Businesses to OpenStreetMap How Community Feedback Reshaped Our Publisher","THE HISTORY OF PRINTING 1970s DOCUMENTARY FILM GUTENBERG TO LINOTYPE TO ROTARY PRESS"],
+  ["memory-bank","Charles Manson's first prison interview | 60 Minutes Australia","NHGRI's Oral History Collection: Interview with Karen Rothenberg"],
+  ["cartoon-time-machine","The Forgotten Kingdom | Full Movie in English | Animated Family Adventure, HD","Tom & Jerry | Triple Trouble | Classic Cartoon Compilation | WB Kids"],
+  ["tv-time-machine","THE RACE FOR SPACE 1959 EARLY SPACE FLIGHT HISTORY DOCUMENTARY 51264","1951 PUBLIC AFFAIRS TV SHOW WASHINGTON CLOSE-UP"],
+  ["cooks-table","Columbo Outsmarts Suspects: Classic Showdowns Compilation | Columbo","The French Chef: French Onion Soup"],
+  ["gearhead-garage","The History of Cars - A Sleep Documentary | Sleep Story","Jay Leno's Garage: The Wraith (Full Episode)"],
+ ];
+ for(const [key,bad,good] of examples){
+  assert.equal(policy.allow(key,program(bad)),false,bad);
+  assert.equal(catalogFallbackAllowed(program(bad),{sourceCatalog:true,channel:key}),false,bad);
+  assert.equal(policy.allow(key,program(good)),true,good);
+ }
+});
 test('spoken-language evidence survives misleading English metadata in fresh, retained and cached Source programs',async()=>{
  const key='comedy-circuit',profile=sourceProfile({profileKey:key});
  const german=program('Ganze Folge mit Atze Schröder | Lucky Punch Comedy Club',{id:'yt:c5PIN8CRSzs',account:'BR Kabarett & Comedy',language:'en-US'});
@@ -351,6 +372,27 @@ function db(rows){return {prepare(sql){return {bind(...args){return {async all()
  })};
 },async first(){return null;}};}};}};}
 
+test("Movie House guide reads the same qualified fallback catalog as playback",async()=>{
+ const lead=row(program("Rogue Signal (1994) | Full Movie | Science Fiction",{id:"yt:lead1111111",duration:5300,year:"1994",description:"A feature film. This movie is a full-length science fiction feature."}));
+ const seen=row(program("Crystal Orbit (2005) | Full Movie | Science Fiction",{id:"yt:seen1111111",duration:5100,year:"2005",description:"A science fiction feature film."}));
+ const trailer=row(program("Crystal Orbit (2005) | Official Trailer",{id:"yt:trailer1111",duration:1100,year:"2005"}));
+ const keys=[];
+ const catalog={prepare(sql){return {bind(key,...args){return {async all(){
+  if(/^SELECT program_id FROM channel_freshness/.test(sql))return {results:[{program_id:seen.id}]};
+  if(!/FROM programs/.test(sql))return {results:[]};
+  keys.push(key);
+  return {results:key==="movie-house"?[{...trailer,catalog_depth:1,unseen_count:1}]:key==="sci-fi-signal"?[lead,seen]:[]};
+ },async first(){return null;}};}};}};
+ const res=await worker.fetch(new Request("https://api.example/api/v3/guide?channel=movie-house&limit=8"),{realsignal_catalog:catalog},
+  {waitUntil(){assert.fail("guide must remain read-only");}});
+ assert.equal(res.status,200);
+ const guide=await res.json();
+ assert.equal(keys[0],"movie-house");assert.ok(keys.includes("sci-fi-signal"));
+ assert.equal(guide.source,"d1-family-source-catalog");
+ assert.deepEqual(guide.items.map(x=>x.id),[lead.id]);
+ assert.equal(guide.current.title,lead.title);
+ assert.equal(guide.catalogDepth,2);assert.equal(guide.unseenCount,1);
+});
 test('Source guide cannot advertise stale podcast or synthetic rows as verified current/next',async()=>{
  const rows=[row(program(observed[0][1],{id:'podcast'})),row(program('Car Restoration Full Documentary',{id:'synthetic',containsSyntheticMedia:true})),...Array.from({length:12},(_,i)=>row(program('Furniture Restoration Full Documentary '+i,{id:'good-'+i,description:'Original furniture restoration program.'})))];
  const response=await worker.fetch(new Request('https://api.example/api/v3/guide?channel=restoration-row&limit=8'),{realsignal_catalog:db(rows)},{waitUntil(){}});

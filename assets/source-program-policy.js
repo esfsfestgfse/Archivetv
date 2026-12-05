@@ -188,6 +188,16 @@
     'flight-deck': /\bhow did dubai become so rich\b/i,
     'animal-care': /\b(?:exploring an abandoned zoo|monkey crime scene|sesame street|the human zoo|cussing out animals at a wildlife rehab center|no mercy in the wild|massive cattle processing factories)\b/i,
     'food-lab': /\b(?:food exports quietly dominating global markets|the economics of eating|fafu.china:\s*integrated fermentation of bioethanol|bombay high court.s own canteen|servsafe manager exam practice test|seed swap in the ozarks)\b/i,
+    'language-lab': /\b(?:dopcom creechers|non-negotiable linguistics lesson|how our brain judges people in a split second)\b/i,
+    'legal-record': /\b(?:tei source files and the zenodo archive|unfiltered talk with gen z law students)\b/i,
+    'textile-archive': /^(?:\[FR\]\s*\[Chobitty\])|\b(?:weaving tides.{0,25}découverte|weaving paths\s*\|\s*english subtitles\s*\|\s*fundaec)\b/i,
+    'stage-door': /\b(?:goldberg variations complete.{0,42}with score|never mind the gigwork|full concert.{0,48}capitol theatre|father john misty live at the capitol theatre|built my dream home movie theatre|top \d+ greatest dance routines|live at sydney opera house.{0,24}full concert)\b/i,
+    'print-shop': /\b(?:publishing 14000 businesses to openstreetmap|audiodump edition|hope xv.{0,32}the history of leaks|3d animation\s*&\s*3d printing for stop-motion production)\b/i,
+    'memory-bank': /\b(?:suitcase murder suspect wrote a memoir|charles manson.s first prison interview|keffe d drove tupac|confessed to tupac shakur.s murder in a memoir|the real papillon escaped prison)\b/i,
+    'cartoon-time-machine': /\b(?:the forgotten kingdom\s*\|\s*full movie in english|the valley where memories come alive|toy story treats\s*-\s*4k uhd|ballerina\s*\|\s*leap\s*\|\s*subscribe for more)\b/i,
+    'tv-time-machine': /\b(?:the race for space 1959 early space flight history documentary|uss daniel joy at guantanamo bay naval base|uss forrestal & nuclear navy 1956|the legacy of the thresher)\b/i,
+    'cooks-table': /\bcolumbo outsmarts suspects\b/i,
+    'gearhead-garage': /\basmr car restoration\b/i,
     'field-notes': /\b(?:free software for environmental sciences|foss4g(?:e)?|spectralindices|focus sur l.astrophysique|hacking ecology)\b/i,
   };
   function allow(profileKey,item){
@@ -239,6 +249,8 @@
     if(Object.prototype.hasOwnProperty.call(topicConflicts,profileKey)&&topicConflicts[profileKey].test(title))return false;
     if(/^(?:documentary-desk|rail-archive|ocean-desk|blueprint|food-lab)$/.test(profileKey)
       &&/\b(?:fall asleep|history for sleep|sleep history)\b/i.test(title))return false;
+    if(/^(?:language-lab|legal-record|earth-lab|textile-archive|gearhead-garage)$/.test(profileKey)
+      &&/\b(?:to fall asleep|for sleep|sleep documentary|sleep story|bedtime history)\b/i.test(title))return false;
     if(profileKey==='comedy-circuit'){
       // A performer in the subject or description does not establish the program's format.
       if(/\bat:\s*debconf(?:\d{2,4})?\b/i.test(introduction)

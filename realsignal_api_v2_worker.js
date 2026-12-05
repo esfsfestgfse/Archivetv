@@ -2680,6 +2680,26 @@ async function handleGuide(request, env) {
     complete = readRows >= storedCatalogDepth;
     if (complete || rows.length < guideLimit || items.length >= limit) break;
   }
+  if (!items.length && sourceProfileForGuide?.profileKey === "movie-house") {
+    // Movie House can tune from its approved feature-film shelves even when
+    // every direct row is rejected. Read that same qualified catalog here.
+    const family = await familyCatalogFallback(env, sourceProfileForGuide);
+    if (family.length) {
+      const recentIds = await readFreshnessIds(env, channel);
+      const recent = new Set(recentIds);
+      const unseen = family.filter(item => !recent.has(queueItemKey(item)));
+      const shelf = unseen.slice(0, limit);
+      return json({ apiVersion: "v3", release: V3_RELEASE, channel,
+        current: shelf[0] || null, next: shelf[1] || null, items: shelf, verified: shelf.length > 0,
+        queueModel: "rolling-1-plus-2", catalogDepth: family.length, storedCatalogDepth,
+        qualifiedCatalogDepth: null, catalogDepthVerified: false,
+        guideReadRows: readRows, guideRejectedRows: rejectedRows, guideReadTruncated: false,
+        unseenCount: unseen.length, seenCount: family.length - unseen.length, catalogExhausted: false, repeatAllowed: false,
+        freshnessLedger: recentIds.length > 0, generatedAt: new Date().toISOString(),
+        source: "d1-family-source-catalog",
+      }, 200, { "Cache-Control": "public, max-age=10, stale-while-revalidate=30", "X-RealSignal-Release": V3_RELEASE });
+    }
+  }
   // Keep stored depth distinct from the qualified page evidence. Only report
   // a qualified total when the entire stored catalog was actually inspected.
   const catalogDepth = complete ? items.length : storedCatalogDepth;

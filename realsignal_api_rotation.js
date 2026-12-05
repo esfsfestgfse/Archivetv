@@ -130,8 +130,12 @@ function monsterFilmFamily(item) {
 }
 
 function reviewedVhsEpisode({sourceIdentifier, fileName}) {
-  if (['01-sidekicks-1986-are-these-your-kicks','01-la-theorie-de-la-relativite-aka.-are-these-your-kicks-french-tv-english'].includes(sourceIdentifier.toLowerCase())
-    && /\bare these your kicks\b/.test(normalizedFamily(fileName))) return 'archive:tv:sidekicks 1986:s1e1';
+  const source = sourceIdentifier.toLowerCase();
+  const file = normalizedFamily(fileName);
+  if (['01-sidekicks-1986-are-these-your-kicks','01-la-theorie-de-la-relativite-aka.-are-these-your-kicks-french-tv-english'].includes(source)
+    && /\bare these your kicks\b/.test(file)) return 'archive:tv:sidekicks 1986:s1e1';
+  if (['02-sidekicks-1986-open-house','02-la-fete-de-l-ecole-aka.-open-house-french-tv-english'].includes(source)
+    && /\bopen house\b/.test(file)) return 'archive:tv:sidekicks 1986:s1e2';
   return '';
 }
 
@@ -325,7 +329,7 @@ function archiveProgramKey(record, channel) {
     return 'archive:sermon:zac poonen:dubai meetings 2017:without christ we can do nothing';
   }
   if (channel === '502') {
-    // The two source archives contain the same 1986 Sidekicks premiere.
+    // These source archives contain two transfers of reviewed Sidekicks episodes.
     // Restrict the alias to its selected episode file, even inside a collection.
     const reviewedEpisode = reviewedVhsEpisode(record);
     if (reviewedEpisode) return reviewedEpisode;

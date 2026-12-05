@@ -195,6 +195,26 @@ test('VHS pilot reserves a work once while keeping the exact alternate file read
  assert.equal(normalAgain.cycleReset,false);
 });
 
+test('VHS Open House credits both verified transfers to one episode across skips and revisits', async()=>{
+ const original=archiveCopy('02-sidekicks-1986-open-house','02 - Sidekicks 1986 - Open House.mp4',"Disney's Sidekicks 1986 - Open House");
+ const alternate=archiveCopy('02-la-fete-de-l-ecole-aka.-open-house-french-tv-english',"02 - La Fête De L'Ecole (aka. Open House) [French TV, English].mp4",'Sidekicks 1986 Ep 2: Open House',{verifiedAt:10});
+ const other=archiveCopy('04-sidekicks-1986-my-dad-the-crook','My Dad the Crook.mp4','Sidekicks 1986 - My Dad The Crook');
+ const extras=[item('another-a',0),item('another-b',0),item('another-c',0)];
+ const ctx=rotationContext(), rotation=new SessionRotation(ctx,{});
+ const select=async(body,r=rotation)=>(await call(r,{stationChannel:'502',...body})).json();
+ const first=await select({mode:'reserve',items:[original,alternate,other,...extras],count:5});
+ const copies=new Set([original.identifier,alternate.identifier]);
+ const listed=first.items.find(x=>copies.has(x.identifier));
+ assert.ok(listed);
+ assert.equal(first.items.filter(x=>copies.has(x.identifier)).length,1);
+ assert.ok(first.items.some(x=>x.identifier===other.identifier));
+ assert.equal(first.catalog.filter(x=>copies.has(x.identifier)).length,1, "the regular queue stores one copy per episode");
+ await select({mode:'commit',id:listed.identifier,event:'started'});
+ await select({mode:'commit',id:listed.identifier,event:'skipped'});
+ const revisit=await select({mode:'reserve',items:[],count:3},new SessionRotation(ctx,{}));
+ assert.ok(revisit.items.every(x=>!copies.has(x.identifier)), 'one played transfer credits the full episode');
+});
+
 test('Classic Cartoons keeps the established episode identity and can recover through a second upload',async()=>{
  const seriesTitle='Looney Tunes', channel='150';
  const a=archiveCopy('looney-tunes-complete','Looney Tunes - S1950E01 - Home Tweet Home.mp4','Looney Tunes · Home Tweet Home',{seriesTitle});

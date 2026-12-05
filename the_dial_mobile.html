@@ -16,13 +16,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RealSignal">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>REALSIGNAL · Retro Cable 7.6.45</title>
+<title>REALSIGNAL · Retro Cable 7.6.46</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.45"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.46"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.19"></script>
@@ -1741,7 +1741,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    treated as fatal, ever, and (2) once the app finishes its first successful boot, later errors are
    logged quietly instead of taking over the screen -- the app clearly isn't "failed to start" if
    it already started. */
-window.__ATV_BUILD="7.6.45-mobile-retro-cable";
+window.__ATV_BUILD="7.6.46-mobile-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -7760,7 +7760,7 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '158' && /puppet ?s?of ?praise|\b(?:puppets of praise|children s tv almanac extra)\b/.test(program)) return true;
     if (channel === '202' && (/\b(?:indigen episode 274|suasa candlelight vigil|new ?world ?next ?week|tv guide awards|chikan densha|japanese pink films?)\b/.test(program)
       || /^(?:1981 music programs|00008 202603|00 00 00 000 01 02 19 961|00001 1 20260113|00001 1 1|00001 2 1 202602|00001 2 202602)$/.test(source.trim()))) return true;
-    if (channel === '202' && !/\b(?:stand ?up|sketch comedy|comedy (?:special|performance|vehicle|show|hour|club|central|festival)|just for laughs|funny or die|saturday night live|snl|sctv|mad ?tv|monty python|late knight|the new rainbow hour|the sandra west diaries|top story weekly|mongrels|2 ?dtv|richard pryor|lee evans|bo burnham|george lopez|buster keaton|charlie chaplin|laurel and hardy|w c fields|uhf 1989)\b/.test(program)) return true;
+    if (channel === '202' && !/\b(?:stand ?up|sketch comedy|television satire|satirical sketch|peter kay|comedy (?:special|performance|vehicle|show|hour|club|central|festival)|just for laughs|funny or die|saturday night live|snl|sctv|mad ?tv|monty python|late knight|the new rainbow hour|the sandra west diaries|top story weekly|mongrels|2 ?dtv|richard pryor|lee evans|bo burnham|george lopez|buster keaton|charlie chaplin|laurel and hardy|w c fields|uhf 1989)\b/.test(program)) return true;
     if (channel === '205' && /\b(?:qur ?an|surah|al ?faatiha|al ?fatiha|al ?kahf|bible verse of the day|king james bible verses|winter concert jazz choir)\b|^\d+al(?:faa?tiha|kahf)\b/.test(program)) return true;
     if (channel === '208' && (/^(?:0e8pqxnunilgy9ujjbr5bhub0fhcbz|18 sfp 9233|10 years of thomas 202609)\s*$/.test(source) || /\b(?:thomas and friends|thomas the tank engine|duke the lost engine|jack benny|10 3 23 railroad forum|mountain climber explorer jack graham|footage of olympic stadium in berlin)\b/.test(program))) return true;
     if (channel === '211' && (!iaCookingAllowed(item) || /\bi ve got munchies\b|^igm\s*\d+/.test(program.trim()) || /^igm\s*\d+/.test(source))) return true;

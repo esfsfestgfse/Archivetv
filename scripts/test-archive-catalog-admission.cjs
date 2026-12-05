@@ -5,6 +5,10 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["241","06/02/14 Neighborhood and Community Development - Part 2","06_02_14_neighborhood_and_community_development_part_2"],
+  ["241","10/10/16 Neighborhood & Community Development and Economic Development & Finance 5p Monday","10_10_16_neighborhood_community_development_economic_development_finance"],
+  ["241","Teaching and Education Events Video · Bear In Mind: The Battle for the Future of UC Berkeley","ucberkeley_webcast_itunesu_390700245"],
+  ["241","Panel 1: Culture, Identity, and the Social Contract","ucberkeley_webcast_itunesu_390700245"],
   ["241","Zoning Board of Appeals 2-6-17","zoning-board-of-appeals-2-6-17"],
   ["241","Board of Public Works, 10-4-21","board-of-public-works-10-4-21"],
   ["241","(02/05/18) Public Works Committee Meeting","public-works-committee-02-05-18"],
@@ -269,6 +273,7 @@ test('new monster and samurai films and original British sitcom episodes survive
   assert.ok(seeds('208').filter(item => item.media?.verification === 'transport').length >= 8);
   assert.ok(seeds('216').filter(item => item.media?.verification === 'transport').length >= 5);
   assert.ok(seeds('223').filter(item => item.media?.verification === 'transport').length >= 8);
+  assert.ok(seeds('241').length>=15,'Civic Cinema retains its reviewed Archive depth');
   assert.ok(seeds('229').filter(item => item.media && /^American Experience/.test(item.title)).length >= 6);
   assert.ok(seeds('230').filter(item => item.media?.verification === 'transport' && item.media.runtime >= 900).length >= 8);
   assert.ok(seeds('240').filter(item => item.media?.verification === 'transport').length >= 6);

@@ -6553,7 +6553,10 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '241') {
       // Municipal tags include routine public meetings and unrelated lectures.
       // Look for evidence of a civic program in the selected title or file.
-      const civicTitle = String(item.title || meta.title || '').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      const originalTitle = String(item.title || meta.title || '').trim();
+      const scheduledMeeting = /^\(?\d{1,2}[/-]\d{1,2}[/-](?:(?:19|20)?\d{2})\b/.test(originalTitle);
+      if (scheduledMeeting && !/\b(?:documentary|public information film|educational film)\b/i.test(originalTitle)) return true;
+      const civicTitle = originalTitle.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
       const programTopic = /\b(?:civic (?:film|documentary)|public service|public information film|public housing|public shelter|civil defense|radiological defense|ground observer corps|dynamic american city|city on the move|city of quality|city within a city|story of a city|form design and the city|the green city|urban sprawl|urban renewal|housing in chile|problems of housing|community growth|community health in action|community development with|city planning documentary|urban planning film|urban planning documentary|public works film|public works documentary|transit construction documentary|neighborhood redevelopment documentary|sustainable cities documentary)\b/;
       const reviewedTitle = /^(?:the city(?: part [ivx0-9]+)?|changing city|open road a|for the living|does tv kill|granny gets the point|in our children s food|place to live a|a place to live|day called x(?: a)?(?: part [ivx0-9]+)?)$/;
       if (!programTopic.test(label) && !reviewedTitle.test(civicTitle)) return true;

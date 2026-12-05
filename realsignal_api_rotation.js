@@ -240,9 +240,9 @@ function archiveFamilyId(item, channel) {
   if (channel === '243' || channel === '251') {
     const label = normalizedFamily([item.seriesTitle, item.title, item.sourceIdentifier].filter(Boolean).join(' '));
     if (channel === '243') {
-      return label.match(/\b(bonanza|dragnet|meet corliss archer|allo allo|the dennis day show|the colgate comedy hour|colgate comedy hour)\b/)?.[0] || familyId(item);
+      return label.match(/\b(bonanza|dragnet|meet corliss archer|allo allo|the dennis day show|the colgate comedy hour|colgate comedy hour|friday night dinner|dangerous assignment)\b/)?.[0] || familyId(item);
     }
-    return label.match(/\b(newshour|american masters|american experience|great performances|frontline|nova|independent lens|an american family|the french chef|the new yankee workshop)\b/)?.[0] || familyId(item);
+    return label.match(/\b(newshour|american masters|american experience|great performances|frontline|nova|independent lens|an american family|the french chef|julia child (?:and )?more company|the new yankee workshop|club connect|pbs kids|mpt kids)\b/)?.[0] || familyId(item);
   }
   if (channel === '211' || channel === '213') {
     const label = normalizedFamily([item.seriesTitle, item.title, item.sourceIdentifier || itemId(item)].filter(Boolean).join(' '));
@@ -604,7 +604,7 @@ export class SessionRotation {
       return copyAware ? canonicalId(raw) : keyFor(canonicalId(raw));
     };
     const requestedDeferrals = body.rules?.warmDeferredIds || body.warmDeferredIds;
-    const deferred = new Set((['2', '3', '10', '108'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel) || pilot && channel === '502') && body.mode === 'reserve' && Array.isArray(requestedDeferrals)
+    const deferred = new Set((['2', '3', '10', '108', '234', '241', '502'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel)) && body.mode === 'reserve' && Array.isArray(requestedDeferrals)
       ? requestedDeferrals.slice(0,32).filter(id => typeof id === 'string' && id.length > 0 && id.length <= 500).map(copyKey)
       : []);
     const rejectionKey = copyAware ? copyKey : keyFor;
@@ -613,7 +613,7 @@ export class SessionRotation {
     const catalog = reservationCatalog(current.catalog.filter(qualified), incoming.filter(qualified), current.seen, keyFor, copyAware);
     if (!copyAware) canonicalIds = fileIds(catalog);
     const pending = body.rules?.pendingPlaybackIds;
-    const pendingPrograms = new Set((['2', '3', '10'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel)) && ['reserve', 'peek'].includes(body.mode) && Array.isArray(pending)
+    const pendingPrograms = new Set((['2', '3', '10', '234', '241', '502'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel)) && ['reserve', 'peek'].includes(body.mode) && Array.isArray(pending)
       ? pending.map(id => keyFor(canonicalId(id))) : []);
     const deferredForSelection = item => deferred.has(copyKey(item)) || pendingPrograms.has(keyFor(item));
     const byId = new Map(catalog.map(item => [itemId(item),item]));

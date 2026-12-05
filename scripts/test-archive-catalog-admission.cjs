@@ -5,6 +5,25 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["227","SNES Longplay [223] Top Gear 3000","SNES_Longplay_223_Top_Gear_3000"],
+  ["234","God Is The Ultimate Cause of Natural Disaster - Part 1","god-is-the-ultimate-cause-of-natural-disaster"],
+  ["241","01/06/2020 Corvallis City Council","01_06_2020_Corvallis_City_Council"],
+  ["241","01/13/14 Standing Committees (Public Works & Safety / Administration & Human Services)","01_13_14_Standing_Committees_Public_Works_Safety_Administration_Human_Services"],
+  ["241","Spring Valley Community Planning Group meeting","sv-planning-group-meeting"],
+  ["241","Inauguration of Bongbong Marcos: The GMA News coverage | TV RECORDING","00052_202602"],
+  ["242","NOVA: The Williamsburg File","NOVATheWilliamsburgFile"],
+  ["242","City of Casselberry City Commission Meeting","openpublica-casselberry-florida-civicclerk-casselberryfl-514"],
+  ["242","Yoga Nidra for Winter - Yoga with Melissa 604","604-hd"],
+  ["243","[PARTIAL] Friday Night Dinner | S1 E1 | The Sofabed","friday-night-dinner-sofabed-partial"],
+  ["243","Friday Night Dinner | S4 E4 | The Pyjamas | (1/2)","friday-night-dinner-pyjamas"],
+  ["507","Donald Duck Og Vennene Hans 2025 NRK 1","13-donald-duck-og-vennene-hans-2025-nrk-1"],
+  ["507","Balamory Series 3 Train Ride","balamory-series-3-train-ride"],
+  ["507","Signed BBC News","BBCNEWS_20260828_120000_Signed"],
+  ["508","Alive From Off Center — Bill Irwin As Seen on TV","AliveFromOffCenter1984S03e01BillIrwinAsSeenOnTv"],
+  ["508","(OUTDATED) Clips of Billy Mays commercial lost media","more-possible-lost-billy-mays-infomercials-update"],
+  ["509","(2006) Weatherscan Music - Track 3 (Backwards)","2006-weatherscan-track-3-backwards"],
+  ["509","2008 promo for Beach & Surf Reports","2008-promo-for-beach-surf-reports"],
+  ["509","1994 TWC Music Mix Halloween","1994-twc-music-mix-halloween"],
   ["227","HD Nation 12: Popcorn Hour C-200 Review, Top 5 Horror Films in HD, Top Gear goes HD, New Blu-ray Releases!","hd-nation-12"],
   ["241","City of Geneva, Illinois Live Stream","cg_0862-City_of_Geneva_Illinois_Live_Stream-eWpEfeAQNYs"],
   ["241","Historic Preservation Commission Meeting Nov. 17, 2026","cg_0862-Historic_Preservation_Commission_Meeting_Nov._17_2026-wEJc_6QSfmA"],
@@ -276,7 +295,7 @@ test('Archive shelves spread ready programs across shows before repeating a fami
   const { rotationContext } = require('./ia-storage-test-helper.js');
   const samples = {
     243: ['Bonanza — Day of Reckoning', 'Bonanza — The Fear Merchants', 'Bonanza — Bitter Water', 'Dragnet — The Human Bomb', 'Meet Corliss Archer — Dexter the Helper'],
-    251: ['PBS NewsHour 02-09-07', 'The NewsHour with Jim Lehrer 09/07/1999', 'PBS Newshour Full Broadcast November 2000', 'American Masters — Woody Guthrie', 'Great Performances — The Collection'],
+    251: ['Club Connect - Consumerism I (S04E18)', 'Club Connect - AIDS Fighters (S06E06)', 'Club Connect - Friendship (S04E07)', 'American Masters — Woody Guthrie', 'Great Performances — The Collection'],
     126: ['The Professionals — Stakeout', 'The Professionals — Klansmen', 'The Professionals — When the Heat Cools Off', 'The Sweeney — Ringer', 'Minder — Bury My Half at Waltham Green'],
     127: ['Top of the Pops 1972', 'TOTP 1979', 'Top of the Pops 1983', 'The Chart Show 1988', 'The Old Grey Whistle Test 1995'],
     130: ['Tottenham Hotspur v Liverpool', 'Spurs v Manchester United', 'Tottenham v Chelsea', 'Celtic vs Rangers', 'Arsenal vs Hull City'],

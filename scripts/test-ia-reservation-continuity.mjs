@@ -257,7 +257,7 @@ test('the hosted preview separates its reservations and failure reports from the
  const unchanged=await(await send('queue',base)).json();
  assert.equal(unchanged.items[0].identifier,normal.items[0].identifier);
 });
-for (const [channel, pilot] of [['502', true], ['108', false]]) test(channel + ': warmup can release slow reservations without watching or removing the files',async()=>{
+for (const [channel, pilot] of [['502', true], ['108', false], ['234', false], ['241', false], ['502', false]]) test(channel + ': warmup can release slow reservations without watching or removing the files',async()=>{
  const rows=['watchable-a','watchable-b','watchable-c','watchable-d'].map(name=>archiveCopy(name,'tape.mp4',name+' · VHS recording'));
  const ctx=rotationContext(), session=new SessionRotation(ctx,{});
  const select=async body=>(await call(session,{stationChannel:channel,archiveProgramIdentity:pilot,...body})).json();
@@ -266,7 +266,7 @@ for (const [channel, pilot] of [['502', true], ['108', false]]) test(channel + '
  const next=await select({mode:'reserve',warmDeferredIds:[slow.identifier],count:2});
  assert.equal(next.items[0].identifier,listed.identifier,'a ready listing keeps its reservation');
  assert.notEqual(next.items[1].identifier,slow.identifier,'a stalled file frees its slot');
- assert.equal(next.fileCatalogSize,4);
+ assert.equal(next.fileCatalogSize ?? next.catalogSize,4);
  assert.deepEqual(next.cooldownIds,[]);
  assert.equal(next.seen,0);
  const none=await select({mode:'reserve',warmDeferredIds:rows.map(x=>x.identifier),count:2});

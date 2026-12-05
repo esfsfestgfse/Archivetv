@@ -5,6 +5,20 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["216","What The Tech 284 — Black Friday Trends","WhatTheTech284"],
+  ["223","Kurdish Qur’an translation","quraninkurdishmp3cuzvideonewtranslation"],
+  ["223","Breaking the Magician's Code: Magic's Biggest Secrets Finally Revealed","MagicsBiggestSecretsFinallyRevealed"],
+  ["223","Breaking In — Season 1 Episode 1","Breaking.In.S01E01.720p.HDTV.x2641"],
+  ["223","Breaking Bad — Season 1","20200522_20200522_1309breaking-bad-season-01"],
+  ["227","Dragon Ball GT: Step into the Grand Tour Edition","dragon-ball-gt-step-into-the-grand-tour-edition"],
+  ["227","The Grand Tour: Scenic Railway Journeys of the World","the-grand-tour-scenic-railway-journeys-of-the-world"],
+  ["227","Top Gear style Race Harrow Weald to Belmont Circle","az-recorder-20230915-160239_FU0dQUBj"],
+  ["229","Between the Lions Season 1","10-lionels-antlers"],
+  ["229","Epicuros — Terra Nova (Space Ambient)","024.-epicuros-terra-nova-video"],
+  ["229","TechTV Screen Savers and Mark Twain VHS recording","2002.00.00-techtv-screen-savers-whyy-mark-twain-techtv-screen-savers-tech-live"],
+  ["231","Assembly Line Yeah! — June 22, 2020","assembly-line-yeah-monday-june-22nd-2020"],
+  ["234","Regular Sarasota City Commission Meeting","openpublica-sarasota-florida-3cebb170-740f-4450-856f-7b149b4d919f"],
+  ["234","City Commission Strategic Plan Finalization Workshop","commission-strategy-workshop"],
   ["202","Bud Spencer & Terence Hill — Fight Scenes (150 Min Comp)","000-mixed-scenes-150-min-comp"],
   ["202","Yuukai Boukou (1981) Kensuke Sawa","00001-1_20260113"],
   ["202","Imported film with broad comedy tags","00001_20260228"],
@@ -138,7 +152,7 @@ test('the reproduced film contaminants stay out of browser, relay, and persisted
   }
   assert.equal(iaKnownVideoPolicyViolation({title:'Murder à la Mod',sourceIdentifier:'murder-a-la-mod-brian-de-palma-1968'},{channel:111}),false);
   for(const [channel,title] of [['100','Decay (2012)'], ['104','Sita Sings the Blues (2008)'],
-    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot'], ['154','Highway Patrol — Hypo Bandit'], ['154','Cannon — The Salinas Jackpot'], ['211','Julia Child — The French Chef'], ['213','NASA — Artemis I Mission Highlights'], ['205','Memorial Baptist Church — Sunday Service'], ['125','The Lavender Hill Mob'], ['127','The Chart Show'], ['129','BBC News — The Royal Wedding'], ['131','A Warning to the Curious'], ['133','Jekyll & Hyde — Full Stage Performance'], ['134','Joe Bob Briggs — MonsterVision full broadcast'], ['202','Just for Laughs — Stand-Up'], ['202','UHF (1989)'], ['202','W.C. Fields — The Golf Specialist'], ['227','Top Gear — Classic Cars'], ['227','Jay Leno’s Garage — The Wraith'], ['227','Master Hands']]){
+    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot'], ['154','Highway Patrol — Hypo Bandit'], ['154','Cannon — The Salinas Jackpot'], ['211','Julia Child — The French Chef'], ['213','NASA — Artemis I Mission Highlights'], ['205','Memorial Baptist Church — Sunday Service'], ['125','The Lavender Hill Mob'], ['127','The Chart Show'], ['129','BBC News — The Royal Wedding'], ['131','A Warning to the Curious'], ['133','Jekyll & Hyde — Full Stage Performance'], ['134','Joe Bob Briggs — MonsterVision full broadcast'], ['202','Just for Laughs — Stand-Up'], ['202','UHF (1989)'], ['202','W.C. Fields — The Golf Specialist'], ['227','Top Gear — Classic Cars'], ['227','Jay Leno’s Garage — The Wraith'], ['227','Master Hands'], ['216','The Waking Point'], ['223','Style Wars'], ['223','Rap City — Wu-Tang Clan'], ['223','Breakin’ 2: Electric Boogaloo'], ['229','Ken Burns’ The Civil War'], ['231','American Maker'], ['234','25th Anniversary of the Northridge Earthquake']]){
     assert.equal(iaKnownVideoPolicyViolation({ title }, {channel}),false,title);
   }
 });
@@ -204,6 +218,9 @@ test('new monster and samurai films and original British sitcom episodes survive
   assert.ok(seeds('205').filter(item => item.media?.verification === 'transport').length >= 7);
   assert.ok(seeds('208').filter(item => item.media?.verification === 'transport').length >= 8);
   assert.ok(seeds('216').filter(item => item.media?.verification === 'transport').length >= 5);
+  assert.ok(seeds('223').filter(item => item.media?.verification === 'transport').length >= 8);
+  assert.ok(seeds('230').filter(item => item.media?.verification === 'transport' && item.media.runtime >= 900).length >= 8);
+  assert.ok(seeds('240').filter(item => item.media?.verification === 'transport').length >= 6);
   assert.ok(seeds('220').filter(item => item.seriesId === 'the joy of painting' && item.media?.verification === 'transport').length >= 12);
   assert.ok(seeds('213').filter(item => item.media?.verification === 'transport').length >= 12);
   assert.ok(seeds('211').some(item => /America.s Test Kitchen|Jacques P[eé]pin/i.test(item.title)));

@@ -16,13 +16,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RealSignal">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>REALSIGNAL · Retro Cable 7.6.46</title>
+<title>REALSIGNAL · Retro Cable 7.6.47</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.46"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.47"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.19"></script>
@@ -1741,7 +1741,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    treated as fatal, ever, and (2) once the app finishes its first successful boot, later errors are
    logged quietly instead of taking over the screen -- the app clearly isn't "failed to start" if
    it already started. */
-window.__ATV_BUILD="7.6.46-mobile-retro-cable";
+window.__ATV_BUILD="7.6.47-mobile-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -7725,7 +7725,7 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[13]|22[3467])$/.test(channel)) {
+  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[136]|22[34679]|23[14])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
@@ -7770,6 +7770,12 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '226' && /\bmondo topless\b/.test(program)) return true;
     if (channel === '227' && (/^(?:311 pedoorthocatholicmuslim|charlie rose 2008 08 15)$/.test(source.trim()) || /\bjames may(?: ?s)? (?:on the moon|toy stories)\b/.test(program))) return true;
     if (channel === '227' && !/\b(?:top gear|grand tour|jay leno s garage|jay leno garage|fifth gear|wheeler dealers|motor ?week|motor trend|chasing classic cars|road (?:test|and track)|test drive|automotive|automobiles?|motor cars?|car (?:culture|show|restoration|manufacturing|dealerships?|design|reviews?|repair)|(?:classic|super|muscle) cars?|classic car|ford model t|corvette|hot rods?|master hands|ford the river rouge|all steel automobile body)\b/.test(program)) return true;
+    if (channel === '216' && (/^what ?the ?tech\b/.test(source) || /\b(?:what the tech|black friday trends|fallout 4|gaming stream)\b/.test(label))) return true;
+    if (channel === '223' && !/\b(?:hip ?hop|rap (?:music|city|culture|documentary)|yo mtv raps|break ?danc(?:e|ing)|breakin (?:2|york|in the usa|and rappin)|b ?boy|b ?girl|style wars|wild style|beat street|graffiti bridge|turntablism|scratch (?:2001|documentary)|the freshest kids|dj (?:kool|qbert)|freestyle (?:battle|rap))\b/.test(program)) return true;
+    if (channel === '227' && /\b(?:grand tour scenic railway|dragon ball|top gear style race|encyclopedia bombastica|old games|caravan top gear movie|assembly line yeah)\b/.test(program)) return true;
+    if (channel === '229' && (/^mtv 120 minutes\b/.test(label.trim()) || /\b(?:bronx ?talk|epicuros|psy ?chill|between the lions|lionels antlers|100 years of horror|through the league lens|tech ?tv|screen savers|hot tuna pink floyd|in concert with csn)\b/.test(program))) return true;
+    if (channel === '231' && /\bassembly line yeah\b/.test(program)) return true;
+    if (channel === '234' && (/^openpublica sarasota florida\b/.test(source) || /\b(?:city commission|city council|county commission|planning board) (?:regular |special |workshop |strategic |study )?(?:meeting|workshop|strategic plan)\b|\b(?:regular|special) (?:sarasota )?city commission meeting\b/.test(label))) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;

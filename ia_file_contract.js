@@ -26,7 +26,7 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[13]|22[3467])$/.test(channel)) {
+  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[136]|22[34679]|23[14])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
@@ -71,6 +71,12 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '226' && /\bmondo topless\b/.test(program)) return true;
     if (channel === '227' && (/^(?:311 pedoorthocatholicmuslim|charlie rose 2008 08 15)$/.test(source.trim()) || /\bjames may(?: ?s)? (?:on the moon|toy stories)\b/.test(program))) return true;
     if (channel === '227' && !/\b(?:top gear|grand tour|jay leno s garage|jay leno garage|fifth gear|wheeler dealers|motor ?week|motor trend|chasing classic cars|road (?:test|and track)|test drive|automotive|automobiles?|motor cars?|car (?:culture|show|restoration|manufacturing|dealerships?|design|reviews?|repair)|(?:classic|super|muscle) cars?|classic car|ford model t|corvette|hot rods?|master hands|ford the river rouge|all steel automobile body)\b/.test(program)) return true;
+    if (channel === '216' && (/^what ?the ?tech\b/.test(source) || /\b(?:what the tech|black friday trends|fallout 4|gaming stream)\b/.test(label))) return true;
+    if (channel === '223' && !/\b(?:hip ?hop|rap (?:music|city|culture|documentary)|yo mtv raps|break ?danc(?:e|ing)|breakin (?:2|york|in the usa|and rappin)|b ?boy|b ?girl|style wars|wild style|beat street|graffiti bridge|turntablism|scratch (?:2001|documentary)|the freshest kids|dj (?:kool|qbert)|freestyle (?:battle|rap))\b/.test(program)) return true;
+    if (channel === '227' && /\b(?:grand tour scenic railway|dragon ball|top gear style race|encyclopedia bombastica|old games|caravan top gear movie|assembly line yeah)\b/.test(program)) return true;
+    if (channel === '229' && (/^mtv 120 minutes\b/.test(label.trim()) || /\b(?:bronx ?talk|epicuros|psy ?chill|between the lions|lionels antlers|100 years of horror|through the league lens|tech ?tv|screen savers|hot tuna pink floyd|in concert with csn)\b/.test(program))) return true;
+    if (channel === '231' && /\bassembly line yeah\b/.test(program)) return true;
+    if (channel === '234' && (/^openpublica sarasota florida\b/.test(source) || /\b(?:city commission|city council|county commission|planning board) (?:regular |special |workshop |strategic |study )?(?:meeting|workshop|strategic plan)\b|\b(?:regular|special) (?:sarasota )?city commission meeting\b/.test(label))) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;
@@ -1144,7 +1150,7 @@ export function qualifyIaFileRecord(raw, rules = {}, now = Date.now()) {
   const text = [item.title, item.description, item.subject, item.fileName].filter(Boolean).join(' ').toLowerCase();
   const channel = String(rules.channel || '');
   if (['52','53','55','56','57','58','59','60','61','62','63','64','65','66','68','69','70','71','72','73','74','75','76','77','78','79'].includes(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-sports');
-  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[13]|22[3467])$/.test(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
+  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[136]|22[34679]|23[14])$/.test(channel) && iaKnownVideoPolicyViolation(item, rules)) return reject('off-genre-film-format-or-era');
   if (!iaReviewedFileAllowed(item, channel)) return reject('off-genre-reviewed-collection');
   const completeCartoon = channel === '150' && COMPLETE_CARTOON_SHORT_PARENTS.has(item.sourceIdentifier)
     && !/\b(?:clip|trailer|preview|teaser|promo|bumper|intro|introduction|outro|review|reaction|tutorial|interview|bonus|menu|featurette|tiktok|reels)\b|#shorts|youtube shorts/i.test(text);

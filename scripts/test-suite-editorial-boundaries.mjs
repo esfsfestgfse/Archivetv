@@ -198,6 +198,11 @@ test("batch 560 excludes observed programming that belongs in another channel or
  const examples=[
   ["green-culture","Episode 101: Plant Stress and Cannabinoid Relationships with Dr. Monique McHenry","High: The True Tale of American Marijuana"],
   ["animation-desk","Stop-motion Animation History With LAIKA Studios | STUFF YOU MISSED IN HISTORY CLASS","Tex Avery: The King of Cartoons | Animation History Documentary"],
+  ["animation-desk","CHS 2019 FILM FESTIVAL SHOW REEL PT 1 EXPERIMENTAL ANIMATION DOCUMENTARY","Fantastic Animation Festival 1977 - Full Video"],
+  ["animation-desk","Producing Independent Global Animation Films","Sita Sings the Blues (2008) | Animated Indie Masterpiece"],
+  ["animation-desk","Animation as a therapy during a full-scale war","A Complete Stop-Motion Animated Feature"],
+  ["travel-reel","The Universe: The Future of Interstellar Travel (S3, E3) | Full Episode | History","The Call of Cairo | Across the Seven Seas TV Show Episode"],
+  ["travel-reel","The Mystery of Alien Travel Through History | Ancient Aliens","The Grand Belizean Roadtrip | Belize Travel Documentary"],
   ["screen-test","MEN OF GLOUCESTER MASSACHUSETTS NEW ENGLAND FISHING INDUSTRY 1946 FORD MOTOR FILM 43544","The History of Hollywood Film Cameras and Cinematography"],
   ["screen-test","Their Cameras Capture An Alternate Reality | ALTERVERSE | Full Movie","BASIC MOTION PICTURE TECHNIQUES 1940s CELLULOID COLLEGE TRAINING FILM"],
   ["classic-sitcom-room","Reba Full Episode HD | Reba McEntire Show Classic Family Comedy Sitcom | Best Comedy Moments! #41","Soap | S1E1 FULL EPISODE | Classic TV Rewind"],

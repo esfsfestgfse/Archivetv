@@ -2849,7 +2849,12 @@ async function persistSourceHealth(env, profile, lanes) {
 
 async function persistSourceLanes(env, profile, lanes, options = {}) {
   const merged = mergeSourceLanes(profile.profileKey, lanes);
-  await persistSourceHealth(env, profile, lanes);
+  // A maintenance query timeout gives no evidence about previously
+  // qualified media. Keep that provider available while its catalog is usable.
+  const healthLanes = options.retainedProviders
+    ? lanes.filter(lane => !lane?.health?.error || lane.items?.length || !options.retainedProviders.has(sourceProviderKey(lane.provider)))
+    : lanes;
+  await persistSourceHealth(env, profile, healthLanes);
   // Persist with the same approved station gate used during discovery. Generic
   // topic matching discarded filenames such as Taxi.S01E01.DVDRip after they
   // had already passed identity/runtime/embed verification.
@@ -3107,7 +3112,8 @@ async function handleSourceCatalog(request, env, ctx, id) {
        explicit exception: await the full provider union and persist it
        synchronously so the returned depth is measurable and durable. */
     const lanes = await Promise.all(tasks.map((task) => Promise.resolve(task).catch((error) => ({ provider: "unknown", items: [], health: { error: String(error).slice(0, 160) } }))));
-    const merged = await persistSourceLanes(env, normalized, lanes, { direct: true });
+    const retainedProviders = new Set((cached?.candidateItems || cached?.items || []).map(item => sourceProviderKey(item.provider)));
+    const merged = await persistSourceLanes(env, normalized, lanes, { direct: true, retainedProviders });
     const maintenanceBody = {
       channel: normalized.profileKey,
       sourceCatalog: true,

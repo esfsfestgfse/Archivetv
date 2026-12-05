@@ -5,6 +5,11 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["241","Zoning Board of Appeals 2-6-17","zoning-board-of-appeals-2-6-17"],
+  ["241","Board of Public Works, 10-4-21","board-of-public-works-10-4-21"],
+  ["241","(02/05/18) Public Works Committee Meeting","public-works-committee-02-05-18"],
+  ["241","Teaching and Education Events Video · Golden Apple Award Ceremony 2009","ucberkeley_webcast_itunesu_390700245","1. 2009-04-29 - Golden Apple Award Ceremony 2009.mp4"],
+  ["511","Hellraiser: Judgment (2018) - Full Movie [HD]","hellraiser-judgment-2018"],
   ["241","01/06/14 Neighborhood and Community Development Standing Committee","01_06_14_Neighborhood_and_Community_Development_Standing_Committee"],
   ["241","Reno City Planning Commission - February 15, 2023","cornv-Reno_City_Planning_Commission_February_15_2023"],
   ["241","RHDC Certificate of Appropriateness Committee - October 26, 2023","crnc-RHDC_Certificate_of_Appropriateness_Committee_-_October_26_2023"],

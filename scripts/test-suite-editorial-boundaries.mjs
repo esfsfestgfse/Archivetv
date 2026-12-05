@@ -14,6 +14,25 @@ const observed=[
  ['christmas-cartoon-club','PKnJ Cartoon Podcast - Frosty & The Simpsons Christmas Spectacular!'],
 ];
 const program=(title,extra={})=>({id:'yt:abcdefghijk',title,description:'A substantial original television program.',provider:'YouTube',type:'embed',url:'https://www.youtube-nocookie.com/embed/abcdefghijk',duration:1800,aspectRatio:16/9,language:'en',rights:'Standard YouTube license',...extra});
+test("a failed maintenance search keeps an already qualified provider in service",async()=>{
+ const source=fs.readFileSync(new URL("../realsignal_api_v2_worker.js",import.meta.url),"utf8");
+ const scout=vm.createContext({
+  sourceProviderKey:value=>value.toLowerCase(),mergeSourceLanes:()=>({items:[]}),catalogJob:()=>null
+ });
+ vm.runInContext(source.slice(source.indexOf("async function persistSourceHealth("),source.indexOf("function scheduleSourceRefresh(")),scout);
+ const cooldowns=[];
+ const env={realsignal_catalog:{
+  prepare(){return {bind(...args){return args;}};},
+  async batch(statements){cooldowns.push(...statements.filter(args=>args[0]==="field-notes:peertube"&&args[3]>0));}
+ }};
+ const profile={profileKey:"field-notes"};
+ const failed=[{provider:"PeerTube",items:[],health:{error:"discovery timed out"}}];
+ await scout.persistSourceLanes(env,profile,failed,{direct:true,retainedProviders:new Set(["peertube"])});
+ assert.equal(cooldowns.length,0);
+ await scout.persistSourceLanes(env,profile,failed,{direct:true,retainedProviders:new Set()});
+ assert.equal(cooldowns.length,1,"a provider without qualified inventory still gets its cooldown");
+});
+
 test("Source Suite editorial checks work on older receivers without Object.hasOwn",()=>{
  const browser={window:{}};
  const source=fs.readFileSync(new URL("../assets/source-program-policy.js",import.meta.url),"utf8");

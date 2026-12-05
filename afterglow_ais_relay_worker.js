@@ -6565,9 +6565,11 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '216' && (/^what ?the ?tech\b/.test(source) || /\b(?:what the tech|black friday trends|fallout 4|gaming stream)\b/.test(label))) return true;
     if (channel === '223' && !/\b(?:hip ?hop|rap (?:music|city|culture|documentary)|yo mtv raps|break ?danc(?:e|ing)|breakin (?:2|york|in the usa|and rappin)|b ?boy|b ?girl|style wars|wild style|beat street|graffiti bridge|turntablism|scratch (?:2001|documentary)|the freshest kids|dj (?:kool|qbert)|freestyle (?:battle|rap))\b/.test(program)) return true;
     if (channel === '227' && /\b(?:grand tour scenic railway|dragon ball|top gear style race|encyclopedia bombastica|old games|caravan top gear movie|assembly line yeah)\b/.test(program)) return true;
-    if (channel === '229' && (/^mtv 120 minutes\b/.test(label.trim()) || /\b(?:bronx ?talk|epicuros|psy ?chill|between the lions|lionels antlers|100 years of horror|through the league lens|tech ?tv|screen savers|hot tuna pink floyd|in concert with csn)\b/.test(program))) return true;
-    if (channel === '231' && /\bassembly line yeah\b/.test(program)) return true;
+    if (channel === '229' && (/^mtv 120 minutes\b/.test(label.trim()) || /\b(?:bronx ?talk|epicuros|psy ?chill|between the lions|lionels antlers|100 years of horror|pbs kids|frugal gourmet|through the league lens|tech ?tv|screen savers|hot tuna pink floyd|in concert with csn)\b/.test(program))) return true;
+    if (channel === '229' && !/\b(?:ken burns|florentine films|american experience|american masters|frontline|independent lens|nova|60 minutes|nightline|dateline|the national parks|the civil war|the roosevelts|the gulf war|vietnam a television history|an american family|historic(?:al)? documentary|history documentary|oral history|gulf war|the west documentary|jubilee singers|dinosaur planet|planet earth ii|guns drugs and the cia|documenting hate)\b/.test(program)) return true;
+    if (channel === '231' && (/\bassembly line yeah\b/.test(program) || /^charlie rose 2008 08 15$/.test(source.trim()))) return true;
     if (channel === '234' && (/^openpublica sarasota florida\b/.test(source) || /\b(?:city commission|city council|county commission|planning board) (?:regular |special |workshop |strategic |study )?(?:meeting|workshop|strategic plan)\b|\b(?:regular|special) (?:sarasota )?city commission meeting\b/.test(label))) return true;
+    if (channel === '234' && !/\b(?:disaster|earth ?quake|tornado|hurricane|typhoon|cyclone|tsunami|flood(?:ing|waters)?|wild ?fire|volcan(?:o|ic)|eruption|avalanche|mudslide|landslide|storm damage|emergency (?:response|preparedness|management|services)|rescue operation|radiological defense|civil defense|do or die natgeo|do or die national geographic)\b/.test(program)) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;
@@ -10322,12 +10324,13 @@ function orderedIaEmergencySeeds(channel, rotation) {
   const borrowedRaces = String(channel) === "54" ? IA_VERIFIED_FILE_DEPTH_RAILS["77"].filter(item => iaStationQualityGate("54", item)) : [];
   const britishComedyFiles = String(channel) === "122" ? iaBritcomEpisodeSeeds() : [];
   const cookingEpisodes = String(channel) === "211" ? iaRepairCollectionSeeds("201").filter(item => item.media && iaCookingAllowed(item)) : [];
+  const publicHistory = String(channel) === "229" ? IA_LONG_TAIL_EXPANSIONS["226"].concat(IA_VERIFIED_FILE_DEPTH_RAILS["226"]) : [];
   const rawSeeds = ownedFiles.concat(vaultFiles, openingRail, golfLessons, britishComedyFiles, cookingEpisodes)
     .concat(IA_REVIEWED_ERA_FEATURES.filter(film => film.channels.includes(String(channel))).map(film => film.item))
     .concat(IA_HOLIDAY_CONTAINER_SEEDS[String(channel)] || [])
     .concat(["10", "12", "20", "22", "52", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64", "65", "66", "71", "72", "80", "81", "83", "118", "128", "150", "200", "201", "204", "212", "510"].includes(String(channel)) ? iaRepairCollectionSeeds(channel).filter(item => item.media) : [])
     .concat(["76","77","78","79"].includes(String(channel)) ? [] : IA_EMERGENCY_SEEDS[String(channel)] || [])
-    .concat(IA_LONG_TAIL_EXPANSIONS[String(channel)] || [])
+    .concat(IA_LONG_TAIL_EXPANSIONS[String(channel)] || [], publicHistory)
     .concat(IA_LONG_TAIL_EXPANSIONS_EXTRA[String(channel)] || [])
      .concat(IA_PROMOTED_ARCHIVE_BANKS[String(channel)] || [])
      .concat(IA_DEEP_HARVEST_BANKS[String(channel)] || [], borrowedRaces)

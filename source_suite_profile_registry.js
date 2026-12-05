@@ -2916,12 +2916,18 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
   },
   "animation-desk": {
     "name": "Animation Desk",
-    "queryLimit": 8,
+    "queryLimit": 12,
+    "queryWindow": 6,
     "providers": [
       "peertube",
       "youtube"
     ],
     "queries": [
+      "animated independent feature full film animation",
+      "experimental animation festival full screening",
+      "stop motion animated short film collection full screening",
+      "animated festival anthology full film",
+      "independent animator full length animated film official",
       "animation history documentary",
       "stop motion history film",
       "animated film production documentary",
@@ -2938,6 +2944,8 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "animation studio history",
       "experimental animation",
       "animation archive",
+      "animated feature",
+      "animation anthology",
       "animation festival",
       "animator profile",
       "hand drawn animation"
@@ -3039,16 +3047,25 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
   },
   "classic-sitcom-room": {
     "name": "Classic Sitcom Room",
-    "queryLimit": 8,
+    "queryLimit": 16,
+    "queryWindow": 6,
     "providers": [
       "peertube",
       "youtube"
     ],
     "intent": "television",
-    "topics": ["classic sitcom", "sitcom episode", "television comedy", "comedy series"],
+    "topics": ["classic sitcom", "sitcom episode", "television comedy", "comedy series", "the dick van dyke show", "the lucy show", "the beverly hillbillies", "the jack benny program", "the george burns and gracie allen show", "my little margie", "our miss brooks", "the adventures of ozzie and harriet"],
     "formats": ["full episode", "complete episode", "television episode", "tv show", "sitcom episode"],
-    "queries": ["classic sitcom full episode", "vintage sitcom complete episode", "television comedy full episode", "classic TV comedy episode", "retro sitcom full show", "comedy series complete episode", "classic sitcom marathon", "public domain sitcom full episode"],
-    "match": ["classic sitcom", "sitcom", "television comedy", "tv comedy", "comedy series", "full episode", "complete episode"],
+    "queries": [
+      "The Dick Van Dyke Show full episode official", "The Lucy Show public domain full episode",
+      "The Beverly Hillbillies full episode classic TV", "The Jack Benny Program full episode public domain",
+      "The George Burns and Gracie Allen Show full episode public domain", "My Little Margie full episode public domain",
+      "Our Miss Brooks full episode public domain", "The Adventures of Ozzie and Harriet full episode",
+      "classic sitcom full episode", "vintage sitcom complete episode", "classic British sitcom full episode",
+      "television comedy full episode", "classic TV comedy episode", "retro sitcom full show",
+      "classic sitcom marathon", "public domain sitcom full episode"
+    ],
+    "match": ["classic sitcom", "sitcom", "television comedy", "tv comedy", "comedy series", "full episode", "complete episode", "the dick van dyke show", "the lucy show", "the beverly hillbillies", "the jack benny program", "the george burns and gracie allen show", "my little margie", "our miss brooks", "the adventures of ozzie and harriet"],
     "deny": [
       "music video",
       "commercial",

@@ -198,6 +198,17 @@
     'tv-time-machine': /\b(?:the race for space 1959 early space flight history documentary|uss daniel joy at guantanamo bay naval base|uss forrestal & nuclear navy 1956|the legacy of the thresher)\b/i,
     'cooks-table': /\bcolumbo outsmarts suspects\b/i,
     'gearhead-garage': /\basmr car restoration\b/i,
+    'green-culture': /\b(?:plant stress and cannabinoid relationships with dr\. monique mchenry|phenohunt masterclass)\b/i,
+    'animation-desk': /\b(?:stuff you missed in history class|non farò mai storia dell.animazione in africa)\b/i,
+    'screen-test': /\b(?:men of gloucester.{0,72}fishing industry|desert victory.{0,40}(?:africa|afrika)|their cameras capture an alternate reality)\b/i,
+    'classic-sitcom-room': /\b(?:anger management\s*-\s*charlie|reba full episode.{0,150}best comedy moments)\b/i,
+    'film-noir-desk': /\bgentleman killer\s*\(1954\)/i,
+    'horror-house': /\b(?:little monsters.{0,54}adventures with the monster under the bed|monsters of man\s*\|\s*full movie\s*\|\s*awesome action sci-fi survival)\b/i,
+    'western-screen': /\b(?:dead frontier.{0,38}playthrough|deadwater saloon.{0,42}découverte)\b/i,
+    'sci-fi-signal': /\b(?:director.s commentary|full audiobook|the science of star trek full documentary|h\.g\. wells\s*\|\s*the father of science fiction|watch the skies.{0,42}documentary|why i love classic sci-fi|classic vs modern science fiction|journey to andromeda.{0,90}space documentary|the universe:.{0,80}black holes|most controversial deaths in sci-fi tv history|(?:top\s+)?\d+ (?:incredible |forgotten |most |lost )?.{0,30}sci[ -]?fi tv shows (?:that|from))\b/i,
+    'game-show-archive': /\b(?:guess the pokemon quiz|the fascinating history of game shows|pop the balloon or find love\s*\|\s*with nons miraj)\b|^\[NEW TODAY\]\s+Wheel of Fortune.*\|\s*GameShow US\b/i,
+    'variety-hour': /\b(?:doobie or not doobie.{0,44}what.s happening|caffeine academy|viva esoterica variety special)\b/i,
+    'travel-reel': /\b(?:time travel|space travel|debian travels around the world|bigbrotherawards.{0,60}deutsche bahn|standard time talk show)\b/i,
     'field-notes': /\b(?:free software for environmental sciences|foss4g(?:e)?|spectralindices|focus sur l.astrophysique|hacking ecology)\b/i,
   };
   function allow(profileKey,item){

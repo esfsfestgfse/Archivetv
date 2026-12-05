@@ -1795,7 +1795,10 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
   const fresh = ignoreFreshness ? playableCatalog : noirDesk ? applyFreshness(playableCatalog, effectiveBody, noirHistory) : strictOKFreshness
     ? playableCatalog.filter(item => !recentIDs.has(queueItemKey(item)) && !sportsPlayed.has(Sports.key(item,channel)) && (!okCatalog || !recentPrograms.has(okPlaybackIdentity(item, okKind))))
     : applyFreshness(playableCatalog, effectiveBody);
-  const requestedCount = Math.max(1, Math.min(5, Number(effectiveBody && effectiveBody.count) || 3));
+  // Guide reads can list farther into the same qualified catalog without
+  // requesting a larger playback shelf or marking additional items played.
+  const listingCap = noirDesk && options.guide === true ? 20 : 5;
+  const requestedCount = Math.max(1, Math.min(listingCap, Number(effectiveBody && effectiveBody.count) || 3));
   /* Source Suite may legitimately exhaust a small catalog. Repeat only after
      every verified row has appeared; never turn exhaustion into a 503 or hide
      the real catalog depth from the guide. */
@@ -2626,7 +2629,7 @@ async function handleGuide(request, env) {
   const warFilmGuide = SourcePrograms.warFilmProfile(sourceProfileForGuide?.profileKey);
   if (sourceProfileForGuide && (warFilmGuide || okCuratedChannel(sourceProfileForGuide) || sourceProfileForGuide.profileKey === "film-noir-desk")) {
     const catalog = await catalogFallback(env, { ...guideBody, count: limit }, SOURCE_LIMITS.SOURCE_MAX_ITEMS,
-      { blockedProviders: blockedProvidersForGuide, ignoreFreshness: warFilmGuide });
+      { blockedProviders: blockedProvidersForGuide, ignoreFreshness: warFilmGuide, guide: true });
     const items = catalog?.items || [];
     return json({
       apiVersion: "v3", release: V3_RELEASE, channel,

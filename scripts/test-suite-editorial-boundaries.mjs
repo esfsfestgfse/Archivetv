@@ -194,6 +194,30 @@ test("batch 548 excludes observed topic and format mismatches",()=>{
   assert.equal(policy.allow(key,program(good)),true,good);
  }
 });
+test("batch 560 excludes observed programming that belongs in another channel or format",()=>{
+ const examples=[
+  ["green-culture","Episode 101: Plant Stress and Cannabinoid Relationships with Dr. Monique McHenry","High: The True Tale of American Marijuana"],
+  ["animation-desk","Stop-motion Animation History With LAIKA Studios | STUFF YOU MISSED IN HISTORY CLASS","Tex Avery: The King of Cartoons | Animation History Documentary"],
+  ["screen-test","MEN OF GLOUCESTER MASSACHUSETTS NEW ENGLAND FISHING INDUSTRY 1946 FORD MOTOR FILM 43544","The History of Hollywood Film Cameras and Cinematography"],
+  ["screen-test","Their Cameras Capture An Alternate Reality | ALTERVERSE | Full Movie","BASIC MOTION PICTURE TECHNIQUES 1940s CELLULOID COLLEGE TRAINING FILM"],
+  ["classic-sitcom-room","Reba Full Episode HD | Reba McEntire Show Classic Family Comedy Sitcom | Best Comedy Moments! #41","Soap | S1E1 FULL EPISODE | Classic TV Rewind"],
+  ["film-noir-desk","Gentleman Killer (1954) | FULL MOVIE | Classic Hollywood Crime Noir","The Big Combo (1955) | Classic Film Noir | Full Movie"],
+  ["horror-house","FULL MOVIE: Little Monsters 🧟 Adventures with the Monster Under the Bed!","NIGHTMARE Rare Hammer Horror B&W 1964 (FULL MOVIE)"],
+  ["western-screen","Dead Frontier: Outbreak 2 playthrough","Blue Steel (1934) — John Wayne’s Public Domain Western | Full Movie in HD"],
+  ["sci-fi-signal","The Kaiju Preservation Society – John Scalzi | Full Audiobook | Science Fiction Adventure","Science Fiction Theater - Full Episode - S1 E05 - Stranger in the Desert"],
+  ["sci-fi-signal","10 Forgotten Sci-Fi TV Shows That Deserve a Comeback","Now Is Tomorrow (1958) — Lost Sci-Fi Pilot by Twilight Zone Writer Richard Matheson"],
+  ["game-show-archive","Guess the Pokemon Quiz | Guess 151 Pokemon (Gen 1)","The Price Is Right with Bob Barker FULL EPISODE September 13, 1982"],
+  ["variety-hour","Doobie or Not Doobie - Part 1 | What's Happening!! | FULL EPISODE | S2E16","Sammy Davis Jr. | The Dean Martin Celebrity Roasts | FULL EPISODE"],
+  ["travel-reel","The Universe: Dangerous DARK MATTER & Space Travel *3 Hour Marathon* | History","The Grand Belizean Roadtrip | Belize Travel Documentary"],
+  ["travel-reel","Days Of Future Past Time Travel Documentary History Channel HD","The Call of Cairo | Across the Seven Seas TV Show Episode"],
+ ];
+ for(const [key,rejected,admitted] of examples){
+  const bad=program(rejected,{duration:5500}), good=program(admitted,{duration:5500});
+  assert.equal(policy.allow(key,bad),false,rejected);
+  assert.equal(catalogFallbackAllowed(bad,{sourceCatalog:true,channel:key}),false,rejected);
+  assert.equal(policy.allow(key,good),true,admitted);
+ }
+});
 test('spoken-language evidence survives misleading English metadata in fresh, retained and cached Source programs',async()=>{
  const key='comedy-circuit',profile=sourceProfile({profileKey:key});
  const german=program('Ganze Folge mit Atze Schröder | Lucky Punch Comedy Club',{id:'yt:c5PIN8CRSzs',account:'BR Kabarett & Comedy',language:'en-US'});
@@ -392,6 +416,22 @@ test("Movie House guide reads the same qualified fallback catalog as playback",a
  assert.deepEqual(guide.items.map(x=>x.id),[lead.id]);
  assert.equal(guide.current.title,lead.title);
  assert.equal(guide.catalogDepth,2);assert.equal(guide.unseenCount,1);
+});
+test("Noir guide honors the requested listing length with distinct, qualified films",async()=>{
+ const features=Array.from({length:10},(_,i)=>row(program("Feature "+i+" ("+(1941+i)+") | Full Movie | Film Noir",{
+   id:"yt:nr"+String(i).padStart(9,"0"),duration:5400,year:String(1941+i),description:"A classic full-length film noir.",
+ })));
+ const bad=row(program("Gentleman Killer (1954) | Full Movie | Film Noir",{id:"yt:LP2bNri175E",duration:5500,year:"1954"}));
+ const alternate=row(program("Feature 0 (1941) | Full Movie | Film Noir",{id:"yt:alt00000001",duration:5410,year:"1941"}));
+ const response=await worker.fetch(new Request("https://api.example/api/v3/guide?channel=film-noir-desk&limit=8"),
+   {realsignal_catalog:db([bad,features[0],alternate,...features.slice(1)])},{waitUntil(){assert.fail("guide is a read");}});
+ const guide=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(guide.items.length,8);
+ assert.equal(guide.catalogDepth,10);
+ assert.equal(new Set(guide.items.map(i=>policy.noirFilmKey(i))).size,8);
+ assert.ok(guide.items.every(i=>i.id!==bad.id));
+ assert.equal(guide.current.id,guide.items[0].id);assert.equal(guide.next.id,guide.items[1].id);
 });
 test('Source guide cannot advertise stale podcast or synthetic rows as verified current/next',async()=>{
  const rows=[row(program(observed[0][1],{id:'podcast'})),row(program('Car Restoration Full Documentary',{id:'synthetic',containsSyntheticMedia:true})),...Array.from({length:12},(_,i)=>row(program('Furniture Restoration Full Documentary '+i,{id:'good-'+i,description:'Original furniture restoration program.'})))];

@@ -195,8 +195,9 @@ function classicDecade(item, channel) {
 }
 
 
-// Browser startup repeatedly exceeded the tune budget on these exact tapes.
+// These exact tapes repeatedly held up startup or a decoded guide backup.
 const VHS_LATE_START_FILES = new Set([
+  '01-14-1997-wtol-cbs-tape-3pt-1yr-2026::01-14-1997-Wtol-cbs-tape3pt1yr2026.mp4',
   'vintage-commercials-t42a-wpwr-tng-neutral-zone-abc-twin-peaks-may-1990-part-1::tape.mp4',
   'vintage-commercials-v25a-wttw-newshour-chicago-tonight-mystery-jan-1999-part-1::tape.mp4',
   'vintage-commercials-tvh8a-nbc5-unsolved-mysteries-apr-21-1995-oct-6-1993-disc-a::tape.mp4',

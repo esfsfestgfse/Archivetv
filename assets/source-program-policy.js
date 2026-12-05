@@ -171,7 +171,14 @@
     'military-archive': /\b(?:full (?:war action )?movie|war action movie|wartime british naval drama|facts to fall asleep|sleep documentary|fall asleep to history|wartime music|historian reacts|wartime kitchen and garden|wartime farm)\b/i,
     'public-works': /\b(?:conseil municipal|committee meeting|joint standing (?:committee )?on public works|operations markup|machine agency|infrastructure for creative automation|infrastructure de recherche|online infrastructure|civil infrastructure platform|municipal collaboration on open source software|film production as a driver for infrastructure|engineering audiobook)\b/i,
     'sound-lab': /\b(?:demo reel|wikipedia audio article)\b/i,
-    'workshop': /\b(?:libocon(?:20\d{2})?|marketing plan workshop|press release workshop|tension shifting in groups|solarpunk workshop|ttrpg jam|bullet journal|inkscape|calcolo numerico|feature film|the definitive guide to the film|i designed posters for movies|why i dont film in the workshop)\b/i,
+    'workshop': /\b(?:libocon(?:20\d{2})?|open source seed saving workshop|3d printing workshop\s*[-:–]?\s*parte\s*[12]|marketing plan workshop|press release workshop|tension shifting in groups|solarpunk workshop|ttrpg jam|bullet journal|inkscape|calcolo numerico|feature film|the definitive guide to the film|i designed posters for movies|why i dont film in the workshop)\b/i,
+    'newsreel-exchange': /\b(?:the case of julian assange\s*-\s*sub eng|twmt:\s*week ending)\b/i,
+    'wild-earth-desk': /\b(?:no man[’']s sky|strain hunters|scholarship.{0,50}info session|wheels across (?:india|australia)|dodge automobiles across africa|a siamese journey|the batanga expedition)\b/i,
+    'mission-control': /\b(?:reacts to moon landing deniers|10 most powerful space rocket launch|my blue origin flight to space)\b/i,
+    'backroad-journal': /\b(?:standard time talk show|top \d+ vacations that ended in horror|converting the suburbs into an urban\/forest utopia|roadside picnic \(full film\))/i,
+    'storm-lab': /\b(?:all weather instrument flight techniques|asmr (?:history|whispering)|davis vantage pro.{0,62}review)\b/i,
+    'atomic-age-files': /\bbritain[’']s home front put that light out\b/i,
+    'local-signal': /\b(?:conseil municipal|free software activism|open source software in european local governments|showcasing plasma bigscreen|history of early australian public access internet|full christmas (?:rom com|romance) movie|the community iceberg explained|public access limited.{0,48}fantasy horror film)\b/i,
     'field-notes': /\b(?:free software for environmental sciences|foss4g(?:e)?|spectralindices|focus sur l.astrophysique|hacking ecology)\b/i,
   };
   function allow(profileKey,item){

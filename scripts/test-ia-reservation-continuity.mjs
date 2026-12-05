@@ -234,7 +234,7 @@ test('Wax Museum balances performers, groups confirmed record transfers, and pre
 });
 
 test('VHS uses a repeatedly stalled tape only after faster unseen programs',async()=>{
- const slow=archiveCopy('vintage-commercials-v25a-wttw-newshour-chicago-tonight-mystery-jan-1999-part-1','tape.mp4','WTTW Chicago · NewsHour VHS recording');
+ const slow=archiveCopy('01-14-1997-wtol-cbs-tape-3pt-1yr-2026','01-14-1997-Wtol-cbs-tape3pt1yr2026.mp4','WTOL CBS VHS recording');
  const fast=[item('good-a',0),item('good-b',0),item('good-c',0)];
  const r=new SessionRotation(rotationContext(),{}), select=async body=>(await call(r,{stationChannel:'502',archiveProgramIdentity:true,...body})).json();
  const start=await select({mode:'reserve',items:[slow,...fast],count:3});

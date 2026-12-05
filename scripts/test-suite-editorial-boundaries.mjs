@@ -107,6 +107,28 @@ test("batch 511 Source Suite enforces the program topic in live and saved catalo
   assert.equal(policy.allow(key,good),true,admitted);
  }
 });
+test("batch 524 rejects off-topic programs in fresh and saved source catalogs",()=>{
+ const examples=[
+  ["workshop","Open Source Seed Saving Workshop with Aimee Fenech","“TOOL AND DIE MAKING” 1953 NATIONAL TOOL AND DIE MANUFACTURERS ASSOCIATION PROMO FILM  XD10964"],
+  ["newsreel-exchange","TWMT: Week Ending June 13, 2025: A Lesson In Patience","The Video History of Our Times (newsreel footage) - 1941"],
+  ["wild-earth-desk","No Man’s Sky Time (Polestar Expedition)","Researching endangered Humpback Dolphin in Mossel Bay, South Africa"],
+  ["wild-earth-desk","Strain Hunters Jamaica Expedition","Expedition Antarctica | Free Documentary"],
+  ["mission-control","Real Moon Astronaut Reacts to Moon Landing Deniers","Apollo Program: The Complete Story"],
+  ["backroad-journal","Something in the water | Standard Time talk show S2E16","1960s AIR FRANCE TRAVELOGUE TRAVELING THROUGH FRANCE 76754"],
+  ["backroad-journal","Roadside Picnic (full film)","Roadside Relics Around Provo Utah"],
+  ["storm-lab","U.S. Navy TA-4 Skyhawk Jet Aircraft All Weather Instrument Flight Techniques","METEOROLOGY THE WARM FRONT 1960s U.S. NAVY PILOT TRAINING FILM WEATHER SYSTEMS"],
+  ["atomic-age-files","Britain's Home Front Put That Light Out! - WWII Documentary Air Raid Precautions Home Front","COMMUNITY FALLOUT SHELTER PLANNING 1966 COLD WAR CIVIL DEFENSE FILM"],
+  ["local-signal","Open Source Software in European Local Governments: A Multiple-case Study by the OSOR","History of CCX Public Access - 25 Years of TV (2009)"],
+  ["local-signal","A Big City Girl Returns To Her Hometown And Meets An Old Flame | Full Christmas Rom Com Movie","1951 PUBLIC AFFAIRS TV SHOW WASHINGTON CLOSE-UP"],
+  ["local-signal","Public Access Limited (2022) | Shot-On-Video Fantasy Horror Film","George Stoney, Public Access history Sidney Dean roll-in"],
+ ];
+ for(const [key,rejected,admitted] of examples){
+  const bad=program(rejected),good=program(admitted);
+  assert.equal(policy.allow(key,bad),false,rejected);
+  assert.equal(catalogFallbackAllowed(bad,{sourceCatalog:true,channel:key}),false,rejected);
+  assert.equal(policy.allow(key,good),true,admitted);
+ }
+});
 test('spoken-language evidence survives misleading English metadata in fresh, retained and cached Source programs',async()=>{
  const key='comedy-circuit',profile=sourceProfile({profileKey:key});
  const german=program('Ganze Folge mit Atze Schröder | Lucky Punch Comedy Club',{id:'yt:c5PIN8CRSzs',account:'BR Kabarett & Comedy',language:'en-US'});

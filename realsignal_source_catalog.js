@@ -1588,6 +1588,13 @@ export function sourceRefreshTasks(body, env, rotation = 0, options = {}) {
   const profile = normalizedProfile(body);
   if (!profile) return [];
   if (profile.derivedCatalogOnly) return [];
+  // Workshop PeerTube details can exceed the foreground budget. Use the
+  // maintenance budget only for that provider during catalog refreshes.
+  if (profile.profileKey === "workshop" && !options.maintenance) {
+    const otherTasks = providers(profile, rotation, env, { ...options, disabledProviders: [...(options.disabledProviders || []), "peertube"] });
+    const peerTasks = providers({ ...profile, providers: ["peertube"] }, rotation, env, { ...options, maintenance: true });
+    return otherTasks.concat(peerTasks);
+  }
   // Choose the plan BEFORE starting promises; previously every refill launched
   // a discarded foreground discovery plus an identical maintenance discovery.
   return sourceTasks(profile, env, rotation, profile.providers.some(provider => provider === "ok-sitemap" || provider === "nascar") ? { ...options, maintenance: true } : options);

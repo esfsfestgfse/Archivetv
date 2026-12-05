@@ -415,6 +415,11 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
   "workshop": {
     "name": "The Workshop",
     "queryLimit": 8,
+    "peerTubeInstanceLimit": 1,
+    "peerTubeQueryWindow": 3,
+    "peerTubeFallbackQueryWindow": 1,
+    "peerTubeInstances": ["https://peertube.dngr.us"],
+    "peerTubeQueries": ["casting good type monotype", "toolmaker", "bending oak woodworking", "metal casting", "precision machining", "blacksmithing shop", "furniture workshop"],
     "providers": [
       "peertube",
       "youtube"
@@ -435,7 +440,11 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "machine shop",
       "fabrication",
       "craft technique",
-      "making things"
+      "making things",
+      "tool and die",
+      "toolmaker",
+      "metal casting",
+      "woodworking"
     ],
     "deny": [
       "fictional",

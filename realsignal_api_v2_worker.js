@@ -2226,9 +2226,14 @@ async function handleQueue(request, env, ctx, id) {
        back onto the same opening programs. */
     const filmsNeedCoverage = body.archiveMovieEraMix === true &&
       (upstreamPlayableCandidateDepth < 24 || !upstreamCandidates.some(item => archiveMovieReleaseYear(item) >= 2000));
-    if (filmsNeedCoverage || !relayOwnsRotatedShelf && (upstreamItems.length < count || needsCatalogDepthRepair || needsFreshnessRefill)) {
+    // A reviewed opening can fill five slots while a filter change rebuilds
+    // the relay cache. Preserve the deeper, requalified archive in rotation.
+    const preserveCatalogDepth = useServerCatalog && body.sourceCatalog !== true
+      && ["202", "227"].includes(String(body.channel)) && upstreamPlayableCandidateDepth < 48;
+    const keepRelayOpening = preserveCatalogDepth && relayOwnsRotatedShelf;
+    if (preserveCatalogDepth || filmsNeedCoverage || !relayOwnsRotatedShelf && (upstreamItems.length < count || needsCatalogDepthRepair || needsFreshnessRefill)) {
       try {
-        const fallback = await catalogFallback(env, body, Math.max(catalogLimit, count));
+        const fallback = await catalogFallback(env, body, Math.max(catalogLimit, count), { ignoreFreshness: preserveCatalogDepth });
         const fallbackItems = fallback && Array.isArray(fallback.candidateItems) && fallback.candidateItems.length ? fallback.candidateItems : (fallback ? fallback.items : []);
         const seen = new Set(upstreamCandidates.map(queueItemKey));
         const additions = uniqueQueueItems(fallbackItems, body).filter((item) => !seen.has(queueItemKey(item)));
@@ -2256,9 +2261,9 @@ async function handleQueue(request, env, ctx, id) {
             candidateItems: mergedCandidates,
             ready: Math.min(mergedItems.length, count),
             candidates: mergedCandidates.length,
-            catalogRecovery: true,
+            catalogRecovery: !keepRelayOpening,
           }, count, body);
-          catalogRecovery = true;
+          catalogRecovery = !keepRelayOpening;
         }
       } catch (error) { console.warn(JSON.stringify({ event: "catalog-shallow-recovery-failed", requestId: id, error: String(error).slice(0, 160) })); }
     }

@@ -1103,3 +1103,23 @@ test('vintage sitcom identity groups alternate uploads by the actual season and 
   assert.equal(archiveProgramIdentity(original,'19'),archiveProgramIdentity(copy,'19'));
   assert.notEqual(archiveProgramIdentity(original,'19'),archiveProgramIdentity({...copy,identifier:copy.identifier.replace('E07','E08')},'19'));
 });
+
+for (const [channel, name, badTitle] of [
+  ['202', 'Stand-up Comedy', 'New World Next Week: Episode 141'],
+  ['227', 'Top Gear Road Test', 'James May’s Toy Stories — Airfix'],
+]) test(channel + ': a full relay shelf retains its previously verified catalog depth', async () => {
+  const old = Array.from({length: 8}, (_, i) => row('saved-' + i + '.mp4', {title: name + ' · Saved ' + i, genreVerified: true}));
+  const fresh = Array.from({length: 5}, (_, i) => row('new-' + i + '.mp4', {title: name + ' · New ' + i, genreVerified: true}));
+  const blocked = row('blocked.mp4', {title: badTitle, subject: name, genreVerified: true});
+  const f = await catalogFixture([...old, blocked]);
+  f.env.RELAY.fetch = async () => Response.json({items: fresh, candidateItems: fresh, ready: 5, rotationApplied: true});
+  for (const iaRepair of [false, true]) {
+    const p = await (await f.request('queue', {channel, iaRepair, serverCatalog: true, sessionId:'catalog-depth-' + iaRepair,
+      count:5, themeTerms:name.toLowerCase().split(' ').slice(0, 2), viewerRecentIds: [old[0].identifier]})).json();
+    assert.equal(p.items.length, 5);
+    assert.ok(p.candidates >= 13, 'the full relay opening must retain the qualified saved candidates');
+    assert.equal(p.candidateItems.some(item => item.identifier === blocked.identifier), false);
+    assert.equal(p.items.some(item => item.identifier === old[0].identifier), false);
+  }
+  await Promise.all(f.pending);
+});

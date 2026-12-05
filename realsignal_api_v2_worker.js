@@ -2229,7 +2229,7 @@ async function handleQueue(request, env, ctx, id) {
     // A reviewed opening can fill five slots while a filter change rebuilds
     // the relay cache. Preserve the deeper, requalified archive in rotation.
     const preserveCatalogDepth = useServerCatalog && body.sourceCatalog !== true
-      && ["202", "227"].includes(String(body.channel)) && upstreamPlayableCandidateDepth < 48;
+      && String(body.channel) === "227" && upstreamPlayableCandidateDepth < 48;
     const keepRelayOpening = preserveCatalogDepth && relayOwnsRotatedShelf;
     if (preserveCatalogDepth || filmsNeedCoverage || !relayOwnsRotatedShelf && (upstreamItems.length < count || needsCatalogDepthRepair || needsFreshnessRefill)) {
       try {

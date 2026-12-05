@@ -59,7 +59,8 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
       if (!show.test(evidence) && !/^cannon\b/.test(label.trim()) && !/^(?:1 hypobandit|521218agunforchristmas|dragnet\w+)\s*$/.test(source)) return true;
     }
     if (channel === '158' && /puppet ?s?of ?praise|\b(?:puppets of praise|children s tv almanac extra)\b/.test(program)) return true;
-    if (channel === '202' && (/\b(?:indigen episode 274|suasa candlelight vigil|new ?world ?next ?week|tv guide awards)\b/.test(program) || /^1981 music programs$/.test(source.trim()))) return true;
+    if (channel === '202' && (/\b(?:indigen episode 274|suasa candlelight vigil|new ?world ?next ?week|tv guide awards|chikan densha|japanese pink films?)\b/.test(program)
+      || /^(?:1981 music programs|00008 202603|00 00 00 000 01 02 19 961|00001 1 1|00001 2 1 202602|00001 2 202602)$/.test(source.trim()))) return true;
     if (channel === '205' && /\b(?:qur ?an|surah|al ?faatiha|al ?fatiha|al ?kahf|bible verse of the day|king james bible verses|winter concert jazz choir)\b|^\d+al(?:faa?tiha|kahf)\b/.test(program)) return true;
     if (channel === '208' && (/^(?:0e8pqxnunilgy9ujjbr5bhub0fhcbz|18 sfp 9233|10 years of thomas 202609)\s*$/.test(source) || /\b(?:thomas and friends|thomas the tank engine|duke the lost engine|jack benny|10 3 23 railroad forum|mountain climber explorer jack graham|footage of olympic stadium in berlin)\b/.test(program))) return true;
     if (channel === '211' && (!iaCookingAllowed(item) || /\bi ve got munchies\b|^igm\s*\d+/.test(program.trim()) || /^igm\s*\d+/.test(source))) return true;

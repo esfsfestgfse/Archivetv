@@ -1107,7 +1107,7 @@ test('vintage sitcom identity groups alternate uploads by the actual season and 
 for (const [channel, name, badTitle] of [
   ['202', 'Stand-up Comedy', 'New World Next Week: Episode 141'],
   ['227', 'Top Gear Road Test', 'James May’s Toy Stories — Airfix'],
-]) test(channel + ': a full relay shelf retains its previously verified catalog depth', async () => {
+]) test(channel + ': a full relay shelf follows the station catalog policy', async () => {
   const old = Array.from({length: 8}, (_, i) => row('saved-' + i + '.mp4', {title: name + ' · Saved ' + i, genreVerified: true}));
   const fresh = Array.from({length: 5}, (_, i) => row('new-' + i + '.mp4', {title: name + ' · New ' + i, genreVerified: true}));
   const blocked = row('blocked.mp4', {title: badTitle, subject: name, genreVerified: true});
@@ -1117,7 +1117,8 @@ for (const [channel, name, badTitle] of [
     const p = await (await f.request('queue', {channel, iaRepair, serverCatalog: true, sessionId:'catalog-depth-' + iaRepair,
       count:5, themeTerms:name.toLowerCase().split(' ').slice(0, 2), viewerRecentIds: [old[0].identifier]})).json();
     assert.equal(p.items.length, 5);
-    assert.ok(p.candidates >= 13, 'the full relay opening must retain the qualified saved candidates');
+    if (channel === '227') assert.ok(p.candidates >= 13, 'the full relay opening must retain the qualified saved candidates');
+    else assert.equal(p.candidates, fresh.length, 'Comedy Archive keeps the reviewed relay shelf');
     assert.equal(p.candidateItems.some(item => item.identifier === blocked.identifier), false);
     assert.equal(p.items.some(item => item.identifier === old[0].identifier), false);
   }

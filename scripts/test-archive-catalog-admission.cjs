@@ -5,6 +5,11 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["202","Imported off-genre movie","00008_202603"],
+  ["202","Chikan densha: Ikenai tsuma-tachi","00.00.00.000-01.02.19.961"],
+  ["202","Imported off-genre movie","00001-1-1"],
+  ["202","Imported off-genre movie","00001-2-1_202602"],
+  ["202","Imported off-genre movie","00001-2_202602"],
   ["134","Big Trouble In Little China Fully Engorged Edition + Joe Bob Briggs","big-trouble-in-little-china-fully-engorged-edition","Big Trouble in Little China Fully Engorged Edition.mp4"],
   ["202","New World Next Week: Episode 141 — Flu Shot Narcolepsy","20130124NewWorldNextWeek141"],
   ["202","1st Annual TV Guide Awards (1999)","1stannualtvguideawards1999"],

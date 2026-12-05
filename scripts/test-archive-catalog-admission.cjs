@@ -5,6 +5,11 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["202","Bud Spencer & Terence Hill — Fight Scenes (150 Min Comp)","000-mixed-scenes-150-min-comp"],
+  ["202","Yuukai Boukou (1981) Kensuke Sawa","00001-1_20260113"],
+  ["202","Imported film with broad comedy tags","00001_20260228"],
+  ["227","Construction of Three Small Homes","31-10"],
+  ["227","08/21/1980","aapb-cpb-aacip-259-9s1kkb6s"],
   ["202","Imported off-genre movie","00008_202603"],
   ["202","Chikan densha: Ikenai tsuma-tachi","00.00.00.000-01.02.19.961"],
   ["202","Imported off-genre movie","00001-1-1"],
@@ -133,7 +138,7 @@ test('the reproduced film contaminants stay out of browser, relay, and persisted
   }
   assert.equal(iaKnownVideoPolicyViolation({title:'Murder à la Mod',sourceIdentifier:'murder-a-la-mod-brian-de-palma-1968'},{channel:111}),false);
   for(const [channel,title] of [['100','Decay (2012)'], ['104','Sita Sings the Blues (2008)'],
-    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot'], ['154','Highway Patrol — Hypo Bandit'], ['154','Cannon — The Salinas Jackpot'], ['211','Julia Child — The French Chef'], ['213','NASA — Artemis I Mission Highlights'], ['205','Memorial Baptist Church — Sunday Service'], ['125','The Lavender Hill Mob'], ['127','The Chart Show'], ['129','BBC News — The Royal Wedding'], ['131','A Warning to the Curious'], ['133','Jekyll & Hyde — Full Stage Performance'], ['134','Joe Bob Briggs — MonsterVision full broadcast']]){
+    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot'], ['154','Highway Patrol — Hypo Bandit'], ['154','Cannon — The Salinas Jackpot'], ['211','Julia Child — The French Chef'], ['213','NASA — Artemis I Mission Highlights'], ['205','Memorial Baptist Church — Sunday Service'], ['125','The Lavender Hill Mob'], ['127','The Chart Show'], ['129','BBC News — The Royal Wedding'], ['131','A Warning to the Curious'], ['133','Jekyll & Hyde — Full Stage Performance'], ['134','Joe Bob Briggs — MonsterVision full broadcast'], ['202','Just for Laughs — Stand-Up'], ['202','UHF (1989)'], ['202','W.C. Fields — The Golf Specialist'], ['227','Top Gear — Classic Cars'], ['227','Jay Leno’s Garage — The Wraith'], ['227','Master Hands']]){
     assert.equal(iaKnownVideoPolicyViolation({ title }, {channel}),false,title);
   }
 });

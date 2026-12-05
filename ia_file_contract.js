@@ -60,7 +60,8 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     }
     if (channel === '158' && /puppet ?s?of ?praise|\b(?:puppets of praise|children s tv almanac extra)\b/.test(program)) return true;
     if (channel === '202' && (/\b(?:indigen episode 274|suasa candlelight vigil|new ?world ?next ?week|tv guide awards|chikan densha|japanese pink films?)\b/.test(program)
-      || /^(?:1981 music programs|00008 202603|00 00 00 000 01 02 19 961|00001 1 1|00001 2 1 202602|00001 2 202602)$/.test(source.trim()))) return true;
+      || /^(?:1981 music programs|00008 202603|00 00 00 000 01 02 19 961|00001 1 20260113|00001 1 1|00001 2 1 202602|00001 2 202602)$/.test(source.trim()))) return true;
+    if (channel === '202' && !/\b(?:stand ?up|sketch comedy|comedy (?:special|performance|vehicle|show|hour|club|central|festival)|just for laughs|funny or die|saturday night live|snl|sctv|mad ?tv|monty python|late knight|the new rainbow hour|the sandra west diaries|top story weekly|mongrels|2 ?dtv|richard pryor|lee evans|bo burnham|george lopez|buster keaton|charlie chaplin|laurel and hardy|w c fields|uhf 1989)\b/.test(program)) return true;
     if (channel === '205' && /\b(?:qur ?an|surah|al ?faatiha|al ?fatiha|al ?kahf|bible verse of the day|king james bible verses|winter concert jazz choir)\b|^\d+al(?:faa?tiha|kahf)\b/.test(program)) return true;
     if (channel === '208' && (/^(?:0e8pqxnunilgy9ujjbr5bhub0fhcbz|18 sfp 9233|10 years of thomas 202609)\s*$/.test(source) || /\b(?:thomas and friends|thomas the tank engine|duke the lost engine|jack benny|10 3 23 railroad forum|mountain climber explorer jack graham|footage of olympic stadium in berlin)\b/.test(program))) return true;
     if (channel === '211' && (!iaCookingAllowed(item) || /\bi ve got munchies\b|^igm\s*\d+/.test(program.trim()) || /^igm\s*\d+/.test(source))) return true;
@@ -69,6 +70,7 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '224' && /^wrc 20120113 120000 today$/.test(source.trim())) return true;
     if (channel === '226' && /\bmondo topless\b/.test(program)) return true;
     if (channel === '227' && (/^(?:311 pedoorthocatholicmuslim|charlie rose 2008 08 15)$/.test(source.trim()) || /\bjames may(?: ?s)? (?:on the moon|toy stories)\b/.test(program))) return true;
+    if (channel === '227' && !/\b(?:top gear|grand tour|jay leno s garage|jay leno garage|fifth gear|wheeler dealers|motor ?week|motor trend|chasing classic cars|road (?:test|and track)|test drive|automotive|automobiles?|motor cars?|car (?:culture|show|restoration|manufacturing|dealerships?|design|reviews?|repair)|(?:classic|super|muscle) cars?|classic car|ford model t|corvette|hot rods?|master hands|ford the river rouge|all steel automobile body)\b/.test(program)) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;

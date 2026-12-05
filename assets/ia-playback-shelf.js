@@ -68,7 +68,7 @@
       if (value.inflight) return value.inflight;
       var sustainedRefill = wholeLineup && ['119', '122', '127', '129', '134', '202', '205', '208'].includes(String(key));
       var sessionRefill = value.items.length > 0 || sustainedRefill && value.established === true;
-      var overlap = wholeLineup && sessionRefill && (['2', '3', '10'].includes(String(key)) || reviewedBroadcastChannel(key));
+      var overlap = wholeLineup && sessionRefill && (['2', '3', '10', '502'].includes(String(key)) || reviewedBroadcastChannel(key));
       var revision;
       value.inflight = waitForReports(value, overlap).then(function () {
         revision = value.revision;
@@ -230,12 +230,12 @@
     return enabled && query.get('iaProgramIdentity') === '1' && query.get('castReceiver') !== '1' &&
       ['150', '502', '929'].includes(String(channel));
   }
-  function reviewedBroadcastChannel(channel) { return ['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '68', '69', '70', '71', '72', '73', '74', '75', '76', '79', '81', '82', '119', '122', '127', '129', '134', '202', '205', '208', '227'].includes(String(channel)); }
+  function reviewedBroadcastChannel(channel) { return ['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '68', '69', '70', '71', '72', '73', '74', '75', '76', '79', '81', '82', '119', '122', '127', '129', '134', '202', '205', '208', '227', '234', '241'].includes(String(channel)); }
   function readyBackup(channel) {
-    if (['2', '3', '10', '108'].includes(String(channel)) || reviewedBroadcastChannel(channel)) {
+    if (['2', '3', '10', '108', '502'].includes(String(channel)) || reviewedBroadcastChannel(channel)) {
       return enabled && (wholeLineup || optIn === '1' || promoted.includes(String(channel))) && query.get('castReceiver') !== '1';
     }
-    return String(channel) === '502' && identityPilot(channel);
+    return false;
   }
   function tracksFallbackHistory(channel) {
     return identityPilot(channel) || (enabled && wholeLineup && reviewedBroadcastChannel(channel) && query.get('castReceiver') !== '1');

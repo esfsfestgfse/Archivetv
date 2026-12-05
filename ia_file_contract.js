@@ -26,7 +26,7 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[136]|22[34679]|23[14])$/.test(channel)) {
+  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[136]|22[34679]|23[14]|24[12]|251|50[189])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
@@ -36,6 +36,16 @@ export function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
       || /\bfilm festival\b.{0,72}\b(?:open|clean|satellite) feed\b/.test(label)) return true;
     // Use the actual title and file identity to keep unrelated programs out of these lanes.
     const program = label + ' ' + source;
+    if (channel === '227' && /\b(?:hd nation|popcorn hour c 200)\b/.test(program)) return true;
+    if (channel === '241' && /\b(?:city of geneva illinois live stream|historic preservation commission meeting|stormwater management advisory commission|(?:common|city|village|town) council (?:regular |special )?(?:meeting|live stream)|(?:county|city) commission (?:regular |special )?meeting)\b/.test(program)) return true;
+    if (channel === '242' && /\b(?:we who are lost|conservation commission|art conservation|relaxing jungle sounds)\b/.test(program)) return true;
+    if (channel === '251') {
+      const provenance = [item.collection, item.collections, meta.collection, meta.collections].flat().join(' ').replace(/[^a-z0-9]+/gi, ' ').toLowerCase();
+      if (!/\b(?:pbs(?: kids)?|pbs public broadcasting service|frontline|nova|american experience|american masters|nature pbs|masterpiece (?:theat(?:re|er)|classic|mystery)|great performances|independent lens|newshour|an american family|the french chef|the new yankee workshop|club connect|mister rogers)\b/.test(program + ' ' + provenance)) return true;
+    }
+    if (channel === '501' && /\b(?:nightfire pc|alien rogue incursion|gameplay|video game|ps[345]|xbox|steam release|nintendo switch)\b/.test(program)) return true;
+    if (channel === '508' && /\b(?:cocos island sharks|safety story time|random vhs|aclu marijuana|aclu marihuana)\b/.test(program)) return true;
+    if (channel === '509' && /\b(?:emulations?|emulator|simulators?|simulations?|made with clipchamp|weather channel music backwards|sped up nightcore)\b/.test(program)) return true;
     if (channel === '125' && /^cspan\d*\s+(?:19|20)\d{6}\b/.test(source)) return true;
     if (channel === '127' && /\bkraft ?music ?hall/.test(program)) return true;
     if (channel === '129' && (/\b(?:1 minute ago|podcasts?|h3podcast|university challenge|queen of the seas|queensoftheseas|cunardwhitestar|george martin larry king|getting there is half the fun)\b/.test(program)

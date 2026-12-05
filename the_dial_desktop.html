@@ -9,13 +9,13 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.6.48</title>
+<title>REALSIGNAL · Retro Cable 7.6.49</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.48"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.49"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.1"></script>
@@ -1702,7 +1702,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.6.48-desktop-retro-cable";
+window.__ATV_BUILD="7.6.49-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -7632,7 +7632,14 @@ function stageIAMediaWarmer(ch,item,pl,onStall){
       window.__rsPlaybackAudit?.source?.(ch.num)?.("archive-preload-stalled",{id:item.identifier});
       warmer.onStall?.();
     }
-    warmer.stallTimer=setTimeout(releaseStalled,2200);
+    if(keepBackup&&["227","234","241","502"].includes(ck)){
+      // A request with no metadata can hand its slot to another episode.
+      // Let a route that has returned metadata finish under the usual budget.
+      warmer.stallTimer=setTimeout(function(){
+        if(warmer.el.readyState===0)releaseStalled();
+        else warmer.stallTimer=setTimeout(releaseStalled,1000);
+      },1200);
+    }else warmer.stallTimer=setTimeout(releaseStalled,2200);
     warmer.el.addEventListener("error",releaseStalled,{once:true});
   }
   if(iaMediaWarmers[key]){
@@ -7687,7 +7694,7 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[136]|22[34679]|23[14])$/.test(channel)) {
+  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[136]|22[34679]|23[14]|24[12]|251|50[189])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
@@ -7697,6 +7704,16 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
       || /\bfilm festival\b.{0,72}\b(?:open|clean|satellite) feed\b/.test(label)) return true;
     // Use the actual title and file identity to keep unrelated programs out of these lanes.
     const program = label + ' ' + source;
+    if (channel === '227' && /\b(?:hd nation|popcorn hour c 200)\b/.test(program)) return true;
+    if (channel === '241' && /\b(?:city of geneva illinois live stream|historic preservation commission meeting|stormwater management advisory commission|(?:common|city|village|town) council (?:regular |special )?(?:meeting|live stream)|(?:county|city) commission (?:regular |special )?meeting)\b/.test(program)) return true;
+    if (channel === '242' && /\b(?:we who are lost|conservation commission|art conservation|relaxing jungle sounds)\b/.test(program)) return true;
+    if (channel === '251') {
+      const provenance = [item.collection, item.collections, meta.collection, meta.collections].flat().join(' ').replace(/[^a-z0-9]+/gi, ' ').toLowerCase();
+      if (!/\b(?:pbs(?: kids)?|pbs public broadcasting service|frontline|nova|american experience|american masters|nature pbs|masterpiece (?:theat(?:re|er)|classic|mystery)|great performances|independent lens|newshour|an american family|the french chef|the new yankee workshop|club connect|mister rogers)\b/.test(program + ' ' + provenance)) return true;
+    }
+    if (channel === '501' && /\b(?:nightfire pc|alien rogue incursion|gameplay|video game|ps[345]|xbox|steam release|nintendo switch)\b/.test(program)) return true;
+    if (channel === '508' && /\b(?:cocos island sharks|safety story time|random vhs|aclu marijuana|aclu marihuana)\b/.test(program)) return true;
+    if (channel === '509' && /\b(?:emulations?|emulator|simulators?|simulations?|made with clipchamp|weather channel music backwards|sped up nightcore)\b/.test(program)) return true;
     if (channel === '125' && /^cspan\d*\s+(?:19|20)\d{6}\b/.test(source)) return true;
     if (channel === '127' && /\bkraft ?music ?hall/.test(program)) return true;
     if (channel === '129' && (/\b(?:1 minute ago|podcasts?|h3podcast|university challenge|queen of the seas|queensoftheseas|cunardwhitestar|george martin larry king|getting there is half the fun)\b/.test(program)

@@ -5,6 +5,22 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["227","HD Nation 12: Popcorn Hour C-200 Review, Top 5 Horror Films in HD, Top Gear goes HD, New Blu-ray Releases!","hd-nation-12"],
+  ["241","City of Geneva, Illinois Live Stream","cg_0862-City_of_Geneva_Illinois_Live_Stream-eWpEfeAQNYs"],
+  ["241","Historic Preservation Commission Meeting Nov. 17, 2026","cg_0862-Historic_Preservation_Commission_Meeting_Nov._17_2026-wEJc_6QSfmA"],
+  ["241","Raleigh Stormwater Management Advisory Commission – November 5, 2026","crnc-Raleigh_Stormwater_Management_Advisory_Commission_November_5_2026-Z4LAc5vKghk"],
+  ["242","WE WHO ARE LOST 11.17.2026 Exodus 20","11172026"],
+  ["242","Conservation Commission 12/19/18","a58ma-Conservation_Commission_12_19_18"],
+  ["242","10 Hours Of Relaxing Jungle Sounds - Planet Earth II - Earth Unplugged","10-hours-of-relaxing-jungle-sounds-planet-earth-ii-earth-unplugged"],
+  ["251","20 Hours Of George Wood","10-hours-of-george-wood-mu-n-8t-9jjxn-i"],
+  ["251","BronxTalk | Jan. 3, 10, 17, 24, 31, 2011","01001DBronxTalkJanuary311"],
+  ["251","18th Annual Wellesley's Wonderful Weekend Concert & Fireworks","18th_Annual_Wellesley_s_Wonderful_Weekend_Concert_Fireworks"],
+  ["501","James Bond 007: Nightfire PC Trailer","007-nf-pc-web-hi"],
+  ["501","Alien Rogue Incursion Evolved Edition PS5 Xbox PC Launch Trailer","002-003-alien-rogue-incursion-evolved-edition-ps-5-xbox-pc-launch-trailer"],
+  ["508","Cocos Island Sharks of Treasure Island 1990 Time Life Video Tape","Cocos_Island_Sharks_of_Treasure_Island_1990_Time_Life_Video_Tape"],
+  ["508","No Dragons for Tea — Safety Story Time","cotitfl-No_Dragons_for_Tea_Safety_Story_Time"],
+  ["509","30 Days Of Emulations Day 5/30 - Chicago IL","chicagoil00"],
+  ["509","WeatherStar XL — Amarillo, Texas","amarillotx00","30 Days of Emulations Day 4-30 Amarillo TX.ia.mp4"],
   ["229","PBS Kids 24 hour recording (May 5 to 7, 2024)","pbs-kids-24-hour-recording"],
   ["229","The Frugal Gourmet (various episodes)","frugal-gourmet"],
   ["234","Island Focus – Episode 52, Waikalua Loko Iʻa (Part 2)","Island_Focus_Episode_52_Waikalua_Loko_I_a_Part_2"],
@@ -156,7 +172,7 @@ test('the reproduced film contaminants stay out of browser, relay, and persisted
   }
   assert.equal(iaKnownVideoPolicyViolation({title:'Murder à la Mod',sourceIdentifier:'murder-a-la-mod-brian-de-palma-1968'},{channel:111}),false);
   for(const [channel,title] of [['100','Decay (2012)'], ['104','Sita Sings the Blues (2008)'],
-    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot'], ['154','Highway Patrol — Hypo Bandit'], ['154','Cannon — The Salinas Jackpot'], ['211','Julia Child — The French Chef'], ['213','NASA — Artemis I Mission Highlights'], ['205','Memorial Baptist Church — Sunday Service'], ['125','The Lavender Hill Mob'], ['127','The Chart Show'], ['129','BBC News — The Royal Wedding'], ['131','A Warning to the Curious'], ['133','Jekyll & Hyde — Full Stage Performance'], ['134','Joe Bob Briggs — MonsterVision full broadcast'], ['202','Just for Laughs — Stand-Up'], ['202','UHF (1989)'], ['202','W.C. Fields — The Golf Specialist'], ['227','Top Gear — Classic Cars'], ['227','Jay Leno’s Garage — The Wraith'], ['227','Master Hands'], ['216','The Waking Point'], ['223','Style Wars'], ['223','Rap City — Wu-Tang Clan'], ['223','Breakin’ 2: Electric Boogaloo'], ['229','Ken Burns’ The Civil War'], ['229','West Coast Oral History'], ['229','American Experience — Radio Bikini'], ['231','American Maker'], ['234','25th Anniversary of the Northridge Earthquake'], ['234','House Oversight Hearing on Natural Disaster Preparedness']]){
+    ['107','The Four Horsemen of the Apocalypse (1921)'], ['109','Flash Gordon — Chapter 11'], ['121','BBC Television News — Full Programme'], ['122','Red Dwarf — Series Pilot'], ['154','Highway Patrol — Hypo Bandit'], ['154','Cannon — The Salinas Jackpot'], ['211','Julia Child — The French Chef'], ['213','NASA — Artemis I Mission Highlights'], ['205','Memorial Baptist Church — Sunday Service'], ['125','The Lavender Hill Mob'], ['127','The Chart Show'], ['129','BBC News — The Royal Wedding'], ['131','A Warning to the Curious'], ['133','Jekyll & Hyde — Full Stage Performance'], ['134','Joe Bob Briggs — MonsterVision full broadcast'], ['202','Just for Laughs — Stand-Up'], ['202','UHF (1989)'], ['202','W.C. Fields — The Golf Specialist'], ['227','Top Gear — Classic Cars'], ['227','Jay Leno’s Garage — The Wraith'], ['227','Master Hands'], ['216','The Waking Point'], ['223','Style Wars'], ['223','Rap City — Wu-Tang Clan'], ['223','Breakin’ 2: Electric Boogaloo'], ['241','Community Growth: Crisis and Challenge'], ['242','BBC Planet Earth: Jungles'], ['251','American Masters — Woody Guthrie'], ['501','Lethal Weapon 3 (1992) TV Spot Trailer'], ['508','2003 Bowflex Infomercial'], ['509','17 April 2009 Weather Channel recording'], ['229','Ken Burns’ The Civil War'], ['229','West Coast Oral History'], ['229','American Experience — Radio Bikini'], ['231','American Maker'], ['234','25th Anniversary of the Northridge Earthquake'], ['234','House Oversight Hearing on Natural Disaster Preparedness']]){
     assert.equal(iaKnownVideoPolicyViolation({ title }, {channel}),false,title);
   }
 });
@@ -255,10 +271,12 @@ test('Monster Island uses different creature franchises when it has ready films 
   }
 });
 
-test('British shelves spread ready programs across series and clubs before repeating a family', async () => {
+test('Archive shelves spread ready programs across shows before repeating a family', async () => {
   const { SessionRotation } = await import('../realsignal_api_rotation.js');
   const { rotationContext } = require('./ia-storage-test-helper.js');
   const samples = {
+    243: ['Bonanza — Day of Reckoning', 'Bonanza — The Fear Merchants', 'Bonanza — Bitter Water', 'Dragnet — The Human Bomb', 'Meet Corliss Archer — Dexter the Helper'],
+    251: ['PBS NewsHour 02-09-07', 'The NewsHour with Jim Lehrer 09/07/1999', 'PBS Newshour Full Broadcast November 2000', 'American Masters — Woody Guthrie', 'Great Performances — The Collection'],
     126: ['The Professionals — Stakeout', 'The Professionals — Klansmen', 'The Professionals — When the Heat Cools Off', 'The Sweeney — Ringer', 'Minder — Bury My Half at Waltham Green'],
     127: ['Top of the Pops 1972', 'TOTP 1979', 'Top of the Pops 1983', 'The Chart Show 1988', 'The Old Grey Whistle Test 1995'],
     130: ['Tottenham Hotspur v Liverpool', 'Spurs v Manchester United', 'Tottenham v Chelsea', 'Celtic vs Rangers', 'Arsenal vs Hull City'],

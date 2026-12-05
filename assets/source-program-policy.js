@@ -159,6 +159,21 @@
     return !/\b(?:dub|dubbed|dublado|dublaj|dual\s+audio)\b/i.test(dubLabels)
       && !/\b(?:this|the)\s+(?:upload|release|edition|version|copy)\s+(?:is|has|contains)\s+(?:hard\s*coded|burn(?:ed|t)?\s+in|hard\s*sub)/i.test(notes);
   }
+  // Match the program itself. Provider tags and credits can contain these
+  // channels' broad search words for entirely unrelated reasons.
+  var topicConflicts = {
+    'public-health-archive': /\b(?:harvests for tomorrow|soil health|crop rotation|the angel of death.{0,20}magic syringe|the mormon war on porn|garbage truck|learn cardiology in one video|please watch this video)\b/i,
+    'signal-room': /\b(?:house on telegraph hill|public footpath|window film radio interview|the engineer behind the lens|making of a newspaper|fall asleep|for sleep|sleep documentary|boring history sleep)\b/i,
+    'darkroom': /\b(?:ibm 3101|display station keyboard|film photography hacks|old hollywood giants|behind.the.scenes photos of old hollywood|25 historical photos that look fake)\b/i,
+    'restoration-row': /\b(?:golden lion tamarin conservation|the book of joel|the repair room.{0,32}christian movie)\b/i,
+    'consumer-report': /\b(?:open.source assessment for open education|standardizing corporate open source risk|students as consumers of higher education|a\/v geeks lunch|the internet of things|kinyarwanda version)\b/i,
+    'map-room': /\b(?:minecraft|industrial hygiene surveying|surveying the universe|through indian eyes|surveying the landscape.{0,20}panel)\b/i,
+    'military-archive': /\b(?:full (?:war action )?movie|war action movie|wartime british naval drama|facts to fall asleep|sleep documentary|fall asleep to history|wartime music|historian reacts|wartime kitchen and garden|wartime farm)\b/i,
+    'public-works': /\b(?:conseil municipal|committee meeting|joint standing (?:committee )?on public works|operations markup|machine agency|infrastructure for creative automation|infrastructure de recherche|online infrastructure|civil infrastructure platform|municipal collaboration on open source software|film production as a driver for infrastructure|engineering audiobook)\b/i,
+    'sound-lab': /\b(?:demo reel|wikipedia audio article)\b/i,
+    'workshop': /\b(?:libocon(?:20\d{2})?|marketing plan workshop|press release workshop|tension shifting in groups|solarpunk workshop|ttrpg jam|bullet journal|inkscape|calcolo numerico|feature film|the definitive guide to the film|i designed posters for movies|why i dont film in the workshop)\b/i,
+    'field-notes': /\b(?:free software for environmental sciences|foss4g(?:e)?|spectralindices|focus sur l.astrophysique|hacking ecology)\b/i,
+  };
   function allow(profileKey,item){
     if (/^ok-/.test(String(profileKey||'')) && !item?.musicVerified && !okEditionAllowed(item)) return false;
     if (profileKey === "film-noir-desk" && !noirFilmAllowed(item)) return false;
@@ -205,6 +220,7 @@
       if(/^(?:pt:indymotion\.fr\/)(?:2f2b99fa-3fe2-4141-8520-14296e580125|bf85b376-fad9-41df-b97f-f9453743d0d9|db41bbcc-fb64-4526-92c1-520756c638fd)$/.test(String(item&&item.id||'')))return false;
     }
     var title=String(item&&item.title||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+    if(Object.hasOwn(topicConflicts,profileKey)&&topicConflicts[profileKey].test(title))return false;
     if(profileKey==='comedy-circuit'){
       // A performer in the subject or description does not establish the program's format.
       if(/\bat:\s*debconf(?:\d{2,4})?\b/i.test(introduction)

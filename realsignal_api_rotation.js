@@ -129,8 +129,15 @@ function monsterFilmFamily(item) {
   return franchise ? 'kaiju:' + (franchise === 'gojira' ? 'godzilla' : franchise) : familyId(item);
 }
 
-function episodeKey(item) {
-  return normalizeIaFileRecord(typeof item === 'string' ? { identifier: item } : item).logicalId;
+function reviewedVhsEpisode({sourceIdentifier, fileName}) {
+  if (['01-sidekicks-1986-are-these-your-kicks','01-la-theorie-de-la-relativite-aka.-are-these-your-kicks-french-tv-english'].includes(sourceIdentifier.toLowerCase())
+    && /\bare these your kicks\b/.test(normalizedFamily(fileName))) return 'archive:tv:sidekicks 1986:s1e1';
+  return '';
+}
+
+function episodeKey(item, channel) {
+  const record = normalizeIaFileRecord(typeof item === 'string' ? { identifier: item } : item);
+  return (channel === '502' && reviewedVhsEpisode(record)) || record.logicalId;
 }
 
 const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
@@ -319,8 +326,8 @@ function archiveProgramKey(record, channel) {
   if (channel === '502') {
     // The two source archives contain the same 1986 Sidekicks premiere.
     // Restrict the alias to its selected episode file, even inside a collection.
-    if (['01-sidekicks-1986-are-these-your-kicks','01-la-theorie-de-la-relativite-aka.-are-these-your-kicks-french-tv-english'].includes(sourceIdentifier.toLowerCase())
-      && /\bare these your kicks\b/.test(normalizedFamily(fileName))) return 'archive:tv:sidekicks 1986:s1e1';
+    const reviewedEpisode = reviewedVhsEpisode(record);
+    if (reviewedEpisode) return reviewedEpisode;
     const series = archiveVhsSeries(record);
     const text = [fileName, record.title].filter(Boolean).join(' ').replace(/[_.-]+/g, ' ');
     if (series && !/\b(?:block|marathon|compilation|(?:part|disc|volume)\s+\d+|double feature)\b/i.test(text)) {
@@ -466,7 +473,7 @@ export class SessionRotation {
     const movieVersions = playedOnly && ['115', '117', '124', '125', '134'].includes(String(sportsChannel));
     const playedIdentity = item => {
       const record = typeof item === 'string' ? {identifier:item} : item;
-      return (movieVersions ? archiveFilmKey(record) : '') || (['151', '205'].includes(String(sportsChannel)) ? archiveProgramIdentity(record, sportsChannel) : episodeKey(item));
+      return (movieVersions ? archiveFilmKey(record) : '') || (['151', '205'].includes(String(sportsChannel)) ? archiveProgramIdentity(record, sportsChannel) : episodeKey(item, String(sportsChannel)));
     };
     const knownSportsItems = [...current.catalog, ...rawCandidates];
     const knownById = new Map(knownSportsItems.map(item => [itemId(item), item]));
@@ -588,7 +595,7 @@ export class SessionRotation {
       identities.set(normalized.logicalId, key);
       if (normalized.fileName) identities.set(normalized.sourceIdentifier + '::' + normalized.fileName, key);
     }
-    const keyFor = item => identities.get(typeof item === 'string' ? item : itemId(item)) || (pilot || channel === '205' ? archiveProgramIdentity(item,channel) : episodeKey(item));
+    const keyFor = item => identities.get(typeof item === 'string' ? item : itemId(item)) || (pilot || channel === '205' ? archiveProgramIdentity(item,channel) : episodeKey(item, channel));
     const now = Date.now();
     // Older shelves used a bare Archive parent ID even after resolving a file.
     // Preserve that exact episode when later discovery upgrades it to parent::file.
@@ -604,7 +611,7 @@ export class SessionRotation {
       return copyAware ? canonicalId(raw) : keyFor(canonicalId(raw));
     };
     const requestedDeferrals = body.rules?.warmDeferredIds || body.warmDeferredIds;
-    const deferred = new Set((['2', '3', '10', '108', '234', '241', '502'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel)) && body.mode === 'reserve' && Array.isArray(requestedDeferrals)
+    const deferred = new Set((['2', '3', '10', '108', '234', '241', '251', '502'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel)) && body.mode === 'reserve' && Array.isArray(requestedDeferrals)
       ? requestedDeferrals.slice(0,32).filter(id => typeof id === 'string' && id.length > 0 && id.length <= 500).map(copyKey)
       : []);
     const rejectionKey = copyAware ? copyKey : keyFor;
@@ -613,7 +620,7 @@ export class SessionRotation {
     const catalog = reservationCatalog(current.catalog.filter(qualified), incoming.filter(qualified), current.seen, keyFor, copyAware);
     if (!copyAware) canonicalIds = fileIds(catalog);
     const pending = body.rules?.pendingPlaybackIds;
-    const pendingPrograms = new Set((['2', '3', '10', '234', '241', '502'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel)) && ['reserve', 'peek'].includes(body.mode) && Array.isArray(pending)
+    const pendingPrograms = new Set((['2', '3', '10', '234', '241', '251', '502'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel)) && ['reserve', 'peek'].includes(body.mode) && Array.isArray(pending)
       ? pending.map(id => keyFor(canonicalId(id))) : []);
     const deferredForSelection = item => deferred.has(copyKey(item)) || pendingPrograms.has(keyFor(item));
     const byId = new Map(catalog.map(item => [itemId(item),item]));
@@ -719,8 +726,8 @@ export class SessionRotation {
         repeatFamilies.filter(item => !recent.has(keyFor(item))),
         repeatFamilies.filter(item => recent.has(keyFor(item))),
       ].map(pool => rotate(pool, offset));
-      if (pilot && channel === '502') {
-        const slow = item => VHS_LATE_START_FILES.has(copyKey(item));
+      if (channel === '502') {
+        const slow = item => VHS_LATE_START_FILES.has(anExactFile(item));
         pools = pools.map(pool => pool.filter(item => !slow(item)))
           .concat(pools.map(pool => pool.filter(slow)));
       }
@@ -764,7 +771,7 @@ export class SessionRotation {
       reserved = selected.map(itemId);
     }
     const next = { version: 3, catalog, seen: [...seen].slice(-MAX_RESERVATION_ITEMS), reserved,
-      ...(classic || copyAware ? {seenPrograms:[...seenEpisodes].filter(key => /^(?:classic|archive|film):/.test(key)).slice(-MAX_SEEN)} : {}),
+      ...(classic || copyAware || channel === '502' ? {seenPrograms:[...seenEpisodes].filter(key => /^(?:classic|archive|film):/.test(key)).slice(-MAX_SEEN)} : {}),
       cooldowns, ...(sportsEnabled ? {sportsChannel:String(sportsChannel),sportsSeen:[...sportsSeen].slice(-MAX_SEEN)} : {}), playing: current.playing || "", cursor: current.cursor + (committed ? 1 : 0), cycleGeneration, updatedAt: now };
     if (body.mode !== "peek") {
       const write = storage => writeIaChunkedState(storage, 'ia-reservation', next);

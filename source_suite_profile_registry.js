@@ -188,11 +188,13 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "youtube"
     ],
     "queries": [
-      "consumer education film",
-      "product safety film",
-      "consumer testing documentary",
-      "household buying guide film",
-      "consumer rights film"
+      "consumer protection documentary product testing",
+      "consumer safety film product recalls",
+      "consumer rights television investigations",
+      "consumer product certification documentary",
+      "consumer affairs documentary consumer scams",
+      "food labels consumer protection documentary",
+      "consumer safety household products documentary"
     ],
     "match": [
       "consumer",
@@ -227,11 +229,14 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "youtube"
     ],
     "queries": [
-      "cartography film",
-      "map making documentary",
-      "geography film",
-      "surveying film",
-      "map history documentary"
+      "history of cartography documentary old maps",
+      "mapmaking and land surveying historical film",
+      "how maps shaped the world documentary",
+      "the history of nautical charting film",
+      "history of national mapping survey documentary",
+      "history of topographic maps documentary",
+      "planetary cartography documentary",
+      "aerial mapping surveying film archive"
     ],
     "match": [
       "cartography",
@@ -294,11 +299,14 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "youtube"
     ],
     "queries": [
-      "public works documentary",
-      "civil engineering film",
-      "municipal infrastructure film",
-      "transit construction documentary",
-      "water utility film"
+      "civil engineering construction documentary waterworks",
+      "municipal water infrastructure documentary",
+      "bridge construction archive documentary",
+      "transit tunnel construction documentary",
+      "public works sewer water treatment documentary",
+      "road construction civil engineering documentary",
+      "flood control infrastructure documentary",
+      "history of civil engineering public works film"
     ],
     "match": [
       "public works",
@@ -412,11 +420,14 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "youtube"
     ],
     "queries": [
-      "workshop tools film",
-      "machine shop documentary",
-      "fabrication film",
-      "craft technique documentary",
-      "making things film"
+      "machine shop documentary machinists",
+      "toolmaker industrial arts educational film",
+      "factory toolroom machining documentation film",
+      "woodworking furniture workshop documentary",
+      "metal casting foundry shop documentary",
+      "blacksmithing workshop traditional craft documentary",
+      "precision machining workshop history film",
+      "industrial design metal fabrication documentary"
     ],
     "match": [
       "workshop",
@@ -445,11 +456,14 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "youtube"
     ],
     "queries": [
-      "field biology film",
-      "ecology field study documentary",
-      "natural history field film",
-      "wildlife research film",
-      "environmental science documentary"
+      "field biology documentary wildlife researchers",
+      "wildlife field research documentary biologists expedition",
+      "natural history expedition field research full documentary",
+      "wildlife population field study documentary",
+      "wildlife conservation tracking fieldwork documentary",
+      "field ecology researchers forest wetland documentary",
+      "marine ecology field research expedition documentary",
+      "bird banding researchers field research documentary"
     ],
     "match": [
       "field biology",

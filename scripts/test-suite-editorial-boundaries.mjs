@@ -14,6 +14,71 @@ const observed=[
  ['christmas-cartoon-club','PKnJ Cartoon Podcast - Frosty & The Simpsons Christmas Spectacular!'],
 ];
 const program=(title,extra={})=>({id:'yt:abcdefghijk',title,description:'A substantial original television program.',provider:'YouTube',type:'embed',url:'https://www.youtube-nocookie.com/embed/abcdefghijk',duration:1800,aspectRatio:16/9,language:'en',rights:'Standard YouTube license',...extra});
+test("batch 511 Source Suite enforces the program topic in live and saved catalogs", async()=>{
+ const pairs = [
+  [
+    "public-health-archive",
+    "HARVESTS FOR TOMORROW (1941) USDA AGRICULTURE FILM SOIL HEALTH & CROP ROTATION",
+    "Introduction to Epidemiology"
+  ],
+  [
+    "signal-room",
+    "Historic Film Noir: House on Telegraph Hill (1951)",
+    "The Telephone Exchange (1982) British Telecom Schools Film"
+  ],
+  [
+    "darkroom",
+    "[Tech Overview] IBM 3101 ASCII Display Station Keyboard",
+    "The History of Photography and the Camera documentary"
+  ],
+  [
+    "restoration-row",
+    "Smithsonian 175th Film Fest: Golden Lion Tamarin Conservation",
+    "The Delicate Science Of Preserving A Masterpiece"
+  ],
+  [
+    "consumer-report",
+    "Open-Source Assessment for Open Education: Lessons from TAO",
+    "BIS Product Certification Film Ministry of Consumer Affairs"
+  ],
+  [
+    "map-room",
+    "Single-player Minecraft, Episode 4: Mapping & surveying",
+    "History of planetary cartography and map layout"
+  ],
+  [
+    "military-archive",
+    "The Patrol (2013) | FULL WAR ACTION MOVIE",
+    "The Untold Story of WWII Submariners"
+  ],
+  [
+    "public-works",
+    "Keynote - Machine agency - Infrastructure for creative automation",
+    "After Dark: Infrastructure | Lost Landscapes of San Francisco"
+  ],
+  [
+    "sound-lab",
+    "Sound recording | Wikipedia audio article",
+    "Making Waves: The Art of Cinematic Sound"
+  ],
+  [
+    "workshop",
+    "LiboCon2020: Certification Workshop",
+    "1975 16mm Machine Shop Educational Film - THE TOOLMAKER’S ART"
+  ],
+  [
+    "field-notes",
+    "FOSS4GE 2024 | SpectralIndices.jl: Streamlining spectral indices access",
+    "Natural history research as a replicable data science"
+  ]
+];
+ for(const [key,rejected,admitted] of pairs){
+  const bad=program(rejected), good=program(admitted);
+  assert.equal(policy.allow(key,bad),false,rejected);
+  assert.equal(catalogFallbackAllowed(bad,{sourceCatalog:true,channel:key}),false,rejected);
+  assert.equal(policy.allow(key,good),true,admitted);
+ }
+});
 test('spoken-language evidence survives misleading English metadata in fresh, retained and cached Source programs',async()=>{
  const key='comedy-circuit',profile=sourceProfile({profileKey:key});
  const german=program('Ganze Folge mit Atze Schröder | Lucky Punch Comedy Club',{id:'yt:c5PIN8CRSzs',account:'BR Kabarett & Comedy',language:'en-US'});

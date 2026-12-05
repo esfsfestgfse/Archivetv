@@ -178,6 +178,21 @@ test('VHS pilot reserves a work once while keeping the exact alternate file read
  assert.ok(next.items.some(x=>x.identifier===other.identifier),'a different episode of the same show stays eligible');
  assert.ok(!next.items.some(x=>x.identifier===original.identifier||x.identifier===alternate.identifier));
  assert.equal(next.cycleReset,false);
+
+ const normalContext=rotationContext(),normal=new SessionRotation(normalContext,{});
+ const ordinary=async body=>(await call(normal,{stationChannel:channel,...body})).json();
+ const normalFirst=await ordinary({mode:'reserve',items:[original,alternate,other,dumbo,sonic],count:4});
+ assert.equal(normalFirst.catalogSize,4);
+ const premiere=normalFirst.items.find(x=>x.identifier===original.identifier||x.identifier===alternate.identifier);
+ assert.ok(premiere);
+ await ordinary({mode:'commit',id:premiere.identifier,event:'started'});
+ await ordinary({mode:'commit',id:premiere.identifier,event:'skipped'});
+ const normalAgain=await(await call(new SessionRotation(normalContext,{}),{
+  mode:'reserve',stationChannel:channel,items:[original,alternate],count:4
+ })).json();
+ assert.ok(normalAgain.items.some(x=>x.identifier===other.identifier));
+ assert.ok(!normalAgain.items.some(x=>x.identifier===original.identifier||x.identifier===alternate.identifier));
+ assert.equal(normalAgain.cycleReset,false);
 });
 
 test('Classic Cartoons keeps the established episode identity and can recover through a second upload',async()=>{
@@ -246,7 +261,7 @@ test('the hosted preview separates its reservations and failure reports from the
  const base={count:1,iaRepair:true,serverCatalog:true,mediaTypes:['movies']};
  const normal=await(await send('queue',base)).json();
  const trial=await(await send('queue',{...base,archiveProgramIdentity:true})).json();
- assert.equal(normal.v2.catalogSize,2);
+ assert.equal(normal.v2.catalogSize,1); // The known Sidekicks premiere counts once in both modes.
  assert.equal(trial.v2.catalogSize,1);
  assert.equal(trial.v2.fileCatalogSize,2);
  assert.equal(trial.items[0].identifier,normal.items[0].identifier);

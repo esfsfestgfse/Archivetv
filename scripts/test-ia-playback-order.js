@@ -861,7 +861,7 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   assert.equal(await scope.playFile(watched, ch), true, 'the normal fallback keeps its current behavior');
 });
 
-for (const [channel, query] of [['502', '?iaProgramIdentity=1'], ['108', ''], ['2', ''], ['3', ''], ['10', ''], ['14', ''], ['15', ''], ['17', ''], ['57', ''], ['60', ''], ['61', ''], ['62', ''], ['63', ''], ['65', ''], ['68', ''], ['69', ''], ['70', ''], ['234', ''], ['241', ''], ['502', '']]) test(channel + ': opens with three reservations and fills backup slots in the background', async () => {
+for (const [channel, query] of [['502', '?iaProgramIdentity=1'], ['108', ''], ['2', ''], ['3', ''], ['10', ''], ['14', ''], ['15', ''], ['17', ''], ['57', ''], ['60', ''], ['61', ''], ['62', ''], ['63', ''], ['65', ''], ['68', ''], ['69', ''], ['70', ''], ['234', ''], ['241', ''], ['251', ''], ['502', '']]) test(channel + ': opens with three reservations and fills backup slots in the background', async () => {
   const requests = [];
   const pilot = runtime(query, '*');
   assert.equal(runtime('?castReceiver=1', '*').readyBackup(channel), false);
@@ -877,7 +877,7 @@ for (const [channel, query] of [['502', '?iaProgramIdentity=1'], ['108', ''], ['
 });
 
 for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
-for (const [num, query] of [[502, '?iaProgramIdentity=1'], [108, ''], [2, ''], [3, ''], [10, ''], [227, ''], [234, ''], [241, ''], [502, '']]) test(file + ' ' + num + ': Next skips unresponsive warmups and plays the backup shown in the guide', async () => {
+for (const [num, query] of [[502, '?iaProgramIdentity=1'], [108, ''], [2, ''], [3, ''], [10, ''], [227, ''], [234, ''], [241, ''], [251, ''], [502, '']]) test(file + ' ' + num + ': Next skips unresponsive warmups and plays the backup shown in the guide', async () => {
   const reservations = ['slow-a','slow-b','early-backup','later-backup','last-backup'].map(item);
   const media = [], timers = new Map(), played = [];
   const key = row => num + ':' + row.identifier;
@@ -911,7 +911,7 @@ for (const [num, query] of [[502, '?iaProgramIdentity=1'], [108, ''], [2, ''], [
   const channel = { num };
   scope.curItem = { id: "on-air", ch: num, title: "On air" };
   await scope.preloadNext(channel, {}, 1);
-  const early = [227, 234, 241, 502].includes(num);
+  const early = [227, 234, 241, 251, 502].includes(num);
   const stalls = [...timers.values()].filter(timer => timer.ms === (early ? 1200 : 2200));
   assert.equal(stalls.length, 2, 'both unresolved media slots have a bounded warmup');
   scope.token = 2;

@@ -2034,12 +2034,12 @@ async function handleQueue(request, env, ctx, id) {
       return prepared;
     }
   }
-  const hasReadyBackup = ['2', '3', '10', '14', '15', '17', '18', '19', '20', '61', '62', '63', '65', '79', '81', '82', '108', '119', '122', '127', '129', '134', '202', '205', '208', '227', '234', '241', '502'].includes(String(body.channel));
+  const hasReadyBackup = ['2', '3', '10', '14', '15', '17', '18', '19', '20', '61', '62', '63', '65', '79', '81', '82', '108', '119', '122', '127', '129', '134', '202', '205', '208', '227', '234', '241', '251', '502'].includes(String(body.channel));
   const warmDeferredIds = body.iaRepair === true && body.sourceCatalog !== true && body.sessionRefill === true &&
     hasReadyBackup && Array.isArray(body.warmDeferredIds)
     ? [...new Set(body.warmDeferredIds.slice(0,32).filter(id => typeof id === 'string' && id.length > 0 && id.length <= 500 && !/[\r\n]/.test(id)))] : [];
   const pendingPlaybackIds = body.iaRepair === true && body.sourceCatalog !== true && body.sessionRefill === true &&
-    ["2", "3", "10", "14", "15", "17", "18", "19", "20", "61", "62", "63", "65", "79", "81", "82", "119", "122", "127", "129", "134", "202", "205", "208", "227", "234", "241", "502"].includes(String(body.channel)) && Array.isArray(body.pendingPlaybackIds)
+    ["2", "3", "10", "14", "15", "17", "18", "19", "20", "61", "62", "63", "65", "79", "81", "82", "119", "122", "127", "129", "134", "202", "205", "208", "227", "234", "241", "251", "502"].includes(String(body.channel)) && Array.isArray(body.pendingPlaybackIds)
     ? [...new Set(body.pendingPlaybackIds.slice(0, 32).filter(id => typeof id === "string" && id.length > 0 && id.length <= 500 && !/[\r\n]/.test(id)))] : [];
   body = { ...body, warmDeferredIds, pendingPlaybackIds };
   const requestedServerCatalog = body.serverCatalog === true;

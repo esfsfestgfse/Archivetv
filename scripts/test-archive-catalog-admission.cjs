@@ -5,6 +5,12 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["241","01/06/14 Neighborhood and Community Development Standing Committee","01_06_14_Neighborhood_and_Community_Development_Standing_Committee"],
+  ["241","Reno City Planning Commission - February 15, 2023","cornv-Reno_City_Planning_Commission_February_15_2023"],
+  ["241","RHDC Certificate of Appropriateness Committee - October 26, 2023","crnc-RHDC_Certificate_of_Appropriateness_Committee_-_October_26_2023"],
+  ["241","Committee on Public Works Meeting_09032019.mp4","committee-on-public-works-meeting-09032019"],
+  ["241","Public Affairs Events : CSPAN2 : December 3, 2026","CSPAN2_20261203_071000_Public_Affairs_Events"],
+  ["241","Miami Beach Youth Athletics - Basketball Drills","Miami_Beach_Youth_Athletics_-_Basketball_Drills"],
   ["227","SNES Longplay [223] Top Gear 3000","SNES_Longplay_223_Top_Gear_3000"],
   ["234","God Is The Ultimate Cause of Natural Disaster - Part 1","god-is-the-ultimate-cause-of-natural-disaster"],
   ["241","01/06/2020 Corvallis City Council","01_06_2020_Corvallis_City_Council"],

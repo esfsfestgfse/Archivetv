@@ -9,13 +9,13 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.6.41</title>
+<title>REALSIGNAL · Retro Cable 7.6.42</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.41"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.42"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.1"></script>
@@ -1702,7 +1702,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.6.41-desktop-retro-cable";
+window.__ATV_BUILD="7.6.42-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -7687,7 +7687,7 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
   const channel = String(rules.channel || '');
   if (iaSportsChannel(channel) && iaSchoolSportsProgram(item)) return true;
   if (String(media.type || item.type || item.mediaType || item.mediatype || meta.mediatype || '').toLowerCase() === 'audio') return false;
-  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[13])$/.test(channel)) {
+  if (/^(?:1(?:0\d|1[0-79]|2[024-79]|3[013-6]|5[248])|20[258]|21[13]|22[3467])$/.test(channel)) {
     const id = String(item.identifier || item.id || '');
     const label = [item.title, meta.title, item.fileName || media.fileName || meta.fileName || id.split('::')[1]].filter(Boolean).join(' ')
       .toLowerCase().replace(/[^a-z0-9]+/g,' ');
@@ -7707,7 +7707,7 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
     if (channel === '131' && /\b(?:dracula hammer horror film anth(?:ology|logy)|house of master vyle presents|photos by harold|all six parts compiled)\b/.test(program)) return true;
     if (channel === '133' && /\b(?:high school|middle school|elementary school|interviews?|daves gone by|dave s gone by|the ultimate rym sampler|playwrighting directing styles|entertainment now|grade \d+ dance|talent show|a taste of theater|arts culture court square)\b/.test(program)) return true;
 
-    if (channel === '134' && (/\b(?:partial recording|on tnt clip|trailer|teaser)\b/.test(program)
+    if (channel === '134' && (/^big trouble in little china fully engorged edition$/.test(source.trim()) || /\b(?:partial recording|on tnt clip|trailer|teaser)\b/.test(program)
       || !/\b(?:joe ?bob(?: ?briggs)?|monster ?vision|(?:the )?last drive in)\b/.test(program))) return true;
     if (['135','136'].includes(channel) && (/^(?:12 angry men 202605|12 to the moon|20261021 20261021 1937|31 days in marshall north carolina|a very long carriage ride(?: (?:2 d|stop motion))?)$/.test(source.trim())
       || /\b(?:movie night (?:w|with)|east side kids|eastsidekids|colombian requiem|eng requiem feb|365 nights in hollywood|nostalgia merchant kronos)\b/.test(program))) return true;
@@ -7720,11 +7720,15 @@ function iaKnownVideoPolicyViolation(item = {}, rules = {}) {
       if (!show.test(evidence) && !/^cannon\b/.test(label.trim()) && !/^(?:1 hypobandit|521218agunforchristmas|dragnet\w+)\s*$/.test(source)) return true;
     }
     if (channel === '158' && /puppet ?s?of ?praise|\b(?:puppets of praise|children s tv almanac extra)\b/.test(program)) return true;
-    if (channel === '202' && (/\b(?:indigen episode 274|suasa candlelight vigil)\b/.test(program) || /^1981 music programs$/.test(source.trim()))) return true;
+    if (channel === '202' && (/\b(?:indigen episode 274|suasa candlelight vigil|new ?world ?next ?week|tv guide awards)\b/.test(program) || /^1981 music programs$/.test(source.trim()))) return true;
     if (channel === '205' && /\b(?:qur ?an|surah|al ?faatiha|al ?fatiha|al ?kahf|bible verse of the day|king james bible verses|winter concert jazz choir)\b|^\d+al(?:faa?tiha|kahf)\b/.test(program)) return true;
     if (channel === '208' && (/^(?:0e8pqxnunilgy9ujjbr5bhub0fhcbz|18 sfp 9233|10 years of thomas 202609)\s*$/.test(source) || /\b(?:thomas and friends|thomas the tank engine|duke the lost engine|jack benny|10 3 23 railroad forum|mountain climber explorer jack graham|footage of olympic stadium in berlin)\b/.test(program))) return true;
     if (channel === '211' && (!iaCookingAllowed(item) || /\bi ve got munchies\b|^igm\s*\d+/.test(program.trim()) || /^igm\s*\d+/.test(source))) return true;
     if (channel === '213' && /\b(?:shoutout for nasa tv|expedition \d+ b roll|crew profile version|suni s shoutout)\b/.test(program)) return true;
+    if (channel === '223' && (/^(?:01opening 20180320|027 20200429)$/.test(source.trim()) || /\b(?:jesus the anarchist|fabulous funny fridays)\b/.test(label))) return true;
+    if (channel === '224' && /^wrc 20120113 120000 today$/.test(source.trim())) return true;
+    if (channel === '226' && /\bmondo topless\b/.test(program)) return true;
+    if (channel === '227' && (/^(?:311 pedoorthocatholicmuslim|charlie rose 2008 08 15)$/.test(source.trim()) || /\bjames may(?: ?s)? (?:on the moon|toy stories)\b/.test(program))) return true;
     if (channel === '100' && /\b(?:epicuros|psychill|chillout|space ambient|ambient music|lets read|let s read|audiobooks?)\b/.test(label+' '+source)) return true;
     if (channel === '102' && (/^malizia(?: sp)?\b/.test(label.trim()) || /^malizia sp$/.test(source))) return true;
     if (channel === '104' && /\bmarching band\b/.test(label+' '+source) && /\bparade\b/.test(label+' '+source)) return true;

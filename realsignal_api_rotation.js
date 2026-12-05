@@ -13,7 +13,7 @@ const MAX_ITEMS = 96;
 const MAX_RESERVATION_ITEMS = 1024;
 const ARCHIVE_IDENTITY_PILOTS = new Set(['502', '150', '929']);
 export function archiveIdentityPilot(channel, requested) { return requested === true && ARCHIVE_IDENTITY_PILOTS.has(String(channel)); }
-const REVIEWED_BROADCAST_CHANNELS = new Set(['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '79', '81', '82', '119', '122', '127', '129', '134']);
+const REVIEWED_BROADCAST_CHANNELS = new Set(['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '79', '81', '82', '119', '122', '127', '129', '134', '202', '205', '208']);
 
 function itemId(item) {
   const value = item && (item.identifier || item.id || (item.media && item.media.url));
@@ -241,6 +241,12 @@ function archiveFamilyId(item, channel) {
     const label = normalizedFamily([item.seriesTitle, item.title, item.sourceIdentifier || itemId(item)].filter(Boolean).join(' '));
     const series = label.match(/\b(the french chef|julia child(?: and company| more company)?|america s test kitchen|yan can cook|good eats|great chefs|essential pepin|nasa destination tomorrow)\b/)?.[0];
     if (series) return series;
+  }
+  if (channel === '220') {
+    const label = normalizedFamily([item.seriesTitle, item.title, item.sourceIdentifier || itemId(item)].filter(Boolean).join(' '));
+    if (/\b(?:bob ross|joy of painting)\b/.test(label)) return 'the joy of painting';
+    if (/\b(?:reading rainbow|levar burton)\b/.test(label)) return 'reading rainbow';
+    if (/\b(?:this old house|toh s\d+)\b/.test(label)) return 'this old house';
   }
   if (channel === '154') {
     const label = normalizedFamily([item.seriesTitle, item.title, item.sourceIdentifier || itemId(item)].filter(Boolean).join(' '));
@@ -497,7 +503,7 @@ export class SessionRotation {
     const recentOnly = fresh.filter(item => recent.has(itemId(item)));
     const ordered = rotate(nonrecent, offset).concat(rotate(recentOnly, offset));
     const stationChannel = String(sportsChannel);
-    const stationVariety = ['126', '127', '130', '151', '153', '154', '211', '213'].includes(stationChannel);
+    const stationVariety = ['126', '127', '130', '151', '153', '154', '211', '213', '220'].includes(stationChannel);
     const balanceFamilies = body.requirePlayable === true && (stationVariety || Number(body.diversity?.maxPerFamily) > 0);
     const selected = sportsEnabled ? Sports.select(ordered, {channel:sportsChannel,count:limit,
       history:Sports.history(knownSportsItems,viewerIds),seenKeys:cycleReset?[]:[...prior]}) : balanceFamilies ? [] : ordered.slice(0, limit);
@@ -554,7 +560,7 @@ export class SessionRotation {
     const pilot = archiveIdentityPilot(channel, body.archiveProgramIdentity || body.rules?.archiveProgramIdentity);
     const movie = channel === '3' || archiveMovieChannel(channel);
     const copyAware = pilot || movie || ['17', '18', '19', '20', '22', '151', '205'].includes(channel);
-    const prioritizeVariety = ['15', '17', '18', '19', '20', '22', '115', '126', '127', '130', '151', '153', '154', '211', '213'].includes(channel);
+    const prioritizeVariety = ['15', '17', '18', '19', '20', '22', '115', '126', '127', '130', '151', '153', '154', '211', '213', '220'].includes(channel);
     const diversity = prioritizeVariety ? { ...body.diversity, maxPerFamily: 1 } : body.diversity;
     const families = new Map();
     const familyFor = channel === "115" ? monsterFilmFamily : copyAware || prioritizeVariety ? item => {

@@ -5,6 +5,17 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const cases = [
+  ["134","Big Trouble In Little China Fully Engorged Edition + Joe Bob Briggs","big-trouble-in-little-china-fully-engorged-edition","Big Trouble in Little China Fully Engorged Edition.mp4"],
+  ["202","New World Next Week: Episode 141 — Flu Shot Narcolepsy","20130124NewWorldNextWeek141"],
+  ["202","1st Annual TV Guide Awards (1999)","1stannualtvguideawards1999"],
+  ["223","Fabulous Funny Fridays 24","01Opening_20180320"],
+  ["223","Jesus the anarchist? Jesus calls Philip, meets Nathanael","027._20200429"],
+  ["224","Today : WRC : January 13, 2012 7:00am-11:00am EST","WRC_20120113_120000_Today"],
+  ["226","Mondo Topless (in English)","0000-90467"],
+  ["227","2009 JUN 21 James May on the Moon","2009JUN21_James_May_on_the_Moon"],
+  ["227","James May's Toy Stories · Airfix","james-mays-toy-stories-s01-complete_202604"],
+  ["227","Unrelated video reused as an automotive result","311-pedoorthocatholicmuslim"],
+  ["227","Charlie Rose 2008-08-15","Charlie-Rose-2008-08-15"],
   ["129","Descendants The Royal Wedding 2021","descendants.-the.-royal.-wedding.-2021.-hulu.-web.-h-264-rbb"],
   ["154","1986 ( Nov ) Waltons, Miami Vice","1986-nov-waltons-miami-vice"],
   ["202","1st Annual SUASA Candlelight Vigil — September 28, 2014","1st_Annual_SUASA_Candlelight_Vigil_-_September_28_2014"],
@@ -182,6 +193,8 @@ test('new monster and samurai films and original British sitcom episodes survive
   assert.ok(new Set(seeds('151').filter(item => item.media?.verification === 'transport').map(item => item.seriesTitle)).size >= 7);
   assert.ok(seeds('205').filter(item => item.media?.verification === 'transport').length >= 7);
   assert.ok(seeds('208').filter(item => item.media?.verification === 'transport').length >= 8);
+  assert.ok(seeds('216').filter(item => item.media?.verification === 'transport').length >= 5);
+  assert.ok(seeds('220').filter(item => item.seriesId === 'the joy of painting' && item.media?.verification === 'transport').length >= 12);
   assert.ok(seeds('213').filter(item => item.media?.verification === 'transport').length >= 12);
   assert.ok(seeds('211').some(item => /America.s Test Kitchen|Jacques P[eé]pin/i.test(item.title)));
   assert.ok(britcom.some(x=>x.sourceIdentifier==='unseen-bean-1995-uk-vhs'));
@@ -270,4 +283,15 @@ test('Sunday Service gives the two verified encodes of one sermon one program id
     assert.equal(result.items.length, 2);
     assert.equal(result.items.filter(item => [hd, sd].includes(item.identifier)).length, 1);
   }
+});
+
+test('Auto Archive admits verified road tests and still rejects a standalone ad', async () => {
+  const { catalogFallbackAllowed } = await import('../realsignal_api_v2_worker.js');
+  const media = { type: 'video', url: 'https://archive.org/download/top-gear-1977-2001/S01E09.mp4',
+    runtime: 1427, width: 640, height: 480, verification: 'transport', verifiedAt: Date.now() };
+  const episode = { identifier: 'top-gear-1977-2001::S01E09.mp4', fileName: 'S01E09.mp4',
+    title: 'Top Gear — Series 1, Episode 9', subject: 'automotive road test', media };
+  const rules = { channel: '227', iaRepair: true, mediaTypes: ['movies'], denyTerms: ['ad', 'racing'], themeTerms: ['top gear'] };
+  assert.equal(catalogFallbackAllowed(episode, rules), true);
+  assert.equal(catalogFallbackAllowed({ ...episode, title: 'Top Gear ad compilation' }, rules), false);
 });

@@ -1006,6 +1006,8 @@ function catalogFallbackAllowed(item, body) {
   ])];
   if (denyTerms.some((term) => {
     const needle = String(term || "").trim().toLowerCase();
+    // Short deny terms refer to standalone words. Auto Archive allows road tests.
+    if (holidayChannel === "227" && needle === "ad") return /\bad\b/.test(denyHaystack);
     // The boxing profile excludes MMA, not the letters inside Muhammad Ali.
     if (String(body && body.channel) === "56" && needle === "mma") return /\bmma\b/.test(denyHaystack);
     return needle && denyHaystack.includes(needle);
@@ -2032,12 +2034,12 @@ async function handleQueue(request, env, ctx, id) {
       return prepared;
     }
   }
-  const hasReadyBackup = ['2', '3', '10', '14', '15', '17', '18', '19', '20', '61', '62', '63', '65', '79', '81', '82', '108', '119', '122', '127', '129', '134'].includes(String(body.channel)) || (String(body.channel) === '502' && archiveIdentityPilot(body.channel, body.archiveProgramIdentity));
+  const hasReadyBackup = ['2', '3', '10', '14', '15', '17', '18', '19', '20', '61', '62', '63', '65', '79', '81', '82', '108', '119', '122', '127', '129', '134', '202', '205', '208'].includes(String(body.channel)) || (String(body.channel) === '502' && archiveIdentityPilot(body.channel, body.archiveProgramIdentity));
   const warmDeferredIds = body.iaRepair === true && body.sourceCatalog !== true && body.sessionRefill === true &&
     hasReadyBackup && Array.isArray(body.warmDeferredIds)
     ? [...new Set(body.warmDeferredIds.slice(0,32).filter(id => typeof id === 'string' && id.length > 0 && id.length <= 500 && !/[\r\n]/.test(id)))] : [];
   const pendingPlaybackIds = body.iaRepair === true && body.sourceCatalog !== true && body.sessionRefill === true &&
-    ["2", "3", "10", "14", "15", "17", "18", "19", "20", "61", "62", "63", "65", "79", "81", "82", "119", "122", "127", "129", "134"].includes(String(body.channel)) && Array.isArray(body.pendingPlaybackIds)
+    ["2", "3", "10", "14", "15", "17", "18", "19", "20", "61", "62", "63", "65", "79", "81", "82", "119", "122", "127", "129", "134", "202", "205", "208"].includes(String(body.channel)) && Array.isArray(body.pendingPlaybackIds)
     ? [...new Set(body.pendingPlaybackIds.slice(0, 32).filter(id => typeof id === "string" && id.length > 0 && id.length <= 500 && !/[\r\n]/.test(id)))] : [];
   body = { ...body, warmDeferredIds, pendingPlaybackIds };
   const requestedServerCatalog = body.serverCatalog === true;

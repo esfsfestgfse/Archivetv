@@ -129,6 +129,50 @@ test("batch 524 rejects off-topic programs in fresh and saved source catalogs",(
   assert.equal(policy.allow(key,good),true,admitted);
  }
 });
+test("batch 536 off-genre clips stay out of fresh and retained Source Suite programs",()=>{
+ const examples=[
+  ["rhythm-archives","The 15 Bestselling Country Songs of the 1990s","Ray Charles: The Genius of Soul"],
+  ["freedom-stories","S8 E24: Voting Rights, Duck Stamps & Haiti: Last Week Tonight with John Oliver","100 Years of Women’s Voting Rights | Citizen: Full-Length Documentary"],
+  ["black-stage","A Raisin in the Sun Act I Scene 1","St. Paul Hanoi | A Raisin In The Sun - Full Play"],
+  ["black-stage","THE SHAWSHANK REDEMPTION PLAY Sept 2021 August Wilson Center, Pittsburgh, PA","Joe Turner’s Come & Gone PLAY (August Wilson)"],
+  ["documentary-desk","3+ Hours Of WW2 Facts To Fall Asleep To","The Race for Space (1959)"],
+  ["invention-files","Towards Biotechnology Design Consultancies","The Bauhaus Design Process"],
+  ["blueprint","Human microservices at the Dutch Railways: modern architecture, ancient hardware?","Preserving Phoenix Modernism: Alison King of Modern Phoenix on Architecture"],
+  ["blueprint","Ralf D. Müller: The Future of Software Architecture: How GenAI and LLMs Are Shaping the Code of Tomorrow","8,000 Years of Georgian Architecture: From Ancient Megaliths to Modern Cities"],
+  ["rail-archive","226 People in a Train Buried by Snow: Donner Pass, 1952 | History for Sleep","A full documentary on the 1952 Donner Pass avalanche"],
+  ["flight-deck","How Did Dubai Become So Rich? Documentary About Dubai","People in the Sky: History of UK Passenger Flight & Aircraft Design"],
+  ["ocean-desk","The Most Relaxing Facts About The Sea to Fall Asleep To","The Boundless Seas: An Oceanography Research Film"],
+  ["animal-care","Exploring an Abandoned ZOO! What did we find??","Risky Lion Surgery | Bondi Vet Season 3 Episode 15"],
+  ["food-lab","The Great Famine (1315–1317) — When Europe’s System Collapsed | AI Reconstruction","Why Milk Becomes Yogurt: The Chemistry of Fermentation"],
+  ["food-lab","FAFU-CHINA: Integrated Fermentation of Bioethanol (2020) - Team Presentation [English]","Sandor Katz: The Art of Fermentation; Science & Cooking Public Lecture Series"],
+ ];
+ for(const [key,rejected,admitted] of examples){
+  const bad=program(rejected),good=program(admitted);
+  assert.equal(policy.allow(key,bad),false,rejected);
+  assert.equal(catalogFallbackAllowed(bad,{sourceCatalog:true,channel:key}),false,rejected);
+  assert.equal(policy.allow(key,good),true,admitted);
+ }
+});
+for(const file of ["the_dial_desktop.html","the_dial_mobile.html"])test(file+": Workshop uses the tested direct film once and honors a requested Next title",()=>{
+ const html=fs.readFileSync(new URL("../"+file,import.meta.url),"utf8");
+ const code=html.match(/^function v2WorkshopOpening\([\s\S]*?^}/m);
+ assert.ok(code);
+ const recent=[],skipped=[],rejected=[];
+ let cast=false;
+ const scope={window:{__rsCastIsConnected:()=>cast},document:{body:{classList:{contains:()=>false}}},
+  v2Recent:()=>recent,v2Rejected:()=>rejected,v2SourceProgramAllowed:(profile,item)=>policy.allow(profile.profileKey,item)};
+ vm.runInNewContext(code[0],scope);
+ const profile={profileKey:"workshop",name:"The Workshop"};
+ const native=program("Casting Good Type",{id:"pt:peertube.dngr.us/a589684a-bab9-48ae-bf12-69ade52ffeee",provider:"PeerTube",type:"video",
+  url:"https://peertube.dngr.us/static/streaming-playlists/hls/a589684a-bab9-48ae-bf12-69ade52ffeee/master.m3u8"});
+ const state={items:[program("A History of the Machine Shop"),native],nextSkipped:skipped};
+ assert.equal(scope.v2WorkshopOpening(profile,state),1);
+ recent.push(native.id);assert.equal(scope.v2WorkshopOpening(profile,state),-1);recent.pop();
+ skipped.push(native.id);assert.equal(scope.v2WorkshopOpening(profile,state),-1);skipped.pop();
+ rejected.push(native.id);assert.equal(scope.v2WorkshopOpening(profile,state),-1);rejected.pop();
+ cast=true;assert.equal(scope.v2WorkshopOpening(profile,state),-1);
+ assert.match(html,/if\(!requestedProgramId&&profile\.profileKey==="workshop"\)\{\s*\/\/ This Workshop film has a measured first frame[\s\S]*?v2WorkshopOpening\(profile,state\)/);
+});
 test('spoken-language evidence survives misleading English metadata in fresh, retained and cached Source programs',async()=>{
  const key='comedy-circuit',profile=sourceProfile({profileKey:key});
  const german=program('Ganze Folge mit Atze Schröder | Lucky Punch Comedy Club',{id:'yt:c5PIN8CRSzs',account:'BR Kabarett & Comedy',language:'en-US'});

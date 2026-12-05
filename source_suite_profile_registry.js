@@ -1414,11 +1414,13 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "youtube"
     ],
     "queries": [
-      "architecture documentary",
-      "architectural history film",
-      "building design documentary",
-      "modern architecture history",
-      "urban design film"
+      "architectural history documentary buildings",
+      "modernist landmark buildings full documentary",
+      "architecture of civic buildings historic preservation full film",
+      "Bauhaus building architecture documentary",
+      "vernacular architecture architectural history documentary",
+      "urban design built environment documentary",
+      "historic building architecture documentary restoration"
     ],
     "match": [
       "architecture",

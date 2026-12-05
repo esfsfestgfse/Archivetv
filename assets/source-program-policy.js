@@ -24,7 +24,8 @@
         ||new RegExp('\\bthis\\s+is\\s+(?:an?\\s+)?'+qualifier+ai+'[-\\s]+'+made+'\\b','i').test(value)
         ||new RegExp('\\b(?:this|our|the|all)\\s+(?:video|film|movie|animation|visuals?|images?|footage|content)\\s+(?:(?:is|are|was|were|has|have|been|uses)\\s+)*'+qualifier+'(?:'+ai+'[-\\s]+'+made+'|'+production+')\\b','i').test(value);
     }
-    return disclosed(title)||description.split(/[.!?\n]+/).some(disclosed);
+    return /(?:^|[|[(—–])\s*AI\s+reconstruction(?:\s*[)\]]|\s*$)/i.test(title)
+      ||disclosed(title)||description.split(/[.!?\n]+/).some(disclosed);
   }
   // Reviewed release identities for these exact public uploads.
   var reviewedNoirWorks = {
@@ -179,6 +180,14 @@
     'storm-lab': /\b(?:all weather instrument flight techniques|asmr (?:history|whispering)|davis vantage pro.{0,62}review)\b/i,
     'atomic-age-files': /\bbritain[’']s home front put that light out\b/i,
     'local-signal': /\b(?:conseil municipal|free software activism|open source software in european local governments|showcasing plasma bigscreen|history of early australian public access internet|full christmas (?:rom com|romance) movie|the community iceberg explained|public access limited.{0,48}fantasy horror film)\b/i,
+    'rhythm-archives': /\b(?:bestselling country songs|moody blues:\s*videobiography|the other side of pink floyd|jay z in 8.{0,60}review and explanation|the ajrakh story|a sick foundation)\b/i,
+    'freedom-stories': /\blast week tonight with john oliver\b/i,
+    'black-stage': /\b(?:act\s+(?:[ivx]+|\d+)\s*[-:]?\s*scene\s+(?:[ivx]+|\d+)|raisin in the sun\s+act\s+(?:[ivx]+|\d+)\s*$|fences\s*[-:]\s*act\s+(?:[ivx]+|\d+)|the shawshank redemption play|ralphie may\s*\|\s*big black comedy show)\b/i,
+    'invention-files': /\btowards biotechnology design consultancies\b/i,
+    'blueprint': /\b(?:software architecture|human microservices|20 years of arc42|inverse conway|agile meets architecture|wardley maps|open software ecosystem|how blender can help)\b/i,
+    'flight-deck': /\bhow did dubai become so rich\b/i,
+    'animal-care': /\b(?:exploring an abandoned zoo|monkey crime scene|sesame street|the human zoo|cussing out animals at a wildlife rehab center|no mercy in the wild|massive cattle processing factories)\b/i,
+    'food-lab': /\b(?:food exports quietly dominating global markets|the economics of eating|fafu.china:\s*integrated fermentation of bioethanol|bombay high court.s own canteen|servsafe manager exam practice test|seed swap in the ozarks)\b/i,
     'field-notes': /\b(?:free software for environmental sciences|foss4g(?:e)?|spectralindices|focus sur l.astrophysique|hacking ecology)\b/i,
   };
   function allow(profileKey,item){
@@ -228,6 +237,8 @@
     }
     var title=String(item&&item.title||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(Object.prototype.hasOwnProperty.call(topicConflicts,profileKey)&&topicConflicts[profileKey].test(title))return false;
+    if(/^(?:documentary-desk|rail-archive|ocean-desk|blueprint|food-lab)$/.test(profileKey)
+      &&/\b(?:fall asleep|history for sleep|sleep history)\b/i.test(title))return false;
     if(profileKey==='comedy-circuit'){
       // A performer in the subject or description does not establish the program's format.
       if(/\bat:\s*debconf(?:\d{2,4})?\b/i.test(introduction)

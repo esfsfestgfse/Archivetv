@@ -1795,10 +1795,7 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
   const fresh = ignoreFreshness ? playableCatalog : noirDesk ? applyFreshness(playableCatalog, effectiveBody, noirHistory) : strictOKFreshness
     ? playableCatalog.filter(item => !recentIDs.has(queueItemKey(item)) && !sportsPlayed.has(Sports.key(item,channel)) && (!okCatalog || !recentPrograms.has(okPlaybackIdentity(item, okKind))))
     : applyFreshness(playableCatalog, effectiveBody);
-  // Guide reads can list farther into the same qualified catalog without
-  // requesting a larger playback shelf or marking additional items played.
-  const listingCap = noirDesk && options.guide === true ? 20 : 5;
-  const requestedCount = Math.max(1, Math.min(listingCap, Number(effectiveBody && effectiveBody.count) || 3));
+  const requestedCount = Math.max(1, Math.min(5, Number(effectiveBody && effectiveBody.count) || 3));
   /* Source Suite may legitimately exhaust a small catalog. Repeat only after
      every verified row has appeared; never turn exhaustion into a 503 or hide
      the real catalog depth from the guide. */
@@ -1843,8 +1840,11 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
     ? okBalancedCandidates([okPreferUnseenSeries(freshOrdered, recentSeries)], "tv", limit)
     : derivedMusicYears ? okMusicBalanceDecades(freshOrdered) : freshOrdered;
   const shelfOrder = noirDesk ? SourcePrograms.noirFilmSeats(seriesOrdered) : seriesOrdered;
+  // The guide can display more titles from the same qualified catalog.
+  const listingCount = noirDesk && options.guide === true
+    ? Math.min(20, Number(effectiveBody.count) || requestedCount) : requestedCount;
   const shelf = Sports.enabled(channel) ? Sports.select(seriesOrdered,{channel,count:requestedCount,
-    history:Sports.history(playableCatalog,[...recentIDs].reverse()),seenKeys:[...sportsPlayed]}) : shelfOrder.slice(0, requestedCount);
+    history:Sports.history(playableCatalog,[...recentIDs].reverse()),seenKeys:[...sportsPlayed]}) : shelfOrder.slice(0, listingCount);
   const playableDepth = noirDesk ? SourcePrograms.noirFilmSeats(playableCatalog).length : playableCatalog.length;
   const unseenDepth = noirDesk ? SourcePrograms.noirFilmSeats(fresh).length : fresh.length;
   return shelf.length ? {

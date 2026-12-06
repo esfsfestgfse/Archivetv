@@ -14,6 +14,20 @@ const observed=[
  ['christmas-cartoon-club','PKnJ Cartoon Podcast - Frosty & The Simpsons Christmas Spectacular!'],
 ];
 const program=(title,extra={})=>({id:'yt:abcdefghijk',title,description:'A substantial original television program.',provider:'YouTube',type:'embed',url:'https://www.youtube-nocookie.com/embed/abcdefghijk',duration:1800,aspectRatio:16/9,language:'en',rights:'Standard YouTube license',...extra});
+test('OK TV rejects reviewed title and season conflicts in saved catalogs',()=>{
+ const gothic={title:'American.Gothic.2016.s01e06.WEBDL.1080p.P.NewStudio.TV',seriesId:'tvmaze:1123',seriesStartYear:1995};
+ assert.equal(policy.allow('ok-tv-1990s',gothic),false);
+ assert.equal(policy.allow('ok-tv-2010s',{...gothic,seriesId:'tvmaze:6066',seriesStartYear:2016}),true);
+ assert.equal(policy.allow('ok-tv-1970s',{title:'[site] Saturday.Night.Live.S51E12.1080p.HULU.WEB.DL',seriesId:'tvmaze:361',seriesStartYear:1975}),false);
+ assert.equal(policy.allow('ok-tv-1970s',{title:'Saturday Night Live S05E01 1080p',seriesId:'tvmaze:361',seriesStartYear:1975}),true);
+ assert.equal(policy.allow('ok-tv-channel',{title:'Saturday Night Live S51E12 1080p',seriesId:'tvmaze:361',seriesStartYear:1975}),true);
+ assert.equal(policy.allow('ok-tv-2010s',{title:'Cold.Case.S05E06.1080p',seriesId:'tvmaze:59081',seriesStartYear:2018}),false);
+ assert.equal(policy.allow('ok-tv-2000s',{title:'Cold.Case.S05E06.1080p',seriesId:'tvmaze:772',seriesStartYear:2003}),true);
+ assert.equal(policy.allow('ok-tv-2000s',{title:'Modern Family (2010) S02 E01 WEB-DL 1080p',seriesId:'tvmaze:80',seriesStartYear:2009}),true);
+ assert.equal(policy.allow('ok-tv-2000s',{title:'Kitchen.Nightmares.2023.S02E09.Leos.1080p',seriesId:'tvmaze:805',seriesStartYear:2007}),false);
+ assert.equal(policy.allow('ok-gearhead-channel',{title:'top gear france road trip au japon - part 1.'}),false);
+ assert.equal(policy.allow('ok-gearhead-channel',{title:'Top Gear visits France — Full Episode'}),true);
+});
 test("a failed maintenance search keeps an already qualified provider in service",async()=>{
  const source=fs.readFileSync(new URL("../realsignal_api_v2_worker.js",import.meta.url),"utf8");
  const scout=vm.createContext({

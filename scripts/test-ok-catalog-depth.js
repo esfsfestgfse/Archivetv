@@ -31,6 +31,28 @@ const root = path.resolve(__dirname, '..');
   ];
   const classicIdentity = await helpers.okProgramIdentity({ title: 'Riptide S01E01 DVDRip', expectedSeriesDecade: 1980 }, 'tv', async () => rebootRows);
   assert.equal(classicIdentity.seriesId, 'tvmaze:111', 'targeted discovery must select the canonical show from the requested decade, not its reboot');
+  const gothic = [
+    { show: { id: 1123, name: 'American Gothic', premiered: '1995-09-22', language: 'English', type: 'Scripted' } },
+    { show: { id: 6066, name: 'American Gothic', premiered: '2016-06-22', language: 'English', type: 'Scripted' } },
+  ];
+  const gothics = new Map();
+  let searches = 0;
+  const getGothic = async () => { searches++; return gothic; };
+  const modern = { title: 'American.Gothic.2016.s01e06.WEBDL.1080p' };
+  assert.equal((await helpers.okProgramIdentity(modern, 'tv', getGothic, gothics))?.seriesId, 'tvmaze:6066');
+  assert.equal((await helpers.okProgramIdentity({ title: 'American.Gothic.1995.S01E02.DVDRip' }, 'tv', getGothic, gothics))?.seriesId, 'tvmaze:1123');
+  assert.equal(await helpers.okProgramIdentity({ ...modern, expectedSeriesDecade: 1990 }, 'tv', getGothic, gothics), null);
+  assert.equal(searches, 1, 'individual TV editions share a single TVmaze title search');
+  const kingdom = [
+    { show: { id: 214, name: 'Kingdom', premiered: '2014-10-08', language: 'English', type: 'Scripted' } },
+    { show: { id: 26153, name: 'Kingdom', premiered: '2019-01-25', language: 'Korean', type: 'Scripted' } },
+  ];
+  assert.equal(await helpers.okProgramIdentity({ title: 'Kingdom.(2019).S01E01.1080p' }, 'tv', async () => kingdom), null);
+  const coldCase = [
+    { show: { id: 59081, name: 'Cold Case', premiered: '2018-07-29', language: 'English', type: 'Documentary' } },
+    { show: { id: 772, name: 'Cold Case', premiered: '2003-09-28', language: 'English', type: 'Scripted' } },
+  ];
+  assert.equal((await helpers.okProgramIdentity({ title: 'Cold.Case.S05E06.1080p' }, 'tv', async () => coldCase))?.seriesId, 'tvmaze:772');
   const mismatchedIdentity = await helpers.okProgramIdentity({ title: 'Secret Service S01E01 1080p', expectedSeriesDecade: 1980 }, 'tv', async () => [
     { show: { id: 333, name: 'Secret Service', premiered: '2026-01-01', language: 'English', type: 'Scripted', url: 'https://www.tvmaze.com/shows/333/secret-service' } },
   ]);

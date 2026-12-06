@@ -221,7 +221,34 @@
     'halloween-cartoon-club': /\b(?:halloween (?:lofi|picnic) with snoopy|peanuts abridged|5 halloween cartoon specials that traumatized)\b/i,
     'field-notes': /\b(?:free software for environmental sciences|foss4g(?:e)?|spectralindices|focus sur l.astrophysique|hacking ecology)\b/i,
   };
+  // Verified same-name editions. Year credits on ordinary runs can be episode
+  // air years, so only use this list to invalidate a persisted series match.
+  var okTVConflictingPremieres = new Map([
+    ['tvmaze:1253',[2021]], ['tvmaze:1123',[2016]], ['tvmaze:805',[2023]],
+    ['tvmaze:1502',[2015]], ['tvmaze:1490',[2017]], ['tvmaze:1776',[2016,2017]],
+    ['tvmaze:40940',[2004]], ['tvmaze:214',[2019]], ['tvmaze:64',[2020]],
+  ]);
+  function okTVTitleEvidence(value) {
+    var title = clean(value).replace(/^\s*\[[^\]]+\]\s*/, '').replace(/[._]+/g, ' ');
+    var episode = /\b(?:s(?:eason)?\s*(\d{1,2})\s*e(?:p(?:isode)?)?\s*\d{1,3}|(\d{1,2})\s*x\s*\d{1,3})\b/i.exec(title);
+    if (!episode) return { year: 0, season: 0 };
+    var prefix = title.slice(0, episode.index);
+    var year = /(?:\s|\(|\[)((?:19|20)\d{2})[\s)\]-]*$/.exec(prefix);
+    return { year: Number(year?.[1]) || 0, season: Number(episode[1] || episode[2]) || 0 };
+  }
+  function okTVIdentityAllowed(profileKey,item) {
+    var evidence = okTVTitleEvidence(item?.okReleaseTitle || item?.title);
+    var series = String(item?.seriesId || '');
+    if (okTVConflictingPremieres.get(series)?.includes(evidence.year)) return false;
+    // The 2018 documentary has three seasons. Season five belongs to the
+    // separately indexed 2003 drama.
+    if (series === 'tvmaze:59081' && evidence.season > 3) return false;
+    // Seasons 1–5 started in the 1970s. The unsplit TV channel keeps later SNL.
+    return profileKey !== 'ok-tv-1970s' || series !== 'tvmaze:361' || evidence.season <= 5;
+  }
   function allow(profileKey,item){
+    if (/^ok-tv-(?:channel|(?:19|20)\d0s)$/.test(profileKey) && !okTVIdentityAllowed(profileKey,item)) return false;
+    if (profileKey === 'ok-gearhead-channel' && /^\s*(?:\[[^\]]+\]\s*)?top[ ._-]+gear[ ._:-]+france\b/i.test(clean(item?.okReleaseTitle || item?.title))) return false;
     if (/^ok-/.test(String(profileKey||'')) && !item?.musicVerified && !okEditionAllowed(item)) return false;
     if (profileKey === "film-noir-desk" && !noirFilmAllowed(item)) return false;
     // These retired Archive files stalled at startup. Their replacements keep the film identities.
@@ -337,6 +364,6 @@
     }
     return balanced.concat(unknown);
   }
-  return {allow:allow, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
+  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

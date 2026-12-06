@@ -1,5 +1,7 @@
 /* Public title-search metadata only. Playback stays in OK's official iframe;
  * never persist or relay its signed/CDN media URLs. */
+import SourcePrograms from "./assets/source-program-policy.js";
+
 export function okDecodeAttribute(value) {
   return String(value || "").replace(/&quot;/gi, '"').replace(/&#(?:39|x27);|&apos;/gi, "'")
     .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&amp;/gi, "&")
@@ -228,20 +230,29 @@ export function okSeriesPremiere(show) {
 export async function okProgramIdentity(item, kind, getJson, cache = new Map()) {
   const name = okProgramName(item.title, kind);
   if (!name) return null;
-  const expectedSeriesDecade = kind === "tv" ? Number(item.expectedSeriesDecade) || 0 : 0;
-  const key = `${kind}:${name.toLowerCase()}:${expectedSeriesDecade || "any"}`;
-  if (!cache.has(key)) cache.set(key, (async () => {
-    if (kind === "tv") {
-      const rows = await getJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(name)}`);
-      const compact = s => String(s || "").toLowerCase().replace(/^the\s+/, "").replace(/[^a-z0-9]/g, "");
-      const exact = (Array.isArray(rows) ? rows : []).map(row => row.show)
-        .filter(show => show && compact(show.name) === compact(name) && show.language === "English" && show.type !== "Animation");
-      const show = expectedSeriesDecade
-        ? exact.find(show => okSeriesPremiere(show)?.seriesDecade === expectedSeriesDecade)
-        : exact[0];
-      const premiere = okSeriesPremiere(show);
-      return show ? { language: "en", seriesTitle: show.name, identityReference: show.url, identityProvider: "TVmaze", seriesId: `tvmaze:${show.id}`, ...(premiere || {}) } : null;
+  if (kind === "tv") {
+    const expectedSeriesDecade = Number(item.expectedSeriesDecade) || 0;
+    const evidence = SourcePrograms.okTVTitleEvidence(item.okReleaseTitle || item.title);
+    const key = `tv-shows:${name.toLowerCase()}`;
+    if (!cache.has(key)) {
+      cache.set(key, Promise.resolve().then(() => getJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(name)}`)).catch(() => []));
     }
+    const rows = await cache.get(key);
+    const compact = s => String(s || "").toLowerCase().replace(/^the\s+/, "").replace(/[^a-z0-9]/g, "");
+    const exact = (Array.isArray(rows) ? rows : []).map(row => row.show)
+      .filter(show => show && compact(show.name) === compact(name));
+    // A title year that matches a known edition beats search order and the
+    // query decade, even when that edition fails language admission.
+    const yearMatches = evidence.year ? exact.filter(show => okSeriesPremiere(show)?.seriesStartYear === evidence.year) : [];
+    const show = (yearMatches.length ? yearMatches : exact).find(show =>
+      show.language === "English" && show.type !== "Animation" &&
+      (!expectedSeriesDecade || okSeriesPremiere(show)?.seriesDecade === expectedSeriesDecade) &&
+      SourcePrograms.okTVIdentityAllowed("ok-tv-channel", { ...item, seriesId: `tvmaze:${show.id}` }));
+    const premiere = okSeriesPremiere(show);
+    return show ? { language: "en", seriesTitle: show.name, identityReference: show.url, identityProvider: "TVmaze", seriesId: `tvmaze:${show.id}`, ...(premiere || {}) } : null;
+  }
+  const key = `${kind}:${name.toLowerCase()}:any`;
+  if (!cache.has(key)) cache.set(key, (async () => {
     const year = String(item.title).match(/\b((?:19|20)\d{2})\b/)?.[1];
     const query = new URL("https://www.wikidata.org/w/api.php");
     query.search = new URLSearchParams({ action: "wbsearchentities", search: name, language: "en", type: "item", limit: "5", format: "json" });

@@ -195,9 +195,16 @@ test('VHS pilot reserves a work once while keeping the exact alternate file read
  assert.equal(normalAgain.cycleReset,false);
 });
 
-test('VHS Open House credits both verified transfers to one episode across skips and revisits', async()=>{
- const original=archiveCopy('02-sidekicks-1986-open-house','02 - Sidekicks 1986 - Open House.mp4',"Disney's Sidekicks 1986 - Open House");
- const alternate=archiveCopy('02-la-fete-de-l-ecole-aka.-open-house-french-tv-english',"02 - La Fête De L'Ecole (aka. Open House) [French TV, English].mp4",'Sidekicks 1986 Ep 2: Open House',{verifiedAt:10});
+for (const [episode, original, alternate] of [
+ ['Open House',
+  archiveCopy('02-sidekicks-1986-open-house','02 - Sidekicks 1986 - Open House.mp4',"Disney's Sidekicks 1986 - Open House"),
+  archiveCopy('02-la-fete-de-l-ecole-aka.-open-house-french-tv-english',"02 - La Fête De L'Ecole (aka. Open House) [French TV, English].mp4",'Sidekicks 1986 Ep 2: Open House',{verifiedAt:10}),
+ ],
+ ['I Hate the Neighbors',
+  archiveCopy('03-sidekicks-1986-i-hate-the-neighbors-1986-10-17','03 - Sidekicks 1986 - I Hate The Neighbors 1986-10-17].mp4',"Disney's Sidekicks 1986 - I Hate The Neighbors"),
+  archiveCopy('03-i-hate-the-neighbors-abc-1986-10-17','03 - I Hate The Neighbors [ABC, 1986-10-17].mp4','Sidekicks 1986 Ep 3: I hate the neighbors',{verifiedAt:10}),
+ ],
+]) test('VHS '+episode+' credits both verified transfers to one episode across skips and revisits', async()=>{
  const other=archiveCopy('04-sidekicks-1986-my-dad-the-crook','My Dad the Crook.mp4','Sidekicks 1986 - My Dad The Crook');
  const extras=[item('another-a',0),item('another-b',0),item('another-c',0)];
  const ctx=rotationContext(), rotation=new SessionRotation(ctx,{});

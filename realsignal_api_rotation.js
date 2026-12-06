@@ -136,6 +136,8 @@ function reviewedVhsEpisode({sourceIdentifier, fileName}) {
     && /\bare these your kicks\b/.test(file)) return 'archive:tv:sidekicks 1986:s1e1';
   if (['02-sidekicks-1986-open-house','02-la-fete-de-l-ecole-aka.-open-house-french-tv-english'].includes(source)
     && /\bopen house\b/.test(file)) return 'archive:tv:sidekicks 1986:s1e2';
+  if (['03-sidekicks-1986-i-hate-the-neighbors-1986-10-17','03-i-hate-the-neighbors-abc-1986-10-17'].includes(source)
+    && /\bi hate the neighbors\b/.test(file)) return 'archive:tv:sidekicks 1986:s1e3';
   return '';
 }
 

@@ -286,21 +286,36 @@
     var selected = file.split('/').pop().replace(/[._-]+/g, ' ');
     var label = title.replace(/[_-]+/g, ' ') + ' ' + selected;
     if (/\b(?:home movies?|home (?:christmas |thanksgiving )?videos?|video lecture series|fan[ -]+recreations?)\b/i.test(label)) return false;
+    if (station === '700' && /^Christmas TV\s*[·—]/i.test(title)) return false;
     if (station === '700' && /\b(?:beverly hillbillies|christmas at the clampetts|jiminy cricket.s christmas|claymation christmas celebration|christmas yule log)\b/i.test(label)) return false;
     if (station === '702' && (/^(?:CNNW|CSPAN[2-3]?|FOXNEWSW|PAKISTANTV|PRESSTV)_\d{8}_/i.test(source)
       || /:\s*(?:CNNW|CSPAN[2-3]?|FOXNEWSW|PAKISTANTV|PRESSTV)\s*:/i.test(title))) return false;
+    if (station === '702' && !/\b(?:thanksgiving|turkey day|turkeys away|the mayflower|pilgrims|harvest festival|planes[ ,]+trains[ ,]+and automobiles|suddenly susan.*cold turkey)\b/i.test(label + ' ' + source.replace(/[._-]+/g, ' '))) return false;
     if (station === '704' && /\b(?:1972 traffic santa monica|1989 santa barbara drum circle|ford television theatre.*heart of gold)\b/i.test(label)) return false;
-    if (['704','705','706'].includes(station) && /\b(?:opening\s*(?:\/|and)\s*closing|only (?:opening|closing) credits)\b/i.test(label)) return false;
+    if (['702','704','705','706'].includes(station) && /\b(?:opening\s*(?:\/|and)\s*closing|only (?:opening|closing) credits)\b/i.test(label)) return false;
     // The Thanksgiving parent also contains a different Garfield special.
     if (station === '706' && /\bgarfield.s thanksgiving\b/i.test(title) && /\b(?:a )?garfield christmas\b/i.test(selected)) return false;
-    if (station === '707' && /\b(?:celebration parade\s*\(rerun\)|sing[ -]along songs)\b/i.test(label)) return false;
+    if (station === '707') {
+      if (!/\b(?:christmas|xmas|yuletide|santa claus|santa s|noel)\b/i.test(label + ' ' + source.replace(/[._-]+/g, ' '))) return false;
+      if (/\b(?:celebration parade\s*\(rerun\)|sing[ -]along songs|12 days of christmas eve|12 days of giving|james goes buzz buzz)\b/i.test(label)) return false;
+    }
     if (station === '708' && (/^Halloween\s*\(?1978\)?\s*$/i.test(title)
-      || /\b(?:bar wrestling|halloween class party|panama racing club|national lampoon.s european vacation|the christmas (?:witch|wish))\b/i.test(label))) return false;
+      || /\b(?:bar wrestling|halloween class party|panama racing club|national lampoon.s european vacation|the christmas (?:witch|wish)|halloween con la familia addams|trash[ -]o[ -]rama|2017 halloween special remake)\b/i.test(label))) return false;
     // A holiday tape can contain unrelated programs. Its label is not the
     // identity of the child file extracted from it.
     if (station === '709' && /\bblank vhs tape\b/i.test(title) && /\s[·—]\s/.test(title)
       && !/\b(?:thanksgiving|turkey day|turkeys away)\b/i.test(title.split(/\s[·—]\s/).at(-1) + ' ' + selected)) return false;
     return true;
+  }
+  function archiveHolidayProgramKey(channel,item) {
+    if (String(channel) !== '706') return '';
+    var runtime = Number(item?.media?.runtime || item?.runtimeSeconds || item?.duration || item?.duration_seconds || item?.runtime);
+    if (!(runtime >= 1100 && runtime <= 2100)) return '';
+    var title = clean(item?.title).toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+    if (/\ba charlie brown thanksgiving\b/.test(title)) return 'archive:tv:peanuts:thanksgiving';
+    if (/\bgarfield s thanksgiving\b/.test(title)) return 'archive:tv:garfield:thanksgiving';
+    if (/\b(?:charlie brown|this is america)\b.*\bthe mayflower voyagers\b/.test(title)) return 'archive:tv:peanuts:mayflower-voyagers';
+    return '';
   }
   function allow(profileKey,item){
     if (/^ok-tv-(?:channel|(?:19|20)\d0s)$/.test(profileKey) && !okTVIdentityAllowed(profileKey,item)) return false;
@@ -420,6 +435,6 @@
     }
     return balanced.concat(unknown);
   }
-  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
+  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

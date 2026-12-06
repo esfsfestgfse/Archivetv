@@ -3,6 +3,7 @@
 import { normalizeIaFileRecord, qualifyIaFileRecord, iaKnownVideoPolicyViolation, iaSportingLifeAllowed, iaCourtroomAllowed, iaCookingAllowed, iaHuntingAllowed, iaReviewedFileAllowed, iaReviewedTvFamily, iaGameShowYear } from './ia_file_contract.js';
 import { archiveFilmKey, archiveMovieChannel, balanceArchiveMovieEras } from './ia_movie_programs.js';
 import Sports from './assets/sports-programs.js';
+import SourcePrograms from './assets/source-program-policy.js';
 import { handleIaOwnedState, readIaChunkedState, writeIaChunkedState } from './ia_durable_state.js';
 
 /* Keep enough verified candidates in the session shelf that a fresh tune is
@@ -143,7 +144,7 @@ function reviewedVhsEpisode({sourceIdentifier, fileName}) {
 
 function episodeKey(item, channel) {
   const record = normalizeIaFileRecord(typeof item === 'string' ? { identifier: item } : item);
-  return (channel === '502' && reviewedVhsEpisode(record)) || record.logicalId;
+  return (channel === '502' && reviewedVhsEpisode(record)) || SourcePrograms.archiveHolidayProgramKey(channel, record) || record.logicalId;
 }
 
 const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
@@ -322,6 +323,8 @@ export function archiveProgramIdentity(item, channel) {
 
 function archiveProgramKey(record, channel) {
   const { sourceIdentifier, fileName, logicalId } = record;
+  const holidayProgram = SourcePrograms.archiveHolidayProgramKey(channel, record);
+  if (holidayProgram) return holidayProgram;
   // These two Tamers file labels identify the same third-season episode.
   if (channel === '151' && /^digimon-digital-monsters-the-complete-seasons-1-4-collection/i.test(sourceIdentifier)) {
     const episode = normalizedFamily(fileName).match(/\bdigimon (?:tamers 1x|3x)(\d{1,2})\b/)?.[1];
@@ -584,7 +587,7 @@ export class SessionRotation {
     const classic = ['2', '10', '11', '12', '150'].includes(channel);
     const pilot = archiveIdentityPilot(channel, body.archiveProgramIdentity || body.rules?.archiveProgramIdentity);
     const movie = channel === '3' || archiveMovieChannel(channel);
-    const copyAware = pilot || movie || ['17', '18', '19', '20', '22', '151', '205'].includes(channel);
+    const copyAware = pilot || movie || ['17', '18', '19', '20', '22', '151', '205', '706'].includes(channel);
     const prioritizeVariety = ['15', '17', '18', '19', '20', '22', '115', '126', '127', '130', '151', '153', '154', '211', '213', '220', '223', '243', '251'].includes(channel);
     const diversity = prioritizeVariety ? { ...body.diversity, maxPerFamily: 1 } : body.diversity;
     const families = new Map();

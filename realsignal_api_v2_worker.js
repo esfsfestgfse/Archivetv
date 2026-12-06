@@ -2644,7 +2644,7 @@ async function handleGuide(request, env) {
   const guideLimit = Math.min(96, Math.max(32, limit * Math.max(1, blockedProvidersForGuide.size + 1)));
   const items = [];
   const holidayFilmGuide = channel === "700" || channel === "701";
-  const listedFilms = holidayFilmGuide ? new Set() : null;
+  const listedHolidayPrograms = holidayFilmGuide || channel === "706" ? new Set() : null;
   let storedCatalogDepth = 0, storedUnseenCount = 0, readRows = 0, rejectedRows = 0, unseenRejected = 0;
   let complete = false;
   // Upscale playback admits reviewed files only. Give the guide the same
@@ -2682,11 +2682,11 @@ async function handleGuide(request, env) {
         && (!isOKSourceProfile(sourceProfileForGuide) || SourcePrograms.allow(channel, item)) && (requalifySource
         ? catalogFallbackAllowed(item, guideBody)
         : sourceProfileForGuide || (!iaKnownVideoPolicyViolation(item, guideBody) && iaReviewedFileAllowed(item, channel)));
-      const filmKey = holidayFilmGuide ? archiveFilmKey(item) : "";
-      if (!allowed || (holidayFilmGuide && !archiveMovieAllowed(item, channel)) || (filmKey && listedFilms.has(filmKey))) {
+      const holidayKey = holidayFilmGuide ? archiveFilmKey(item) : SourcePrograms.archiveHolidayProgramKey(channel, item);
+      if (!allowed || (holidayFilmGuide && !archiveMovieAllowed(item, channel)) || (holidayKey && listedHolidayPrograms.has(holidayKey))) {
         rejectedRows++; if (row.last_served_at == null) unseenRejected++; continue;
       }
-      if (filmKey) listedFilms.add(filmKey);
+      if (holidayKey) listedHolidayPrograms.add(holidayKey);
       const { metadata_json, aspect_ratio, ...publicRow } = row;
       items.push({ ...publicRow, duration: Number(row.duration_seconds) || null,
         runtime: Number(row.duration_seconds) || null, provider: row.provider || "verified catalog" });

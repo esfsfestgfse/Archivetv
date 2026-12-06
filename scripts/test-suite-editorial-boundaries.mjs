@@ -540,7 +540,7 @@ test('the holiday guide excludes stale rows and checks the actual selected Archi
   ['700',[['The Life of Muhammad ﷺ (Seerat-un-Nabi) - 53 Part Video Lecture Series','lecture.mp4'],
     ['950 Beverly Hillbillies Christmas','Beverly Hillbillies Christmas.mp4']],['A Frosty Affair (2015)','frosty-affair.mp4']],
   ['702',[['The Situation Room : CNNW : January 22, 2014 2:00pm-3:29pm PST','the-situation-room.mp4'],
-    ["Christmas '87 / Thanksgiving '88 (VHS Home Video)",'personal.ia.mp4']],["Garfield's Thanksgiving",'garfieldsthanksgiving.mp4']],
+    ["Christmas '87 / Thanksgiving '88 (VHS Home Video)",'personal.ia.mp4'],['COP31 in Türkiye (2026)','COP31 in Türkiye.mp4'],["Jumping Places' Travel Turkey 2022",'travel-turkey-2022.mp4']],["Garfield's Thanksgiving",'garfieldsthanksgiving.mp4']],
   ['704',[['Home movie: 001474: 1920s San Francisco neighborhoods and Santa Cruz','001474.ia.mp4'],
     ['1969 Frosty The Snowman (Christmas Movies For Kids Animated Cartoons For Children)','1952 The Ford Television Theatre Heart Of Gold.mp4'],
     ['1972 Traffic Santa Monica 720p','1972 Traffic - Santa Monica 720p.ia.mp4']],
@@ -550,7 +550,7 @@ test('the holiday guide excludes stale rows and checks the actual selected Archi
   ['706',[["Garfield's Thanksgiving (1992 VHS)","A Garfield Christmas (1991 VHS).ia.mp4"],
     ['Opening/Closing To A Charlie Brown Thanksgiving (2020 PBS Kids Airing)','opening and closing.mp4']],
     ["A Winnie the Pooh Thanksgiving","A Winnie the Pooh Thanksgiving.mp4"]],
-  ['707',[['2017 Miracles Christmas Parade & Leesburg GA Christmas Parade · Home Christmas Videos 1','Home Christmas Videos 1.ia.mp4']],
+  ['707',[['2017 Miracles Christmas Parade & Leesburg GA Christmas Parade · Home Christmas Videos 1','Home Christmas Videos 1.ia.mp4'],['Santa Barbara- July 5, 1988 (partial)','soap.mp4'],['12 Days Of Christmas Eve (2004 Family, Christmas)','12-Days-Of-Christmas-Eve.mp4'],['James Goes Buzz Buzz (with Thomas Christmas Party)','James Goes Buzz Buzz.mp4']],
     ['Lassie · A Christmas Story','Lassie A Christmas Story (1959 Film Noir Christmas Special).mp4']],
   ['708',[['Halloween 1978','01_Halloween___Horror_1978_Donald_Pleasence_Eng_Subs_720p_H264_mp4.mp4'],
     ['Bar Wrestling - 5: This Is Halloween','Bar Wrestling.ia.mp4'],
@@ -572,6 +572,20 @@ test('the holiday guide excludes stale rows and checks the actual selected Archi
   for(const bad of candidates)assert.equal(catalogFallbackAllowed(bad,{channel}),false,bad.title);
   assert.equal(catalogFallbackAllowed(valid,{channel}),true,valid.title);
  }
+});
+
+test('Thanksgiving cartoons guide has one listing for each special across differently named tapes',async()=>{
+ const inputs=[
+  ['1122_20251111::lv 0 20251225175050.mp4','"A Charlie Brown Thanksgiving" | #AVerySpecialPresentation',1546],
+  ['a-charlie-brown-thanksgiving_202611::A Charlie Brown Thanksgiving/A Charlie Brown Thanksgiving.ia.mp4','A Charlie Brown Thanksgiving',1537],
+  ['garfieldsthanksgiving::Garfield Thanksgiving.mp4',"Garfield's Thanksgiving",1431],
+  ['jims.thanksgiving.marathon::1989 - Garfield Thanksgiving.ia.mp4',"Jim's Thanksgiving Cartoon Marathon · 1989 - Garfield's Thanksgiving",1429],
+  ['team-toon-turkey::The Turkey.mp4','Team Toon · The Turkey',1325],
+ ];
+ const records=inputs.map(([id,title,duration])=>row(program(title,{id,duration,provider:'Internet Archive',type:'video',
+  url:'https://archive.org/download/'+id.split('::').map(encodeURIComponent).join('/')})));
+ const response=await worker.fetch(new Request('https://api.test/api/v3/guide?channel=706'),{realsignal_catalog:db(records)},{waitUntil(){assert.fail('guide stays read-only');}});
+ assert.deepEqual((await response.json()).items.map(i=>i.id),[records[0].id,records[2].id,records[4].id]);
 });
 
 test('Halloween film guide lists one copy of the same reviewed film',async()=>{

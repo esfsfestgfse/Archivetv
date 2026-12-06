@@ -222,6 +222,24 @@ for (const [episode, original, alternate] of [
  assert.ok(revisit.items.every(x=>!copies.has(x.identifier)), 'one played transfer credits the full episode');
 });
 
+test('Thanksgiving reserves each reviewed special once and retains the alternate transfer',async()=>{
+ const channel='706',r=new SessionRotation(rotationContext(),{});
+ const select=async body=>(await call(r,{stationChannel:channel,...body})).json();
+ const a=archiveCopy('1122_20251111','lv 0 20251225175050.mp4','"A Charlie Brown Thanksgiving" | #AVerySpecialPresentation');
+ const b=archiveCopy('a-charlie-brown-thanksgiving_202611','A Charlie Brown Thanksgiving/A Charlie Brown Thanksgiving.ia.mp4','A Charlie Brown Thanksgiving');
+ const other=archiveCopy('garfieldsthanksgiving','Garfield Thanksgiving.mp4',"Garfield's Thanksgiving");
+ for(const [file,runtime] of [[a,1546],[b,1537],[other,1431]])file.media.runtime=runtime;
+ const copies=new Set([a.identifier,b.identifier]);
+ const first=await select({mode:'reserve',items:[a,b,other],count:3});
+ assert.equal(first.catalogSize,2);
+ assert.equal(first.fileCatalogSize,3);
+ const choice=first.items.find(item=>copies.has(item.identifier));
+ assert.equal(first.items.filter(item=>copies.has(item.identifier)).length,1);
+ await select({mode:'commit',event:'started',id:choice.identifier});
+ const next=await select({mode:'reserve',count:1});
+ assert.equal(next.items[0].identifier,other.identifier);
+});
+
 test('Classic Cartoons keeps the established episode identity and can recover through a second upload',async()=>{
  const seriesTitle='Looney Tunes', channel='150';
  const a=archiveCopy('looney-tunes-complete','Looney Tunes - S1950E01 - Home Tweet Home.mp4','Looney Tunes · Home Tweet Home',{seriesTitle});

@@ -9,13 +9,13 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.6.65</title>
+<title>REALSIGNAL · Retro Cable 7.6.66</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.65"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.66"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.1"></script>
@@ -1689,7 +1689,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
 <script src="assets/weather-networks.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-local.css?v=7.0.0">
 <script src="assets/weather-local.js?v=7.0.0"></script>
-<script src="assets/source-program-policy.js?v=7.6.65"></script>
+<script src="assets/source-program-policy.js?v=7.6.66"></script>
 <script src="assets/peertube-media.js?v=7.0.0"></script>
 </head>
 <body>
@@ -1702,7 +1702,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.6.65-desktop-retro-cable";
+window.__ATV_BUILD="7.6.66-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -9746,7 +9746,7 @@ function v2RestoreOKStartupItems(profile,state){
   });
   if(newPrograms.length)state.items=items.concat(newPrograms);
 }
-function v2PruneSourcePrograms(profile,state){if(state.okStartupItems?.length)v2RestoreOKStartupItems(profile,state);var prior=state.items||[],active=prior.length?String(prior[(Number(state.cursor)||0)%prior.length].id||""):"",items=prior.filter(function(item){return v2SourceProgramAllowed(profile,item);});if(profile.profileKey==="film-noir-desk"&&window.RealSignalSourcePrograms?.withNoirFilmYear)state.items=items=items.map(window.RealSignalSourcePrograms.withNoirFilmYear);if(items.length===prior.length)return;state.items=items;var index=items.findIndex(function(item){return String(item.id||"")===active;});state.cursor=index>=0?index:0;if(state.currentId&&!items.some(function(item){return item.id===state.currentId;})){state.currentId="";state.currentTitle="";state.currentDuration=0;}if(state.pendingId&&!items.some(function(item){return item.id===state.pendingId;}))state.pendingId="";}
+function v2PruneSourcePrograms(profile,state){if(state.okStartupItems?.length)v2RestoreOKStartupItems(profile,state);var prior=state.items||[],active=prior.length?String(prior[(Number(state.cursor)||0)%prior.length].id||""):"",items=prior.filter(function(item){return v2SourceProgramAllowed(profile,item);});if((profile.profileKey==="ok-wildlife-channel"||profile.profileKey==="ok-casefiles-channel")&&window.RealSignalSourcePrograms?.canonicalOKCuratedProgram)state.items=items=items.map(window.RealSignalSourcePrograms.canonicalOKCuratedProgram);if(profile.profileKey==="film-noir-desk"&&window.RealSignalSourcePrograms?.withNoirFilmYear)state.items=items=items.map(window.RealSignalSourcePrograms.withNoirFilmYear);if(items.length===prior.length)return;state.items=items;var index=items.findIndex(function(item){return String(item.id||"")===active;});state.cursor=index>=0?index:0;if(state.currentId&&!items.some(function(item){return item.id===state.currentId;})){state.currentId="";state.currentTitle="";state.currentDuration=0;}if(state.pendingId&&!items.some(function(item){return item.id===state.pendingId;}))state.pendingId="";}
 function v2CandidateRelevant(profile,item){if(!v2SourceProgramAllowed(profile,item))return false;if(profile.reviewedWarFilms===true)return item.genreVerified===true&&item.recoveryVerified===true;if(profile.profileKey==="garden-ledger"||profile.profileKey==="film-noir-desk")return true;var mode=profile.intent||"",title=v2Text(item&&item.title).toLowerCase(),identity=v2Text([item&&item.title,item&&item.tags,item&&item.subject,item&&item.category,item&&item.account]).toLowerCase();if(mode==="animation"&&/(?:educational|instructional|informational|public service|\bpsa\b|safety film|training|classroom)/i.test(identity))return false;if(profile.profileKey==="cooks-table"){var cookIdentity=v2Text([item&&item.title,item&&item.tags,item&&item.subject,item&&item.category,item&&item.account]).toLowerCase();if(/(?:\bted\b|talk|challenge|hack|gaming|gameplay|digimon|podcast|reaction|shorts?|interview|jukebox|minidisc|hardware|software|igem|laboratory|lab|technology|engineering)/i.test(cookIdentity))return false;if(/(?:cook|cuisine|culinary|recipe|chef|food|bake|baking|kitchen|meal|restaurant|dinner|lunch|bread|dessert|grocery|market|nutrition)/i.test(cookIdentity))return true;return false;}if(Array.isArray(profile&&profile.titleRequiredTerms)&&profile.titleRequiredTerms.length&&!profile.titleRequiredTerms.some(function(term){return v2TermHit(title,term);}))return false;if(v2Relevant(profile,item))return true;if(!/^(?:animation|film|television|performance)$/.test(mode))return false;if(v2ProgramTitleDeny(profile).some(function(t){return v2TermHit(title,t);}))return false;return v2ProgramFormats(profile).some(function(t){return v2TermHit(title,t);});}
 function v2TextUnique(items){return items.filter(function(value,index,list){value=v2Text(value);return value&&list.findIndex(function(other){return v2Text(other).toLowerCase()===value.toLowerCase();})===index;});}
 var rsMovieCandidateRelevant=v2CandidateRelevant;

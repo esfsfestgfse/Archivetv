@@ -330,6 +330,7 @@ export function okEpisodeIdentity(title) {
 
 export function okPlaybackIdentity(item, kind = "tv") {
   if (item.musicVerified) return item.musicTrackKey || item.identityReference || item.id;
+  if (kind === "tv") item = SourcePrograms.canonicalOKCuratedProgram(item);
   const series = item.seriesId || item.seriesTitle || okProgramName(item.title, kind).toLowerCase();
   const episode = item.episodeIdentity || okEpisodeIdentity(item.title);
   return kind === "tv" && episode ? `${series}:${episode}`
@@ -338,6 +339,7 @@ export function okPlaybackIdentity(item, kind = "tv") {
 
 export function okSeriesIdentity(item) {
   if (!item) return "";
+  item = SourcePrograms.canonicalOKCuratedProgram(item);
   return String(item.seriesId || item.identityReference || item.seriesTitle || okProgramName(item.title, "tv").toLowerCase() || item.id || "").trim();
 }
 
@@ -360,7 +362,7 @@ export function okBalancedCandidates(pages, kind, maximum = 36) {
   const seen = new Set(), buckets = new Map(), programs = new Map();
   for (let index = 0; index < Math.max(0, ...pages.map(page => page.length)); index++) {
     for (const page of pages) {
-      const item = page[index];
+      const item = kind === "tv" ? SourcePrograms.canonicalOKCuratedProgram(page[index]) : page[index];
       if (!item || seen.has(item.id)) continue;
       seen.add(item.id);
       const name = item.musicArtistId || (kind === "tv" && item.seriesId ? item.seriesId : okProgramName(item.title, kind).toLowerCase());

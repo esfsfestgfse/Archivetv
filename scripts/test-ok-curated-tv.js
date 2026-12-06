@@ -72,6 +72,30 @@ const { pathToFileURL } = require('node:url');
   }),false,title);
   const source=await import(pathToFileURL(path.join(__dirname,'..','realsignal_source_catalog.js')));
   const shared=await import(pathToFileURL(path.join(__dirname,'..','ok_public_search.js')));
+  const legacy = (family, id, title, seriesTitle, slug, episodeIdentity, duration=3500, videoHeight=1080) => ({
+    id: 'ok:' + family + ':' + id, title, seriesTitle, seriesId: 'realsignal-ok:' + family + ':' + slug, episodeIdentity,
+    curatedFamily: family, curatedVerified: true, curatedVerificationVersion: 1, language: 'en',
+    provider: 'OK.ru', type: 'embed', embedAllowed: true, aspectRatio: 16/9, duration, videoHeight,
+    url: 'https://ok.ru/videoembed/' + id, embedUrl: 'https://ok.ru/videoembed/' + id,
+  });
+  const deserts = legacy('wildlife', '3526224710220', 'Planet Earth II S01E04 Deserts 2160p', 'Planet Earth II', 'planetearthii', 's01e04', 3236, 2160);
+  const relabelled = legacy('wildlife', '2416137013909', 'Planet.Earth.II.S02E04.480p.BluRay .CimaLa5bTa.CoM', 'Planet Earth II', 'planetearthii', 's02e04', 3490, 480);
+  const numberedSpecial = legacy('wildlife', '1480834615993', 'Planet.Earth.II.EP07.World.of.Wonder.WEB-DL.x264-JIVE', 'Planet Earth II', 'planetearthii', 's01e07', 5339);
+  const namedSpecial = legacy('wildlife', '1578489547265', 'Planet.Earth.II.A.World.of.Wonder', 'Planet Earth II', 'planetearthii', 'title-aworldofwonder', 5340);
+  const wildlife = source.sourceProfile({profileKey:'ok-wildlife-channel'});
+  assert.equal(shared.okPlaybackIdentity(relabelled),shared.okPlaybackIdentity(deserts),'retained history recognizes relabelled Deserts');
+  assert.equal(shared.okPlaybackIdentity(numberedSpecial),shared.okPlaybackIdentity(namedSpecial),'the numbered and named copies are one BBC special');
+  assert.equal(source.qualifySourceItem(wildlife,relabelled)?.episodeIdentity,'s01e04');
+  assert.deepEqual(shared.okBalancedCandidates([[relabelled, deserts, numberedSpecial, namedSpecial]],'tv').map(item=>item.id),
+    [deserts.id,numberedSpecial.id],'alternate encodes take one slot while the distinct special stays');
+  const original = legacy('casefiles','100','The First 48 S03E15','The First 48','thefirst48','s03e15',2560);
+  const critical = legacy('casefiles','10006314355247','The First 48 Presents Critical Minutes S03E15 ~ The Big Break','The First 48','thefirst48','s03e15',2565);
+  const detective = legacy('casefiles','13636843932207',"Homicide Hunter : American Detective S06E01 ~ Man's Best Friend",'Homicide Hunter Lt Joe Kenda','homicidehunterltjoekenda','s06e01',2530);
+  const casefiles = source.sourceProfile({profileKey:'ok-casefiles-channel'});
+  assert.notEqual(shared.okPlaybackIdentity(original),shared.okPlaybackIdentity(critical),'parent and spinoff episodes cannot replace each other');
+  assert.equal(source.qualifySourceItem(casefiles,critical)?.seriesTitle,'The First 48 Presents Critical Minutes');
+  assert.equal(source.qualifySourceItem(casefiles,detective)?.seriesTitle,'Homicide Hunter: American Detective');
+  assert.equal((await catalog.okCuratedIdentity(casefiles,detective)).seriesId,'realsignal-ok:casefiles:homicidehunteramericandetective');
   for(const family of ['factory-floor','cookhouse','science-lab','gearhead','wildlife','casefiles','homestead','treasures','travel','rail','air','rescue','craft','seas','mysteries']){
     const profileKey='ok-'+family+'-channel', profile=source.sourceProfile({profileKey});
     const seeds=source.okVerifiedSeed(profile);

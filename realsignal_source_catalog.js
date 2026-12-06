@@ -669,7 +669,7 @@ export function qualifySourceItem(profile, item) {
   if (!accepted(profile, candidate, candidate.provider)) return null;
   const verified = normalized(candidate, candidate.provider, candidate.query, profile);
   if (item.curatedVerified) verified.id = okCuratedCatalogId(profile, verified);
-  return verified;
+  return SourcePrograms.canonicalOKCuratedProgram(verified);
 }
 
 function normalizedProfile(body) {

@@ -151,6 +151,8 @@ const CHANNELS = Object.freeze({
   "ok-casefiles-channel": {
     family: "casefiles",
     programs: [
+      ["The First 48 Presents Critical Minutes"],
+      ["Homicide Hunter: American Detective","American Detective with Lt Joe Kenda","American Detective with Joe Kenda"],
       ["The First 48 Presents Homicide Squad Atlanta"],
       ["The First 48 Missing Persons"],
       ["Homicide Hunter Lt Joe Kenda","Homicide Hunter"],

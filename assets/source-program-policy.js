@@ -246,6 +246,31 @@
     // Seasons 1–5 started in the 1970s. The unsplit TV channel keeps later SNL.
     return profileKey !== 'ok-tv-1970s' || series !== 'tvmaze:361' || evidence.season <= 5;
   }
+  function canonicalOKCuratedProgram(item) {
+    var family = item?.curatedFamily;
+    if (family !== 'wildlife' && family !== 'casefiles') return item;
+    var title = clean(item.title).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    var seriesTitle = item.seriesTitle, seriesId = item.seriesId, episode = item.episodeIdentity;
+    if (family === 'casefiles') {
+      if (/\bthe first 48 presents critical minutes\b/.test(title)) {
+        seriesTitle = 'The First 48 Presents Critical Minutes';
+        seriesId = 'realsignal-ok:casefiles:thefirst48presentscriticalminutes';
+      } else if (/\b(?:homicide hunter american detective|american detective with (?:lt )?joe kenda)\b/.test(title)) {
+        seriesTitle = 'Homicide Hunter: American Detective';
+        seriesId = 'realsignal-ok:casefiles:homicidehunteramericandetective';
+      }
+    } else if (seriesId === 'realsignal-ok:wildlife:planetearthii') {
+      // BBC's six episodes and one compilation are sometimes catalogued as
+      // franchise season 2 or as the seventh episode.
+      var renumbered = /\bplanet earth ii s02\s*e(0[1-6])\b.*\bcimala5bta\b/.exec(title);
+      if (renumbered) episode = 's01e' + renumbered[1];
+      if (/\bworld of wonder\b/.test(title)) episode = 'special-worldofwonder';
+    }
+    if (seriesId === item.seriesId && episode === item.episodeIdentity) return item;
+    var revised = Object.assign({}, item, {seriesId:seriesId, seriesTitle:seriesTitle, episodeIdentity:episode});
+    if (item.canonicalProgramKey && episode) revised.canonicalProgramKey = seriesId + ':' + episode;
+    return revised;
+  }
   function allow(profileKey,item){
     if (/^ok-tv-(?:channel|(?:19|20)\d0s)$/.test(profileKey) && !okTVIdentityAllowed(profileKey,item)) return false;
     if (profileKey === 'ok-gearhead-channel' && /^\s*(?:\[[^\]]+\]\s*)?top[ ._-]+gear[ ._:-]+france\b/i.test(clean(item?.okReleaseTitle || item?.title))) return false;
@@ -364,6 +389,6 @@
     }
     return balanced.concat(unknown);
   }
-  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
+  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

@@ -223,6 +223,28 @@ test("batch 560 excludes observed programming that belongs in another channel or
   assert.equal(policy.allow(key,good),true,admitted);
  }
 });
+test("batch 572 removes non-program uploads while preserving complete shows and films",()=>{
+ const examples=[
+  ["family-tv-club","Zee Cine Awards 2019 - Full Episode - Zee TV","Hero Elementary FULL EPISODE | Heroes in Space! | PBS KIDS"],
+  ["family-tv-club","Dr. Phil Show 2026 | New Full Episode | Emotional Family Drama","The Partridge Family | FULL EPISODE | Classic TV Rewind"],
+  ["sports-film-room","3 Hours of MLB Lore To Fall Asleep To","The Black Sox Scandal – A Chicago Stories Documentary"],
+  ["jukebox-television","Concert de Clare & The Noise [audio]","Fleetwood Mac - The Dance Full Concert (DVD 1997)"],
+  ["jukebox-television","Radio Brutus Live generated audio-reactive visuals | Live music by DAG","America - Sound Stage Live at Chicago (2008), Complete Concert , Full HD 1080p & High Quality audio"],
+  ["holiday-movie-house","Kiff Halloween Full Episode! The Screamwriter | Disney Channel","Catering Christmas | Full Christmas Movie"],
+  ["christmas-movie-house","Classic Christmas Cartoons #vintage #cartoon #old #christmas #movie","A Heartwarming Holiday Classic: Beyond Christmas (1940) | Full Movie"],
+  ["christmas-cartoon-club","The Peppermint Kandy Kids - Frosty the Snowman (Full Album)","Rudolph & Frosty’s Christmas in July (1979) 4K Restoration"],
+  ["halloween-movie-house","She Gave Birth to a DRAGON! | Mother’s Monster (2026) | Full Fantasy Movie 4K AI","House on Haunted Hill (1959) | Full Movie"],
+  ["halloween-cartoon-club","It’s The Great Pumpkin Charlie Brown | Full Soundtrack.","Scary Godmother: Halloween Spooktakular (HD)"],
+  ["halloween-cartoon-club","Halloween Picnic with Snoopy & Charlie Brown | Cozy Autumn Lofi for Study & Relax","Terror Tales of the Park III: FULL EPISODE"],
+ ];
+ for(const [key,bad,good] of examples){
+  assert.equal(policy.allow(key,program(bad)),false,bad);
+  assert.equal(catalogFallbackAllowed(program(bad),{sourceCatalog:true,channel:key}),false,bad);
+  assert.equal(policy.allow(key,program(good)),true,good);
+ }
+ assert.equal(policy.allow("sci-fi-signal",program("Artificial Army | Full Sci-Fi Movie | 4K")),true);
+ assert.equal(policy.allow("christmas-cartoon-club",program("Frosty the Snowman (1969) | Full Special | AI Restoration")),true);
+});
 test('spoken-language evidence survives misleading English metadata in fresh, retained and cached Source programs',async()=>{
  const key='comedy-circuit',profile=sourceProfile({profileKey:key});
  const german=program('Ganze Folge mit Atze Schröder | Lucky Punch Comedy Club',{id:'yt:c5PIN8CRSzs',account:'BR Kabarett & Comedy',language:'en-US'});
@@ -437,6 +459,27 @@ test("Noir guide honors the requested listing length with distinct, qualified fi
  assert.equal(new Set(guide.items.map(i=>policy.noirFilmKey(i))).size,8);
  assert.ok(guide.items.every(i=>i.id!==bad.id));
  assert.equal(guide.current.id,guide.items[0].id);assert.equal(guide.next.id,guide.items[1].id);
+});
+test("Upscale guide reads reviewed files even when rejected rows fill the normal page budget",async()=>{
+ const reviewed=row(program("Cyrano de Bergerac (1950) — 4K Upscale",{
+  id:"cyrano-4-k::Cyrano4K.ia.mp4",sourceIdentifier:"cyrano-4-k",fileName:"Cyrano4K.ia.mp4",
+  provider:"Internet Archive",type:"video",url:"https://archive.org/download/cyrano-4-k/Cyrano4K.ia.mp4",
+  width:4549,height:2560,duration:6782,verification:"transport",verifiedAt:Date.now()
+ }));
+ const falseProof={...reviewed,id:"cyrano-4-k::low.mp4",metadata_json:JSON.stringify({sourceIdentifier:"cyrano-4-k",fileName:"low.mp4",width:640,height:480})};
+ const rows=[...Array.from({length:160},(_,i)=>({...reviewed,id:"incorrect-"+i,source_identifier:"incorrect-"+i,metadata_json:"{}"})),
+  {...falseProof,source_identifier:"cyrano-4-k"},{...reviewed,source_identifier:"cyrano-4-k"}];
+ const catalog={prepare(sql){return {bind(...args){return {async all(){
+  const [limit,offset]=args.slice(-2);
+  const candidates=sql.includes("p.source_identifier IN (SELECT value FROM json_each(?))")
+   ? rows.filter(r=>JSON.parse(args[1]).includes(r.source_identifier)):rows;
+  return {results:candidates.slice(offset,offset+limit).map(r=>({...r,catalog_depth:candidates.length,unseen_count:candidates.length}))};
+ }};}};}};
+ const response=await worker.fetch(new Request("https://api.example/api/v3/guide?channel=575&limit=8"),{realsignal_catalog:catalog},
+  {waitUntil(){assert.fail("guide must not launch discovery");}});
+ assert.equal(response.status,200);
+ const guide=await response.json();assert.deepEqual(guide.items.map(x=>x.id),[reviewed.id]);
+ assert.equal(guide.verified,true);assert.equal(guide.guideReadRows,2);assert.equal(guide.guideRejectedRows,1);
 });
 test('Source guide cannot advertise stale podcast or synthetic rows as verified current/next',async()=>{
  const rows=[row(program(observed[0][1],{id:'podcast'})),row(program('Car Restoration Full Documentary',{id:'synthetic',containsSyntheticMedia:true})),...Array.from({length:12},(_,i)=>row(program('Furniture Restoration Full Documentary '+i,{id:'good-'+i,description:'Original furniture restoration program.'})))];

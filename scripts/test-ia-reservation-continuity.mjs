@@ -284,13 +284,18 @@ test('the hosted preview separates its reservations and failure reports from the
  assert.equal(normal.v2.catalogSize,1); // The known Sidekicks premiere counts once in both modes.
  assert.equal(trial.v2.catalogSize,1);
  assert.equal(trial.v2.fileCatalogSize,2);
- assert.equal(trial.items[0].identifier,normal.items[0].identifier);
- const failed=await send('playback',{archiveProgramIdentity:true,id:trial.items[0].identifier,event:'failed'});
+ const regularFile=normal.items[0].identifier;
+ const previewFiles=rows.map(row=>row.identifier);
+ assert.ok(previewFiles.includes(regularFile));
+ assert.ok(previewFiles.includes(trial.items[0].identifier));
+ // Either transfer can open the preview. Cool down the regular queue's copy there.
+ const failed=await send('playback',{archiveProgramIdentity:true,id:regularFile,event:'failed'});
  assert.equal(failed.status,202);
+ assert.notEqual((await failed.json()).disposition,'obsolete');
  const repaired=await(await send('queue',{...base,archiveProgramIdentity:true,sessionRefill:true})).json();
- assert.notEqual(repaired.items[0].identifier,trial.items[0].identifier);
+ assert.equal(repaired.items[0].identifier,previewFiles.find(id=>id!==regularFile));
  const unchanged=await(await send('queue',base)).json();
- assert.equal(unchanged.items[0].identifier,normal.items[0].identifier);
+ assert.equal(unchanged.items[0].identifier,regularFile);
 });
 for (const [channel, pilot] of [['502', true], ['108', false], ['234', false], ['241', false], ['502', false]]) test(channel + ': warmup can release slow reservations without watching or removing the files',async()=>{
  const rows=['watchable-a','watchable-b','watchable-c','watchable-d'].map(name=>archiveCopy(name,'tape.mp4',name+' · VHS recording'));

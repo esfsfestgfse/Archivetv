@@ -6,7 +6,7 @@
  */
 
 import { SessionRotation, archiveIdentityPilot, familyId } from "./realsignal_api_rotation.js";
-import { normalizeIaFileRecord, qualifyIaFileRecord, iaMinimumFileRuntimeSeconds, iaGameShowEraAllowed, iaGameShowYear, iaReviewedCartoonSource, iaSportsChannel, iaSchoolSportsProgram, iaKnownVideoPolicyViolation, iaSportingLifeAllowed, iaCourtroomAllowed, iaCookingAllowed, iaHuntingAllowed, iaReviewedFileAllowed } from "./ia_file_contract.js";
+import { normalizeIaFileRecord, qualifyIaFileRecord, iaMinimumFileRuntimeSeconds, iaGameShowEraAllowed, iaGameShowYear, iaReviewedCartoonSource, iaSportsChannel, iaSchoolSportsProgram, iaKnownVideoPolicyViolation, iaSportingLifeAllowed, iaCourtroomAllowed, iaCookingAllowed, iaHuntingAllowed, iaReviewedFileAllowed, IA_REVIEWED_UPSCALE_FILES } from "./ia_file_contract.js";
 import { archiveMovieChannel, archiveMovieDiscovery, archiveMovieReleaseYear, balanceArchiveMovieEras } from "./ia_movie_programs.js";
 import { EdgeRateLimiter } from "./realsignal_api_rate_limit.js";
 import { RokuSession } from "./realsignal_roku_session.js";
@@ -2645,15 +2645,20 @@ async function handleGuide(request, env) {
   const items = [];
   let storedCatalogDepth = 0, storedUnseenCount = 0, readRows = 0, rejectedRows = 0, unseenRejected = 0;
   let complete = false;
+  // Upscale playback admits reviewed files only. Give the guide the same
+  // candidate sources before pagination, then recheck each exact file.
+  const upscaleOnly = channel === "575";
+  const reviewedSources = upscaleOnly ? " AND p.source_identifier IN (SELECT value FROM json_each(?))" : "";
+  const guideBindings = upscaleOnly ? [channel, JSON.stringify(Object.keys(IA_REVIEWED_UPSCALE_FILES))] : [channel];
   // Qualification must not let old rejected rows consume the guide window.
   // Refill from bounded D1 pages only; never discover providers or mark plays.
   for (let page = 0; page < 4; page++) {
     let result;
     try {
-      result = await env.realsignal_catalog.prepare(`SELECT p.id, p.title, p.description, p.provider, p.duration_seconds, p.media_type, p.media_url, p.source_url, p.rights, p.year, p.metadata_json, p.aspect_ratio, cp.last_seen_at, cf.last_served_at, cf.play_count, COUNT(*) OVER () AS catalog_depth, SUM(CASE WHEN cf.last_served_at IS NULL THEN 1 ELSE 0 END) OVER () AS unseen_count FROM programs p JOIN channel_programs cp ON cp.program_id=p.id LEFT JOIN channel_freshness cf ON cf.channel_key=cp.channel_key AND cf.program_id=p.id WHERE cp.channel_key=? AND p.status='active' AND p.media_url IS NOT NULL ORDER BY CASE WHEN cf.last_served_at IS NULL THEN 0 ELSE 1 END, cf.last_served_at ASC, cp.last_seen_at DESC, p.id LIMIT ? OFFSET ?`).bind(channel, guideLimit, page * guideLimit).all();
+      result = await env.realsignal_catalog.prepare(`SELECT p.id, p.title, p.description, p.provider, p.duration_seconds, p.media_type, p.media_url, p.source_url, p.rights, p.year, p.metadata_json, p.aspect_ratio, cp.last_seen_at, cf.last_served_at, cf.play_count, COUNT(*) OVER () AS catalog_depth, SUM(CASE WHEN cf.last_served_at IS NULL THEN 1 ELSE 0 END) OVER () AS unseen_count FROM programs p JOIN channel_programs cp ON cp.program_id=p.id LEFT JOIN channel_freshness cf ON cf.channel_key=cp.channel_key AND cf.program_id=p.id WHERE cp.channel_key=? AND p.status='active' AND p.media_url IS NOT NULL${reviewedSources} ORDER BY CASE WHEN cf.last_served_at IS NULL THEN 0 ELSE 1 END, cf.last_served_at ASC, cp.last_seen_at DESC, p.id LIMIT ? OFFSET ?`).bind(...guideBindings, guideLimit, page * guideLimit).all();
     } catch (_) {
       // Keep guide reads available while the freshness table is migrating.
-      result = await env.realsignal_catalog.prepare(`SELECT p.id, p.title, p.description, p.provider, p.duration_seconds, p.media_type, p.media_url, p.source_url, p.rights, p.year, p.metadata_json, p.aspect_ratio, cp.last_seen_at, COUNT(*) OVER () AS catalog_depth FROM programs p JOIN channel_programs cp ON cp.program_id=p.id WHERE cp.channel_key=? AND p.status='active' AND p.media_url IS NOT NULL ORDER BY cp.last_seen_at DESC, p.id LIMIT ? OFFSET ?`).bind(channel, guideLimit, page * guideLimit).all();
+      result = await env.realsignal_catalog.prepare(`SELECT p.id, p.title, p.description, p.provider, p.duration_seconds, p.media_type, p.media_url, p.source_url, p.rights, p.year, p.metadata_json, p.aspect_ratio, cp.last_seen_at, COUNT(*) OVER () AS catalog_depth FROM programs p JOIN channel_programs cp ON cp.program_id=p.id WHERE cp.channel_key=? AND p.status='active' AND p.media_url IS NOT NULL${reviewedSources} ORDER BY cp.last_seen_at DESC, p.id LIMIT ? OFFSET ?`).bind(...guideBindings, guideLimit, page * guideLimit).all();
     }
     const rows = result.results || [];
     if (rows.length && !storedCatalogDepth) {

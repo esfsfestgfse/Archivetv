@@ -3438,7 +3438,7 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
   },
   "family-tv-club": {
     "name": "Family TV Club",
-    "queryLimit": 8,
+    "queryLimit": 12,
     "queryWindow": 6,
     "persistedRelaxed": true,
     "persistedMatch": ["full episode", "complete episode", "full show", "television program"],
@@ -3447,10 +3447,10 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
       "youtube"
     ],
     "intent": "television",
-    "topics": ["family television", "family sitcom", "family drama", "children's program", "children's television", "kids television", "educational kids show", "classic television", "television series", "tv show", "tv series"],
+    "topics": ["reading rainbow", "mister rogers", "the partridge family", "the waltons", "family television", "family sitcom", "family drama", "children's program", "children's television", "kids television", "educational kids show", "classic television", "television series", "tv show", "tv series"],
     "formats": ["full episode", "complete episode", "full show", "television program", "kids show"],
-    "queries": ["family television full episode", "children's television complete episode", "classic family TV show full episode", "public television kids full episode", "kids television full show", "children's program complete episode", "educational kids show full episode", "classic kids TV full episode"],
-    "match": ["family television", "family sitcom", "family drama", "children's television", "children's program", "kids television", "kids show", "full episode", "complete episode"],
+    "queries": ["Reading Rainbow full episode public television", "Mister Rogers Neighborhood full episode Fred Rogers", "The Partridge Family full episode Classic TV Rewind", "The Waltons family series full episode", "family television full episode", "children's television complete episode", "classic family TV show full episode", "public television kids full episode", "kids television full show", "children's program complete episode", "educational kids show full episode", "classic kids TV full episode"],
+    "match": ["reading rainbow", "mister rogers", "the partridge family", "the waltons", "family television", "family sitcom", "family drama", "children's television", "children's program", "kids television", "kids show", "full episode", "complete episode"],
     "deny": [
       "music video",
       "commercial",

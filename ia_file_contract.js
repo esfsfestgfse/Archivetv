@@ -414,6 +414,26 @@ export function iaSchoolSportsProgram(item = {}) {
   return /\b(?:high\s*schools?|secondary schools?|interscholastic|junior varsity|nfhs|fhsaa|ghsa|ghsaa|ihsa|ihsaa|mhsaa|nhiaa|ohsaa|osaa|piaa|tssaa|khsaa|nchsaa|uil|wihsaa|wiaa|(?:boys|girls) (?:varsity|(?:(?:district |regional )?(?:basketball|football|baseball|soccer|softball|hockey|volleyball|wrestling)))|cif (?:state|southern|central|north coast|san diego|los angeles)|prep (?:sports|athletics|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling|championships?)|hs (?:vs|versus|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling)|jv (?:game|final|football|basketball|baseball|soccer|softball|hockey|volleyball|wrestling))\b/.test(identity);
 }
 
+export const IA_REVIEWED_UPSCALE_FILES = Object.freeze({
+  "outsidelaw4k": "outsidelaw4k.ia.mp4",
+  "love-affair-4-k": "LoveAffair4K.ia.mp4",
+  "notre-4-k": "Notre4K.ia.mp4",
+  "sage-brush-4-k": "SageBrush4K.ia.mp4",
+  "cyrano-4-k": "Cyrano4K.ia.mp4",
+  "teenagers-from-outer-4-k": "TeenagersFromOuter4K.ia.mp4",
+  "the-star-packer-4-k": "TheStarPacker4K.ia.mp4",
+  "nothing-scared-4-k": "NothingScared4K.ia.mp4",
+  "danger-lights-4-k": "DangerLights4K.ia.mp4",
+  "the-southerner-4-k": "TheSoutherner4K.ia.mp4",
+  "the-stranger-4-k": "TheStranger4K.ia.mp4",
+  "the-terror-4-k": "TheTerror4K.ia.mp4",
+  "red-house-4-k": "RedHouse4K.ia.mp4",
+  "doa-4-k": "DOA4K.ia.mp4",
+  "golden-arms-4-k": "GoldenArms4K.ia.mp4",
+  "the-last-time-isaw-paris-4-k": "TheLAstTimeISawParis4K.ia.mp4",
+  "the-chase-pnm": "The.Chase.1946.1080p.BluRay.H264.AAC-RARBG.ia.mp4",
+});
+
 export function iaReviewedFileAllowed(item, channel) {
   if (!item || typeof item !== 'object') return false;
   const media = item.media || {}, id = String(item.identifier || item.id || '');
@@ -576,26 +596,7 @@ export function iaReviewedFileAllowed(item, channel) {
   if (String(channel) === '575') {
     // Match reviewed Archive files, because a resolution claim in an upload
     // title proves neither the selected derivative's size nor its content.
-    const reviewed = {
-      "outsidelaw4k": "outsidelaw4k.ia.mp4",
-      "love-affair-4-k": "LoveAffair4K.ia.mp4",
-      "notre-4-k": "Notre4K.ia.mp4",
-      "sage-brush-4-k": "SageBrush4K.ia.mp4",
-      "cyrano-4-k": "Cyrano4K.ia.mp4",
-      "teenagers-from-outer-4-k": "TeenagersFromOuter4K.ia.mp4",
-      "the-star-packer-4-k": "TheStarPacker4K.ia.mp4",
-      "nothing-scared-4-k": "NothingScared4K.ia.mp4",
-      "danger-lights-4-k": "DangerLights4K.ia.mp4",
-      "the-southerner-4-k": "TheSoutherner4K.ia.mp4",
-      "the-stranger-4-k": "TheStranger4K.ia.mp4",
-      "the-terror-4-k": "TheTerror4K.ia.mp4",
-      "red-house-4-k": "RedHouse4K.ia.mp4",
-      "doa-4-k": "DOA4K.ia.mp4",
-      "golden-arms-4-k": "GoldenArms4K.ia.mp4",
-      "the-last-time-isaw-paris-4-k": "TheLAstTimeISawParis4K.ia.mp4",
-      "the-chase-pnm": "The.Chase.1946.1080p.BluRay.H264.AAC-RARBG.ia.mp4",
-    };
-    const expected = Object.prototype.hasOwnProperty.call(reviewed, source.toLowerCase()) && reviewed[source.toLowerCase()];
+    const expected = Object.prototype.hasOwnProperty.call(IA_REVIEWED_UPSCALE_FILES, source.toLowerCase()) && IA_REVIEWED_UPSCALE_FILES[source.toLowerCase()];
     if (!expected) return false;
     if (file || media.url || item.mediaUrl || item.url) {
       const height = Number(media.height || item.height), width = Number(media.width || item.width);

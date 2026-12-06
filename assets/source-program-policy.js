@@ -25,6 +25,7 @@
         ||new RegExp('\\b(?:this|our|the|all)\\s+(?:video|film|movie|animation|visuals?|images?|footage|content)\\s+(?:(?:is|are|was|were|has|have|been|uses)\\s+)*'+qualifier+'(?:'+ai+'[-\\s]+'+made+'|'+production+')\\b','i').test(value);
     }
     return /(?:^|[|[(—–])\s*AI\s+reconstruction(?:\s*[)\]]|\s*$)/i.test(title)
+      ||/\bfull(?:\s+[a-z-]+){0,4}\s+(?:movie|film)\b[^|\n]{0,40}\b(?:4k|uhd)\s+AI\s*$/i.test(title)
       ||disclosed(title)||description.split(/[.!?\n]+/).some(disclosed);
   }
   // Reviewed release identities for these exact public uploads.
@@ -209,6 +210,15 @@
     'game-show-archive': /\b(?:guess the pokemon quiz|the fascinating history of game shows|pop the balloon or find love\s*\|\s*with nons miraj)\b|^\[NEW TODAY\]\s+Wheel of Fortune.*\|\s*GameShow US\b/i,
     'variety-hour': /\b(?:doobie or not doobie.{0,44}what.s happening|caffeine academy|viva esoterica variety special)\b/i,
     'travel-reel': /\b(?:(?:time|space|interstellar|alien) travel|debian travels around the world|bigbrotherawards.{0,60}deutsche bahn|standard time talk show)\b/i,
+    'family-tv-club': /\b(?:zee cine awards|rimjhim\s*-\s*choti umar bada safar|dr\.?\s*phil show|soap\s*\|\s*s1e1\s+full episode)\b/i,
+    'sports-film-room': /\b(?:to fall asleep|history for sleep|one girl gets a chance to change her life)\b/i,
+    'jukebox-television': /\[\s*audio\s*\]|\b(?:full band rehearsal|audio-reactive visuals)\b/i,
+    'holiday-movie-house': /\b(?:kiff halloween full episode|caillou.s holiday movie)\b/i,
+    'holiday-cartoon-club': /\b(?:24 christmas cartoons.{0,60}never see again|tom jarry holiday special|pluto stole christmas.{0,75}epic cartoon world)\b/i,
+    'christmas-movie-house': /\b(?:classic christmas cartoons\s+#vintage|tootles the tooting reindeer|the night before christmas\s*\(cartoon(?=\)))\b/i,
+    'christmas-cartoon-club': /\b(?:opening to the legend of frosty|frosty the snowman and other christmas cartoons.{0,40}reversed|police minions vs grinch|office romance gets frosty|you.re a mean one, mr grinch.{0,65}\[1 hour(?=\]))\b/i,
+    'halloween-movie-house': /\b(?:mother.s monster|she raised a dragon.{0,65}black dragon|cat meme\s*:\s*a halloween movie|movie park germany halloween horror festival|der start des halloween horror festivals|cozy autumn ambience|screen test movie quiz|ultimate halloween horror movie survival guide|pooh.s heffalump halloween movie|monster family 2.{0,55}animated film)\b/i,
+    'halloween-cartoon-club': /\b(?:halloween (?:lofi|picnic) with snoopy|peanuts abridged|5 halloween cartoon specials that traumatized)\b/i,
     'field-notes': /\b(?:free software for environmental sciences|foss4g(?:e)?|spectralindices|focus sur l.astrophysique|hacking ecology)\b/i,
   };
   function allow(profileKey,item){
@@ -258,6 +268,8 @@
     }
     var title=String(item&&item.title||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(Object.prototype.hasOwnProperty.call(topicConflicts,profileKey)&&topicConflicts[profileKey].test(title))return false;
+    if(/^(?:holiday|christmas|halloween)-(?:movie-house|cartoon-club)$/.test(profileKey)
+      &&/\b(?:full|complete)\s+(?:album|soundtrack)\b/i.test(title))return false;
     if(/^(?:documentary-desk|rail-archive|ocean-desk|blueprint|food-lab)$/.test(profileKey)
       &&/\b(?:fall asleep|history for sleep|sleep history)\b/i.test(title))return false;
     if(/^(?:language-lab|legal-record|earth-lab|textile-archive|gearhead-garage)$/.test(profileKey)

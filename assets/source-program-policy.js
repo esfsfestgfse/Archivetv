@@ -271,6 +271,37 @@
     if (item.canonicalProgramKey && episode) revised.canonicalProgramKey = seriesId + ':' + episode;
     return revised;
   }
+  function archiveHolidayProgramAllowed(channel,item) {
+    var station = String(channel);
+    if (!/^70[012456789]$/.test(station)) return true;
+    var title = clean(item?.title);
+    var id = String(item?.identifier || item?.id || item?.meta?.identifier || '');
+    var media = item?.media || item?.meta?.media || {};
+    var source = String(media.sourceIdentifier || item?.sourceIdentifier || item?.meta?.sourceIdentifier || id.split('::')[0]);
+    var file = String(media.fileName || item?.fileName || item?.meta?.fileName || id.split('::')[1] || '');
+    if (!file) {
+      try { file = decodeURIComponent(new URL(media.url || item?.url || item?.mediaUrl).pathname.split('/').pop()); }
+      catch (_) { /* an unresolved parent can still be checked by title */ }
+    }
+    var selected = file.split('/').pop().replace(/[._-]+/g, ' ');
+    var label = title.replace(/[_-]+/g, ' ') + ' ' + selected;
+    if (/\b(?:home movies?|home (?:christmas |thanksgiving )?videos?|video lecture series|fan[ -]+recreations?)\b/i.test(label)) return false;
+    if (station === '700' && /\b(?:beverly hillbillies|christmas at the clampetts|jiminy cricket.s christmas|claymation christmas celebration|christmas yule log)\b/i.test(label)) return false;
+    if (station === '702' && (/^(?:CNNW|CSPAN[2-3]?|FOXNEWSW|PAKISTANTV|PRESSTV)_\d{8}_/i.test(source)
+      || /:\s*(?:CNNW|CSPAN[2-3]?|FOXNEWSW|PAKISTANTV|PRESSTV)\s*:/i.test(title))) return false;
+    if (station === '704' && /\b(?:1972 traffic santa monica|1989 santa barbara drum circle|ford television theatre.*heart of gold)\b/i.test(label)) return false;
+    if (['704','705','706'].includes(station) && /\b(?:opening\s*(?:\/|and)\s*closing|only (?:opening|closing) credits)\b/i.test(label)) return false;
+    // The Thanksgiving parent also contains a different Garfield special.
+    if (station === '706' && /\bgarfield.s thanksgiving\b/i.test(title) && /\b(?:a )?garfield christmas\b/i.test(selected)) return false;
+    if (station === '707' && /\b(?:celebration parade\s*\(rerun\)|sing[ -]along songs)\b/i.test(label)) return false;
+    if (station === '708' && (/^Halloween\s*\(?1978\)?\s*$/i.test(title)
+      || /\b(?:bar wrestling|halloween class party|panama racing club|national lampoon.s european vacation|the christmas (?:witch|wish))\b/i.test(label))) return false;
+    // A holiday tape can contain unrelated programs. Its label is not the
+    // identity of the child file extracted from it.
+    if (station === '709' && /\bblank vhs tape\b/i.test(title) && /\s[·—]\s/.test(title)
+      && !/\b(?:thanksgiving|turkey day|turkeys away)\b/i.test(title.split(/\s[·—]\s/).at(-1) + ' ' + selected)) return false;
+    return true;
+  }
   function allow(profileKey,item){
     if (/^ok-tv-(?:channel|(?:19|20)\d0s)$/.test(profileKey) && !okTVIdentityAllowed(profileKey,item)) return false;
     if (profileKey === 'ok-gearhead-channel' && /^\s*(?:\[[^\]]+\]\s*)?top[ ._-]+gear[ ._:-]+france\b/i.test(clean(item?.okReleaseTitle || item?.title))) return false;
@@ -389,6 +420,6 @@
     }
     return balanced.concat(unknown);
   }
-  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
+  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

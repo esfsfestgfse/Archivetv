@@ -535,6 +535,55 @@ test('IA current/next omits confirmed keyword collisions while preserving real p
  }
 });
 
+test('the holiday guide excludes stale rows and checks the actual selected Archive file',async()=>{
+ const cases=[
+  ['700',[['The Life of Muhammad ﷺ (Seerat-un-Nabi) - 53 Part Video Lecture Series','lecture.mp4'],
+    ['950 Beverly Hillbillies Christmas','Beverly Hillbillies Christmas.mp4']],['A Frosty Affair (2015)','frosty-affair.mp4']],
+  ['702',[['The Situation Room : CNNW : January 22, 2014 2:00pm-3:29pm PST','the-situation-room.mp4'],
+    ["Christmas '87 / Thanksgiving '88 (VHS Home Video)",'personal.ia.mp4']],["Garfield's Thanksgiving",'garfieldsthanksgiving.mp4']],
+  ['704',[['Home movie: 001474: 1920s San Francisco neighborhoods and Santa Cruz','001474.ia.mp4'],
+    ['1969 Frosty The Snowman (Christmas Movies For Kids Animated Cartoons For Children)','1952 The Ford Television Theatre Heart Of Gold.mp4'],
+    ['1972 Traffic Santa Monica 720p','1972 Traffic - Santa Monica 720p.ia.mp4']],
+    ['A Charlie Brown Christmas','A Charlie Brown Christmas.mp4']],
+  ['705',[["Disney's Halloween Treat - 1983 TV Special Fan Recreations",'fan recreation.mp4']],
+    ['The Real Ghostbusters · The Halloween Door','The Halloween Door.mp4']],
+  ['706',[["Garfield's Thanksgiving (1992 VHS)","A Garfield Christmas (1991 VHS).ia.mp4"],
+    ['Opening/Closing To A Charlie Brown Thanksgiving (2020 PBS Kids Airing)','opening and closing.mp4']],
+    ["A Winnie the Pooh Thanksgiving","A Winnie the Pooh Thanksgiving.mp4"]],
+  ['707',[['2017 Miracles Christmas Parade & Leesburg GA Christmas Parade · Home Christmas Videos 1','Home Christmas Videos 1.ia.mp4']],
+    ['Lassie · A Christmas Story','Lassie A Christmas Story (1959 Film Noir Christmas Special).mp4']],
+  ['708',[['Halloween 1978','01_Halloween___Horror_1978_Donald_Pleasence_Eng_Subs_720p_H264_mp4.mp4'],
+    ['Bar Wrestling - 5: This Is Halloween','Bar Wrestling.ia.mp4'],
+    ["Halloween TV · MonsterVision · National Lampoon's European Vacation","National Lampoon's European Vacation.mp4"]],
+    ['Halloween TV · MonsterVision · Christine','Christine.ia.mp4']],
+  ['709',[["Blank VHS Tape: Babe, Thanksgiving Night Shows & Sitcoms (2006) · CSI Crime Scene Investigation - Living Legend",'CSI Crime Scene Investigation - Living Legend.mp4']],
+    ["Macy's Thanksgiving Day Parade (1988)","Macy's Thanksgiving Day Parade 1988 (full).mp4"]],
+ ];
+ for(const [channel,wrong,good] of cases){
+  const entry=([title,file],i)=>program(title,{
+    id:'recording-'+i+'::'+file,provider:'Internet Archive',type:'video',duration:4800,
+    fileName:file, url:'https://archive.org/download/recording-'+i+'/'+encodeURIComponent(file),
+  });
+  const candidates=wrong.map(entry), valid=entry(good,'good');
+  const result=await worker.fetch(new Request('https://api.test/api/v3/guide?channel='+channel),
+    {realsignal_catalog:db([...candidates,valid].map(row))},{waitUntil(){assert.fail('guide is read-only');}});
+  const guide=await result.json();
+  assert.deepEqual(guide.items.map(x=>x.id),[valid.id],channel);
+  for(const bad of candidates)assert.equal(catalogFallbackAllowed(bad,{channel}),false,bad.title);
+  assert.equal(catalogFallbackAllowed(valid,{channel}),true,valid.title);
+ }
+});
+
+test('Halloween film guide lists one copy of the same reviewed film',async()=>{
+ const films=['HorrorHotel1960','horror-hotel-movie','carnival-of-souls'].map((id,i)=>row(program(i===2?'Carnival of Souls (1962)':'Horror Hotel (1960)',{
+  id,year:i===2?'1962':'1960',provider:'Internet Archive',type:'video',duration:4800,url:'https://archive.org/download/'+id+'/film.mp4',
+ })));
+ const result=await worker.fetch(new Request('https://api.test/api/v3/guide?channel=701'),{realsignal_catalog:db(films)},{waitUntil(){assert.fail('guide is read-only');}});
+ const guide=await result.json();
+ assert.deepEqual(guide.items.map(x=>x.id),['HorrorHotel1960','carnival-of-souls']);
+ assert.equal(guide.catalogDepth,2);
+});
+
 test('guides refill past rejected D1 pages without discovery or consuming freshness',async()=>{
  for(const [channel,badCount] of [['10',8],['public-works',96]]){
   const rows=[...Array.from({length:badCount},(_,i)=>row(program('Weekly Infrastructure Podcasts',{id:'pod-'+i}))),...Array.from({length:12},(_,i)=>row(program('Public Works Infrastructure Full Documentary '+i,{id:'valid-'+i})))];

@@ -1,6 +1,7 @@
 /* File qualification is distinct from discovery and from decoded-frame
    telemetry. Transport verification never claims device decode success. */
 import { archiveMovieAllowed } from './ia_movie_programs.js';
+import SourcePrograms from './assets/source-program-policy.js';
 
 const SHORT_FORM = new Set(['13', '236', '501', '509']);
 // Complete original cartoons, not arbitrary short uploads. The relay has the
@@ -444,6 +445,7 @@ export function iaReviewedFileAllowed(item, channel) {
 
   const station = String(channel);
   const title = String(item.title || '');
+  if (!SourcePrograms.archiveHolidayProgramAllowed(station, item)) return false;
   if (station === '18') {
     const selected = [source, title, file].join(' ').replace(/[_-]+/g, ' ');
     if (!iaReviewedTvFamily(item, station) ||

@@ -7,7 +7,7 @@
 
 import { SessionRotation, archiveIdentityPilot, familyId } from "./realsignal_api_rotation.js";
 import { normalizeIaFileRecord, qualifyIaFileRecord, iaMinimumFileRuntimeSeconds, iaGameShowEraAllowed, iaGameShowYear, iaReviewedCartoonSource, iaSportsChannel, iaSchoolSportsProgram, iaKnownVideoPolicyViolation, iaSportingLifeAllowed, iaCourtroomAllowed, iaCookingAllowed, iaHuntingAllowed, iaReviewedFileAllowed, IA_REVIEWED_UPSCALE_FILES } from "./ia_file_contract.js";
-import { archiveMovieChannel, archiveMovieDiscovery, archiveMovieReleaseYear, balanceArchiveMovieEras } from "./ia_movie_programs.js";
+import { archiveFilmKey, archiveMovieAllowed, archiveMovieChannel, archiveMovieDiscovery, archiveMovieReleaseYear, balanceArchiveMovieEras } from "./ia_movie_programs.js";
 import { EdgeRateLimiter } from "./realsignal_api_rate_limit.js";
 import { RokuSession } from "./realsignal_roku_session.js";
 import { CH } from "./channel_registry.js";
@@ -2643,6 +2643,8 @@ async function handleGuide(request, env) {
   }
   const guideLimit = Math.min(96, Math.max(32, limit * Math.max(1, blockedProvidersForGuide.size + 1)));
   const items = [];
+  const holidayFilmGuide = channel === "700" || channel === "701";
+  const listedFilms = holidayFilmGuide ? new Set() : null;
   let storedCatalogDepth = 0, storedUnseenCount = 0, readRows = 0, rejectedRows = 0, unseenRejected = 0;
   let complete = false;
   // Upscale playback admits reviewed files only. Give the guide the same
@@ -2670,7 +2672,7 @@ async function handleGuide(request, env) {
       let metadata = {};
       try { metadata = JSON.parse(row.metadata_json || "{}"); } catch (_) { /* tolerate legacy rows */ }
       const item = { ...metadata, id: row.id, identifier: row.id, title: row.title,
-        description: row.description || "", provider: row.provider,
+        description: row.description || "", provider: row.provider, year: row.year || metadata.year,
         duration: row.duration_seconds || metadata.duration, runtime: row.duration_seconds || metadata.runtime,
         aspectRatio: row.aspect_ratio || metadata.aspectRatio, rights: row.rights,
         type: row.media_type || metadata.type, url: row.media_url,
@@ -2680,7 +2682,11 @@ async function handleGuide(request, env) {
         && (!isOKSourceProfile(sourceProfileForGuide) || SourcePrograms.allow(channel, item)) && (requalifySource
         ? catalogFallbackAllowed(item, guideBody)
         : sourceProfileForGuide || (!iaKnownVideoPolicyViolation(item, guideBody) && iaReviewedFileAllowed(item, channel)));
-      if (!allowed) { rejectedRows++; if (row.last_served_at == null) unseenRejected++; continue; }
+      const filmKey = holidayFilmGuide ? archiveFilmKey(item) : "";
+      if (!allowed || (holidayFilmGuide && !archiveMovieAllowed(item, channel)) || (filmKey && listedFilms.has(filmKey))) {
+        rejectedRows++; if (row.last_served_at == null) unseenRejected++; continue;
+      }
+      if (filmKey) listedFilms.add(filmKey);
       const { metadata_json, aspect_ratio, ...publicRow } = row;
       items.push({ ...publicRow, duration: Number(row.duration_seconds) || null,
         runtime: Number(row.duration_seconds) || null, provider: row.provider || "verified catalog" });

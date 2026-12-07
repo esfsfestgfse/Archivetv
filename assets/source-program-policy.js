@@ -283,12 +283,12 @@
         || /^(?:club del country|\d+ - have love will travel)(?:\s*[·—:-]|$)/i.test(title)
         || /^claudia and david\b/i.test(title)
         || /\bdick clark.s (?:national|natural) music (?:surve?y|survery|show)\b/i.test(title)) return false;
-      // The record-collection label "Folk, World & Country" also covers music
-      // with no connection to the country genre. Require separate evidence.
-      var broadFolkCategory = /\bfolk[\s,]+world[\s,]+(?:&|and)\s*country\b/i;
-      var genre = /\b(?:country(?: and western| music| rock)|bluegrass|honky[ -]tonk|western swing|hillbilly|singing cowboy)\b/i;
-      var ambiguousGenre = broadFolkCategory.test(subject) || /\bcountry dance\b/i.test(subject);
-      return !ambiguousGenre || genre.test(subject.replace(broadFolkCategory,'')) || genre.test(title);
+      // A global genre category, a place name, or a word in a title does not
+      // establish country music. Keep old recordings with explicit genre tags.
+      var labels = subject.replace(/\bfolk[\s,]+world[\s,]+(?:&|and)\s*country\b/gi,'');
+      var evidence = [title,labels,item?.creator,item?.artist,item?.meta?.creator,item?.media?.sourceTitle,source].filter(Boolean).join(' ').replace(/[_-]+/g,' ');
+      return /(?:^|[;,|])\s*country\s*(?:[;,|]|$)/i.test(labels)
+        || /\b(?:country (?:music|rock|hoedown|style usa|and western)|bluegrass|honky[ -]tonk|western swing|hillbilly|singing cowboy|cowboy songs?|hank (?:williams|snow|thompson)|loretta lynn|patsy cline|jim reeves|roy acuff|ernest tubb|willie nelson|waylon jennings|george jones|merle haggard|jimmie rodgers|the louvin brothers|the carter family|gene autry|roy rogers|bob wills|johnny cash|freddy fender|marty robbins|bakersfield sound)\b/i.test(evidence.replace(/\bcountry (?:dance|blues)\b/gi,''));
     }
     if (/\bh\.?\s*m\.?\s*s\.?\s*richards\b/i.test(title + ' ' + subject)
       || /^(?:the )?(?:complete |full |audio )?(?:audio bible|bible reading|qur['’]?an\b.*(?:surahs?|recitation|translation|qari))|\b(?:complete|full) qur['’]?an\b/i.test(title)

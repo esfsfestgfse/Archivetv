@@ -2641,7 +2641,7 @@ async function handleGuide(request, env) {
       generatedAt: new Date().toISOString(), source: "d1-requalified-source-catalog",
     }, 200, { "Cache-Control": "public, max-age=10, stale-while-revalidate=30", "X-RealSignal-Release": V3_RELEASE });
   }
-  const guideLimit = channel === "909" ? 96 : Math.min(96, Math.max(32, limit * Math.max(1, blockedProvidersForGuide.size + 1)));
+  const guideLimit = channel === "908" || channel === "909" ? 96 : Math.min(96, Math.max(32, limit * Math.max(1, blockedProvidersForGuide.size + 1)));
   const items = [];
   const holidayFilmGuide = channel === "700" || channel === "701";
   const listedHolidayPrograms = holidayFilmGuide || channel === "706" ? new Set() : null;

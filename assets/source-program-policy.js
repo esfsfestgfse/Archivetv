@@ -277,9 +277,19 @@
     var id = String(item?.identifier || item?.id || item?.meta?.identifier || '');
     var source = clean(item?.media?.sourceIdentifier || item?.sourceIdentifier || item?.meta?.sourceIdentifier || id.split('::')[0]).replace(/^ia:/i, '').toLowerCase();
     var title = String(item?.title || item?.meta?.title || '').trim();
-    if (station === '908') return source !== 'clubdelcountry' && !/^club del country(?:\s*[·—:-]|$)/i.test(title);
-    if (source === '00000000-0000-6252-who-isthe-messiah-48k' || /^who is the messiah\s*[-—·]\s*h\.?\s*m\.?\s*s\.?\s*richards\b/i.test(title)) return false;
     var subject = String(item?.subject || item?.subjects || item?.meta?.subject || '');
+    if (station === '908') {
+      if (/^(?:clubdelcountry|01_20260414_20260414_1755|002-have-love-will-travel-part-1-20140214|002-wwl-new-orleans-la-road-gang-15-september-1998-b)$/.test(source)
+        || /^(?:club del country|\d+ - have love will travel)(?:\s*[·—:-]|$)/i.test(title)
+        || /\bdick clark.s (?:national|natural) music (?:surve?y|survery|show)\b/i.test(title)) return false;
+      // The record-collection label "Folk, World & Country" also covers music
+      // with no connection to the country genre. Require separate evidence.
+      var broadFolkCategory = /\bfolk[\s,]+world[\s,]+(?:&|and)\s*country\b/i;
+      var genre = /\b(?:country(?: and western| music| rock)|bluegrass|honky[ -]tonk|western swing|hillbilly|singing cowboy)\b/i;
+      return !broadFolkCategory.test(subject) || genre.test(subject.replace(broadFolkCategory,'')) || genre.test(title);
+    }
+    if (/\bh\.?\s*m\.?\s*s\.?\s*richards\b/i.test(title + ' ' + subject)
+      || /^(?:ifionlyhadababygrandpiano|00\.firstlovechurchspiritualdeterminants21\.09\.14|00-srivalli-voice|0-beatitudes|000-adhaan-call-to-prayer)(?:\.*)$/.test(source)) return false;
     return !/(?:^|[;|,])\s*(?:sermons?|spoken word|podcasts?|bible (?:studies|study|readings?))\s*(?:[;|,]|$)/i.test(subject)
       && !/^(?:sermon|podcast|bible (?:study|reading))\s*(?:[·—:-]|$)/i.test(title);
   }

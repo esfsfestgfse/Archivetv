@@ -730,3 +730,24 @@ test('Jazz Masters shows the exact track title for reviewed concert file labels'
  assert.equal(policy.archiveMusicProgramTitle('902',track),track.title);
  assert.equal(policy.archiveMusicProgramTitle('903',{...track,id:track.id.replace('11-The Red Arrow','11-unknown')}),track.title);
 });
+
+test('music admission rejects the confirmed mixed-format country broadcasts and sibling Gospel Hour sermons',()=>{
+ const records=[
+  ['908','01_20260414_20260414_1755::01 - كم عانيت.flac','كم عانيت','Music,Bahrain,Arabic,Khaleeji,Album,Folk World & Country'],
+  ['908','002-have-love-will-travel-part-1-20140214::program.mp3','002 - Have Love Will Travel','radio show; rock; country'],
+  ['908','002-wwl-new-orleans-la-road-gang-15-september-1998-b::program.mp3',"WWL New Orleans, LA 'Road Gang'",'country music, aircheck'],
+  ['908','003-nms-dick-clark-august-15-1981-disc-1-of-2::program.mp3',"Dick Clark's National Music Survey",'80s,pop,rock,country,soul'],
+  ['909','00000000-0000-6253-who-is-this-man-48k::program.mp3','Who Is This Man - HMS Richards','Bible, Gospel, Radio'],
+  ['909','ifIOnlyHadABabyGrandPiano...::program.mp3','If I only had a Baby Grand piano','true story; gospel music'],
+  ['909','000-adhaan-call-to-prayer::program.mp3',"Complete Qur'an - Ultimate Qari Selection",'Gospel; spiritual'],
+  ['909','00000000-0000-6248-the-three-worldsof-holy-scripture-48k::program.mp3','The Three Worlds of Holy Scripture - HMS Richards Radio','Bible, Gospel, Radio'],
+ ];
+ for(const [channel,id,title,subject] of records) {
+   const path=id.replace('::','/').split('/').map(encodeURIComponent).join('/');
+   const item={id,title,subject,media:{type:'audio',url:'https://archive.org/download/'+path}};
+   assert.equal(policy.archiveMusicProgramAllowed(channel,item),false,title);
+   assert.equal(catalogFallbackAllowed(item,{channel,mediaTypes:['audio']}),false,title);
+ }
+ assert.equal(policy.archiveMusicProgramAllowed('908',{title:"Father of Bluegrass · Live radio performance",subject:"country music; aircheck"}),true);
+ assert.equal(policy.archiveMusicProgramAllowed('909',{title:"Haitian Gospel Music and Songs",subject:"French; Gospel; music; Radio"}),true);
+});

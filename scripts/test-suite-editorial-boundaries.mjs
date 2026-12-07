@@ -802,3 +802,30 @@ test('music queues reject the observed off-genre school band, mixed holiday hist
  assert.equal(policy.archiveMusicProgramAllowed('913',{title:'A Swingin\' Love Affair',subject:'Jazz Pop Vocal Easy Listening'}),true);
  assert.equal(policy.archiveMusicProgramAllowed('921',{title:'Hiroshima by John Hersey : 1948-08-06'}),true);
 });
+
+
+test('last music channels requalify the actual source and selected format',()=>{
+ const recordings=[
+  ['922','005THEBEATCASTERTEAMRUSSIA','The Beatcaster @ Harderstate Country Hard Battle',false],
+  ['922','004-top-100-country-songs-of-2020-best-country-music-playlist','Top 100 Country Songs · V TEASER',false],
+  ['922','charleycrockett2024','Charley Crockett at Telluride',true],
+  ['922','01-44m-50s','Camera Picture 44m50s · Sound Collage',false],
+  ['926','AFRS-22','AFRS Basic Music Library Duke Ellington',false],
+  ['926','quick-as-a-flash-brett-morrison','Quick as a Flash featuring The Shadow',false],
+  ['926','the-whistler-1951','The Whistler — Man on the Run',true],
+  ['928','001netlabel-jazz-01-recorcholis','Recorcholis — Flujo',false],
+  ['928','charlie-parker-set','The Art of Charlie Parker Vol. 2',true],
+  ['929','BigBandMixRecordings1935-1945','Big Band 78rpm · Skylark',false],
+  ['929','experience_957','Ada Jones · Experience (1906)',true],
+ ];
+ for(const [channel,id,title,allowed] of recordings) {
+  const item={id,title,media:{type:'audio',url:'https://archive.org/download/'+id+'/file.mp3'}};
+  assert.equal(catalogFallbackAllowed(item,{channel,mediaTypes:['audio']}),allowed,title);
+  assert.equal(qualifyIaFileRecord(item,{channel,mediaTypes:['audio']}).accepted,allowed,title);
+ }
+ const transfer={id:'Experience_957::2 Experience.mp3',title:'Ada Jones — Experience - another transfer'};
+ const restored={id:'Experience_957::Victor 4905 - Experience - 3.0 CT 800N-16 EQ.mp3',title:'Ada Jones — Experience · remastered'};
+ assert.ok(policy.archiveMusicProgramKey('929',transfer));
+ assert.equal(policy.archiveMusicProgramKey('929',transfer),policy.archiveMusicProgramKey('929',restored));
+ assert.equal(policy.archiveMusicProgramTitle('929',restored),'Ada Jones · Experience (1906)');
+});

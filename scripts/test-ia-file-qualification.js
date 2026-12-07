@@ -309,15 +309,19 @@ test('fresh mixed-filmography expansion admits the aviation sibling, not its inh
   assert.deepEqual(Array.from(expanded.filter(item=>f.iaStationQualityGate('209',item)),item=>item.identifier),['powell-filmography::One of Our Aircraft Is Missing.mp4']);
 });
 
-test('stale Blues audio is rejected before local playback or Cast publication',async()=>{
+test('stale Archive audio is rejected before local playback or Cast publication',async()=>{
+  const policy=require('../assets/source-program-policy.js');
   for(const file of ['the_dial_desktop.html','the_dial_mobile.html']){
     const source=fs.readFileSync(path.join(root,file),'utf8');let cast=0;
-    const scope={window:{__rsCastIsConnected:()=>true,__rsCastPublishMedia(){cast++;return true;}},token:1,curVideo:null,screenArea:{},audioScreen:{classList:{add(){}}},killMedia(){},hideOv(){},hideBuffer(){},clearStall(){},setSig(){},setCurItem(){},showNow(){},bug:{classList:{remove(){}}}};vm.createContext(scope);
+    const scope={window:{RealSignalSourcePrograms:policy,__rsCastIsConnected:()=>true,__rsCastPublishMedia(){cast++;return true;}},token:1,curVideo:null,screenArea:{},audioScreen:{classList:{add(){}}},killMedia(){},hideOv(){},hideBuffer(){},clearStall(){},setSig(){},setCurItem(){},showNow(){},bug:{classList:{remove(){}}}};vm.createContext(scope);
     vm.runInContext(source.slice(source.indexOf('function iaReviewedFileAllowed('),source.indexOf('function iaHuntingAllowed(')),scope);
     vm.runInContext(source.slice(source.indexOf('function playFile('),source.indexOf('function showNow(')),scope);
     const bad={id:'477-Robert-Johnson-Kavsaktaki-Adam-17-Agustos-2026',title:'Robert Johnson Kavşaktaki Adam',type:'audio',url:'https://archive.org/download/blues/episode.mp3'};
     assert.equal(await scope.playFile(bad,{num:905,audio:true},{},1,false),false,file);assert.equal(cast,0);
     assert.equal(await scope.playFile({...bad,id:'MuddyWaters-FolkSinger',title:'Muddy Waters Folk Singer'},{num:905,audio:true},{},1,false),true,file);assert.equal(cast,1);
+    const jazz={...bad,id:'001netlabel-jazz-01-recorcholis::02-flujo.mp3',title:'Recorcholis — Flujo'};
+    assert.equal(await scope.playFile(jazz,{num:928,audio:true},{},1,false),false,file);
+    assert.equal(cast,1,'the sender must check editorial admission before handing off cached audio');
   }
 });
 

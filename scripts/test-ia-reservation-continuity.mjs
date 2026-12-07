@@ -437,3 +437,18 @@ test('Jukebox 78 and Fallout Radio reserve different acts or shows when alternat
   assert.equal(result.catalogSize,4);
  }
 });
+
+
+test('jazz masters and early phonograph queues use the lead performer across credit variants', async()=>{
+ const track=(source,title)=>({identifier:source+'::track.mp3',title,media:{type:'audio',url:'https://archive.org/download/'+source+'/track.mp3'}});
+ for (const [channel,artists] of [
+  ['928',['Duke Ellington Orchestra','Duke Ellington Famous Orchestra','Billie Holiday','Louis Armstrong']],
+  ['929',['Billy Murray and Victor Roberts','Billy Murray','Ada Jones','Enrico Caruso']],
+ ]) {
+  const items=artists.map((a,i)=>track('recording-'+i,a+' — Track '+i));
+  const rotation=new SessionRotation(rotationContext(),{});
+  const result=await (await call(rotation,{mode:'reserve',items,rules:{channel,mediaTypes:['audio']},count:3})).json();
+  assert.deepEqual(result.items.map(x=>x.identifier),[items[0],items[2],items[3]].map(x=>x.identifier),channel);
+  assert.equal(result.catalogSize,4);
+ }
+});

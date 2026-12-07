@@ -1145,3 +1145,18 @@ test('Blues enriches a full but single-artist relay opening before reserving the
   assert.equal(new Set(shelf.items.map(x=>x.title.split(' · ')[0])).size,3);
   assert.ok(shelf.v2.catalogSize>=6);
 });
+
+
+test('OTR Theater does not restart its cycle from a two-record emergency catalog',async()=>{
+ const record=(source,title)=>({identifier:source+'::episode.mp3',title,subject:'old time radio radio drama',
+  media:{type:'audio',url:'https://archive.org/download/'+source+'/episode.mp3',runtime:1600,verification:'transport',verifiedAt:Date.now()}});
+ const a=record('inner-sanctum','Inner Sanctum — The Enchanted Ghost'),b=record('the-shadow','The Shadow — House of Horror');
+ const fresh=[record('suspense','Suspense — Ghost Hunt'),record('quiet-please','Quiet Please — Kill Me Again'),record('dimension-x','Dimension X — Mars Is Heaven')];
+ const f=await catalogFixture([a,b]);
+ f.env.RELAY.fetch=async()=>Response.json({ready:fresh.length,items:fresh,candidateItems:fresh,rotationApplied:true});
+ const res=await f.request('queue',{channel:'926',count:3,iaRepair:true,mediaTypes:['audio'],serverCatalog:true,sessionId:'otr-depth'});
+ assert.equal(res.status,200);
+ const result=await res.json();
+ assert.equal(result.ready,3);
+ assert.ok(result.items.some(x=>fresh.some(y=>y.identifier===x.identifier)));
+});

@@ -271,9 +271,22 @@
     if (item.canonicalProgramKey && episode) revised.canonicalProgramKey = seriesId + ':' + episode;
     return revised;
   }
+  function archiveJazzMaster(item) {
+    var id = String(item?.identifier || item?.id || '');
+    var credit = [item?.title || item?.meta?.title, item?.artist, item?.creator, item?.meta?.creator,
+      item?.media?.sourceIdentifier || item?.sourceIdentifier || id.split('::')[0]].filter(Boolean).join(' ').replace(/[._-]+/g, ' ');
+    return /\b(?:duke ellington|louis armstrong|count basie|miles davis|john coltrane|thelonious monk|charlie parker|billie holiday|ella fitzgerald|cab calloway|fletcher henderson|art tatum|ma rainey|bessie smith|dizzy gillespie|sarah vaughan|lester young|coleman hawkins|charles mingus|oscar peterson|clifford brown|max roach|art blakey|sonny rollins|erroll garner|benny goodman|stan getz|dave brubeck|nat king cole|earl hines|django reinhardt|sidney bechet|mary lou williams|bud powell|dinah washington|nina simone|chet baker)\b/i.exec(credit)?.[0].toLowerCase() || '';
+  }
+  function archiveMusicProgramKey(channel,item) {
+    if (String(channel) !== '929') return '';
+    var id = String(item?.identifier || item?.id || '');
+    var source = String(item?.media?.sourceIdentifier || item?.sourceIdentifier || id.split('::')[0]);
+    var file = String(item?.media?.fileName || item?.fileName || id.split('::')[1] || '');
+    return /^experience_957$/i.test(source) && /\bexperience\b/i.test(file) ? 'archive:78:victor:4905' : '';
+  }
   function archiveMusicProgramAllowed(channel,item) {
     var station = String(channel);
-    if (!['908','909','912','913','920','922'].includes(station)) return true;
+    if (!['908','909','912','913','920','922','926','928','929'].includes(station)) return true;
     var id = String(item?.identifier || item?.id || item?.meta?.identifier || '');
     var source = clean(item?.media?.sourceIdentifier || item?.sourceIdentifier || item?.meta?.sourceIdentifier || id.split('::')[0]).replace(/^ia:/i, '').toLowerCase();
     var title = String(item?.title || item?.meta?.title || '').trim();
@@ -293,18 +306,31 @@
       return !/^voices.of.christmas.past.1898.to.1922$/i.test(source) && !/^voices of christmas past\s*[-—·]\s*1898\b/i.test(title)
         && /\b(?:78\s*rpm|georgeblood|shellac|gramophone|victrola|phonograph|edison (?:cylinder|diamond disc))\b/i.test(musicText);
     }
-    if (station === '922' && (source === '04-my-phantom-limb' || /\b(?:michael gira|delmore brothers)\b/i.test(musicText))) return false;
+    if (station === '926') {
+      var file = String(item?.media?.fileName || item?.fileName || id.split('::')[1] || '').replace(/[._-]+/g,' ');
+      if (source === 'afrs-22' || /basic ?music ?library|\bquick as a flash\b|\b(?:game show|quiz show|podcast|music concert)\b/i.test(musicText+' '+file)) return false;
+      return /\b(?:radio (?:play|drama|theat(?:er|re)|comedy|suspense|mystery|detective|thriller|western|serial|fiction)|suspense (?:radio|old time radio)|the (?:shadow|whistler|mysterious traveler)|inner sanctum|x minus one|dimension x|quiet please|lights out|mercury theat(?:er|re)|johnny dollar|dragnet|gunsmoke|have gun will travel|jack benny|fibber mcgee|gildersleeve|our miss brooks|duffy.s tavern|the lone ranger|fred allen show|cbs radio workshop|escape (?:radio|old time radio))\b/i.test(musicText);
+    }
+    if (station === '928') return !/\b(?:interviews?|podcasts?|netlabel|artist tribute|full movie|recorcholis)\b/i.test(musicText)
+      && (Boolean(archiveJazzMaster(item)) || /\b(?:1944 esquire all american jazz concert|1947 esquire jazz concert)\b/i.test(musicText));
+    if (station === '929') {
+      var year = Number(item?.year || item?.releaseYear || item?.meta?.year || 0);
+      return !(year > 1925 && year < 2000) && !/\b(?:al jolson old time radio|big band mix recordings 1935|leo reisman victor recordings collection 1929)\b/i.test(musicText)
+        && !/^(?:bigbandmixrecordings1935-1945|leoreismanvictorrecordingscollection1929-1933|completepaulwhiteman1931-1937victorrecordings78rpmcollection|al_jolson_otr)$/.test(source);
+    }
+    if (station === '922' && (/^(?:04-my-phantom-limb|005thebeatcasterteamrussia|007-europe-the-final-countdown|008-cold-war-boogie|004-top-100-country-songs-of-2020.*)$/.test(source) || /\b(?:michael gira|delmore brothers|harderstate|country hard battle|cold war boogie|silvester 2027)\b/i.test(musicText) || /^004 top 100 country songs of 2020\b/i.test(title))) return false;
     if (station === '908' || station === '922') {
       if (/^(?:clubdelcountry|087335c5-4510-4be2-afb1-dfd790462ac3|01_20260414_20260414_1755|002-have-love-will-travel-part-1-20140214|002-wwl-new-orleans-la-road-gang-15-september-1998-b)$/.test(source)
         || /^(?:club del country|\d+ - have love will travel)(?:\s*[·—:-]|$)/i.test(title)
         || /^claudia and david\b/i.test(title)
         || /\bdick clark.s (?:national|natural) music (?:surve?y|survery|show)\b/i.test(title)) return false;
-      if (station === '922') return true;
       // A global genre category, a place name, or a word in a title does not
       // establish country music. Keep old recordings with explicit genre tags.
       var labels = subject.replace(/\bfolk[\s,]+world[\s,]+(?:&|and)\s*country\b/gi,'');
       var evidence = [title,labels,item?.creator,item?.artist,item?.meta?.creator,item?.media?.sourceTitle,source].filter(Boolean).join(' ').replace(/[_-]+/g,' ');
-      return /(?:^|[;,|])\s*country\s*(?:[;,|]|$)/i.test(labels)
+      if (station === '922' && /\b(?:nachtmix|hardstyle|hardcore techno|dance mix|sound collage)\b/i.test(evidence)) return false;
+      return station === '922' && /\b(?:americana|outlaw country|alt country|alternative country|red dirt|nashville sound|modern country|country pop|charley crockett|dolly parton|george strait|reba mcentire|alan jackson|garth brooks|tyler childers|chris stapleton|buddy miller|andrew combs)\b/i.test(evidence)
+        || /(?:^|[;,|])\s*country\s*(?:[;,|]|$)/i.test(labels)
         || /\b(?:country (?:music|rock|hoedown|style usa|and western)|bluegrass|honky[ -]tonk|western swing|hillbilly|singing cowboy|cowboy songs?|hank (?:williams|snow|thompson)|loretta lynn|patsy cline|jim reeves|roy acuff|ernest tubb|willie nelson|waylon jennings|george jones|merle haggard|jimmie rodgers|the louvin brothers|the carter family|gene autry|roy rogers|bob wills|johnny cash|freddy fender|marty robbins|bakersfield sound)\b/i.test(evidence.replace(/\bcountry (?:dance|blues)\b/gi,''));
     }
     if (/\bh\.?\s*m\.?\s*s\.?\s*richards\b/i.test(title + ' ' + subject)
@@ -321,6 +347,7 @@
   function archiveMusicProgramTitle(channel,item) {
     var title = String(item?.title || item?.meta?.title || '').trim();
     var station = String(channel);
+    if (archiveMusicProgramKey(station,item)) return 'Ada Jones · Experience (1906)';
     if ((station !== '903' && station !== '913') || title.includes(' · ')) return title;
     var id = String(item?.identifier || item?.id || '');
     var source = String(item?.sourceIdentifier || item?.media?.sourceIdentifier || id.split('::')[0]).toLowerCase();
@@ -505,6 +532,6 @@
     }
     return balanced.concat(unknown);
   }
-  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
+  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveJazzMaster:archiveJazzMaster, archiveMusicProgramKey:archiveMusicProgramKey, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

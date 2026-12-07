@@ -16,13 +16,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RealSignal">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>REALSIGNAL · Retro Cable 7.6.78</title>
+<title>REALSIGNAL · Retro Cable 7.6.79</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.78"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.79"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.19"></script>
@@ -1727,7 +1727,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
 <script src="assets/weather-networks.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-local.css?v=7.0.0">
 <script src="assets/weather-local.js?v=7.0.0"></script>
-<script src="assets/source-program-policy.js?v=7.6.78"></script>
+<script src="assets/source-program-policy.js?v=7.6.79"></script>
 <script src="assets/peertube-media.js?v=7.0.0"></script>
 </head>
 <body>
@@ -1741,7 +1741,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    treated as fatal, ever, and (2) once the app finishes its first successful boot, later errors are
    logged quietly instead of taking over the screen -- the app clearly isn't "failed to start" if
    it already started. */
-window.__ATV_BUILD="7.6.78-mobile-retro-cable";
+window.__ATV_BUILD="7.6.79-mobile-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -8774,6 +8774,7 @@ function iaEnglishRerunAllowed(item){
 }
 function iaProgramAllowed(item,sl,readOnly){
   if(sl&&!iaReviewedFileAllowed(item,sl.channel))return false;
+  if(sl&&typeof window!=="undefined"&&window.RealSignalSourcePrograms?.archiveMusicProgramAllowed?.(sl.channel,item)===false)return false;
   if(sl&&String(sl.channel)==="80"&&!iaHuntingAllowed(item))return false;
   if(sl&&String(sl.channel)==="201"&&!iaCookingAllowed(item))return false;
   if(sl&&String(sl.channel)==="20"&&!iaCourtroomAllowed(item))return false;
@@ -8885,7 +8886,7 @@ async function iaQueueRequest(ch,sl,count){
 }
 function iaArchiveDirectURL(url){return /(?:dn|ia)\d+\.[a-z0-9.-]*archive\.org\/\d+\/items\//i.test(String(url||""));}
 function iaDisplayTitle(it,ch){var title=String((it&&((it.title)||(it.meta&&it.meta.title)))||"").trim(),name=String((ch&&ch.nm)||"").trim(),low=title.toLowerCase();var identity=String((it&&(it.identifier||it.id))||""),parts=title.split(/\s+·\s+/);
-  if(ch&&(Number(ch.num)===903||Number(ch.num)===913)){var musicTitle=window.RealSignalSourcePrograms?.archiveMusicProgramTitle?.(ch.num,it);if(musicTitle&&musicTitle!==title)return musicTitle;}
+  if(ch&&(Number(ch.num)===903||Number(ch.num)===913||Number(ch.num)===929)){var musicTitle=window.RealSignalSourcePrograms?.archiveMusicProgramTitle?.(ch.num,it);if(musicTitle&&musicTitle!==title)return musicTitle;}
   if(ch&&Number(ch.num)===22&&/\bjeopardy\b/i.test(title)){
     var jeopardyFile=(identity.split("::")[1]||"").split("/").pop();
     var airdate=/^j((?:19|20)\d{2})(\d{2})(\d{2})(?:[_. -]|$)/i.exec(jeopardyFile);
@@ -10700,6 +10701,7 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
   const expectedType=(ch&&ch.audio)?"audio":"video";
   if(!it||!it.url||it.type!==expectedType){try{nlog("media",false,"rejected "+(it&&it.type||"unknown")+" for "+expectedType+" channel");}catch(e){}return res(false);}
   const isAudio = it.type==="audio";
+  if(ch&&!ch.source&&isAudio&&!it.isAd&&!it.isSignoff&&window.RealSignalSourcePrograms?.archiveMusicProgramAllowed?.(ch.num,it)===false)return res(false);
   const enforceIaProgram=!!(ch&&!ch.source&&!isAudio&&!it.isAd&&!it.isSignoff);
   if(enforceIaProgram&&!iaCachedProgramAllowed(ch,it,sl)){nlog("media",false,"rejected IA program policy before playback");return res(false);}
   /* Cast handoff: the sender is now a remote control. Do not create, warm, or
@@ -12791,18 +12793,22 @@ async function tuneLiveRadio(ch,sl,my){
       var castNow=$("wrNow");if(castNow)castNow.innerHTML='<b>'+esch((s.name||"Live Radio").replace(/\s+/g," ").trim())+'</b><small>CASTING · CONTROL FROM PHONE</small>';
       return;
     }
-    var au=$("raEl"); if(!au)return; var attempt=Date.now()+":"+i;
+    var au=$("raEl"); if(!au)return; var attempt=Date.now()+":"+i, attemptFailed=false;
     stopRadioHls(); try{au.pause();au.removeAttribute("src");au.load();}catch(e){}
     var now=$("wrNow"); if(now)now.innerHTML='<b>'+esch((s.name||"Unknown").replace(/\s+/g," ").trim())+'</b>'+
       '<small>'+esch([s.src||"radio",s.state,s.country,String(s.codec||"").toUpperCase()+(s.bitrate?(" "+s.bitrate+"k"):"")].filter(Boolean).join(" \u00b7 ").slice(0,80))+'</small>';
-    function failed(){ if(my!==token||attempt!==au.__radioAttempt)return; failureStreak++; radioMarkFailure(s);
+    function failed(){ if(my!==token||attempt!==au.__radioAttempt||attemptFailed)return; attemptFailed=true; failureStreak++; radioMarkFailure(s);
       var deadIdx=rbCurrent.findIndex(function(x){return radioStationId(x)===radioStationId(s);}); if(deadIdx>=0){rbCurrent.splice(deadIdx,1);if(deadIdx<curIdx)curIdx--;if(curIdx>=rbCurrent.length)curIdx=0;renderStrip();var dg=$("wrGuide");if(dg&&dg.classList.contains("show"))renderStationList();}
       if(scanning){return;}
-      if(failureStreak<=3&&rbCurrent.length>1){ var n=$("wrNow"); if(n)n.innerHTML='<b>'+esch(s.name||"")+'</b><small>signal weak \u00b7 seeking next station</small>'; setTimeout(function(){if(my===token)tuneTo((i+1)%rbCurrent.length,true);},180); }
+      if(failureStreak<=3&&rbCurrent.length){
+        var retryIndex=(deadIdx>=0?deadIdx:curIdx)%rbCurrent.length,n=$("wrNow");
+        if(n)n.innerHTML='<b>'+esch(s.name||"")+'</b><small>signal weak \u00b7 seeking next station</small>';
+        setTimeout(function(){if(my===token&&attempt===au.__radioAttempt)tuneTo(retryIndex,true);},180);
+      }
       else { var n2=$("wrNow"); if(n2)n2.innerHTML='<b>'+esch(s.name||"")+'</b><small>station unavailable \u00b7 press SEEK to continue</small>'; }
     }
     au.__radioAttempt=attempt; au.volume=Math.min(1,vol); au.muted=muted; au.onerror=failed; au.onstalled=function(){setTimeout(function(){if(au.readyState<2)failed();},3500);};
-    au.onplaying=function(){ failureStreak=0; radioMarkHealthy(s); scanning=false; clearTimeout(scanTimer); var n=$("wrNow"); if(n)n.innerHTML='<b>'+esch((s.name||"Unknown").replace(/\s+/g," ").trim())+'</b>'+
+    au.onplaying=function(){ if(my!==token||attempt!==au.__radioAttempt||attemptFailed)return; failureStreak=0; radioMarkHealthy(s); scanning=false; clearTimeout(scanTimer); var n=$("wrNow"); if(n)n.innerHTML='<b>'+esch((s.name||"Unknown").replace(/\s+/g," ").trim())+'</b>'+
       '<small>'+esch((s.songtitle||s.title||"LIVE BROADCAST")+" \u00b7 "+[s.src||"radio",s.country,String(s.codec||"").toUpperCase()+(s.bitrate?(" "+s.bitrate+"k"):"")].filter(Boolean).join(" \u00b7 ").slice(0,80))+'</small>'; };
     function startAttached(){ try{var pRa=au.play();if(pRa&&pRa.catch)pRa.catch(function(){});}catch(e){failed();} }
     function nativeStart(){ try{au.src=url;startAttached();}catch(e){failed();} }

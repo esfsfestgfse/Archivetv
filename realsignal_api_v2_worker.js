@@ -2120,7 +2120,7 @@ async function handleQueue(request, env, ctx, id) {
       const fastDepthFloor = IA_BROAD_STATION_FAST_DEPTH.get(String(body.channel)) || IA_MIN_ROLLING_CATALOG_DEPTH;
       const fastDepth = Array.isArray(fastCatalog && fastCatalog.candidateItems) ? fastCatalog.candidateItems.filter(queueItemPlayable).length : 0;
       // Three last-good titles kept Old Nick reopening and replaying the same loop.
-      const requireDepth = String(body.channel) === "19" || String(body.channel) === "13" && body.sessionRefill === true;
+      const requireDepth = ["19", "926"].includes(String(body.channel)) || String(body.channel) === "13" && body.sessionRefill === true;
       const emergencyShelfOnly = fastDepth > 0 && fastDepth <= count + 1 && !requireDepth;
       if (fastCatalog && Array.isArray(fastCatalog.items) && fastCatalog.items.length
         && Array.isArray(fastCatalog.candidateItems) && (emergencyShelfOnly || fastDepth >= fastDepthFloor)) {
@@ -2651,7 +2651,7 @@ async function handleGuide(request, env) {
   const guideLimit = ["908", "909", "912", "913", "920"].includes(channel) ? 96 : Math.min(96, Math.max(32, limit * Math.max(1, blockedProvidersForGuide.size + 1)));
   const items = [];
   const holidayFilmGuide = channel === "700" || channel === "701";
-  const listedHolidayPrograms = holidayFilmGuide || channel === "706" ? new Set() : null;
+  const listedPrograms = holidayFilmGuide || ["706", "929"].includes(channel) ? new Set() : null;
   let storedCatalogDepth = 0, storedUnseenCount = 0, readRows = 0, rejectedRows = 0, unseenRejected = 0;
   let complete = false;
   // Upscale playback admits reviewed files only. Give the guide the same
@@ -2689,11 +2689,11 @@ async function handleGuide(request, env) {
         && (!isOKSourceProfile(sourceProfileForGuide) || SourcePrograms.allow(channel, item)) && (requalifySource
         ? catalogFallbackAllowed(item, guideBody)
         : sourceProfileForGuide || (!iaKnownVideoPolicyViolation(item, guideBody) && iaReviewedFileAllowed(item, channel)));
-      const holidayKey = holidayFilmGuide ? archiveFilmKey(item) : SourcePrograms.archiveHolidayProgramKey(channel, item);
-      if (!allowed || (holidayFilmGuide && !archiveMovieAllowed(item, channel)) || (holidayKey && listedHolidayPrograms.has(holidayKey))) {
+      const programKey = holidayFilmGuide ? archiveFilmKey(item) : SourcePrograms.archiveHolidayProgramKey(channel, item) || SourcePrograms.archiveMusicProgramKey(channel, item);
+      if (!allowed || (holidayFilmGuide && !archiveMovieAllowed(item, channel)) || (programKey && listedPrograms.has(programKey))) {
         rejectedRows++; if (row.last_served_at == null) unseenRejected++; continue;
       }
-      if (holidayKey) listedHolidayPrograms.add(holidayKey);
+      if (programKey) listedPrograms.add(programKey);
       const { metadata_json, aspect_ratio, ...publicRow } = row;
       items.push({ ...publicRow, title: SourcePrograms.archiveMusicProgramTitle(channel, item) || row.title,
         duration: Number(row.duration_seconds) || null,

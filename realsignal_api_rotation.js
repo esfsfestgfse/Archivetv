@@ -251,9 +251,10 @@ function lateNightHost(item) {
   return '';
 }
 
-const IA_MUSIC_BALANCE_CHANNELS = new Set(['901', '903', '905', '908', '909', '913', '914', '919', '920', '921', '922']);
+const IA_MUSIC_BALANCE_CHANNELS = new Set(['901', '903', '905', '908', '909', '913', '914', '919', '920', '921', '922', '926', '928', '929']);
 function archiveFamilyId(item, channel) {
-  if (IA_MUSIC_BALANCE_CHANNELS.has(channel)) {
+  if (channel === '928') return SourcePrograms.archiveJazzMaster(item) || familyId(item);
+  if (IA_MUSIC_BALANCE_CHANNELS.has(channel) && channel !== '929') {
     const creator = Array.isArray(item.creator) ? item.creator[0] : item.creator;
     const prefix = String(item.title || '').match(/^(.+?)\s+[·—]\s+/)?.[1];
     const credit = normalizedFamily(item.artist || creator || prefix || '');
@@ -331,8 +332,8 @@ export function archiveProgramIdentity(item, channel) {
 
 function archiveProgramKey(record, channel) {
   const { sourceIdentifier, fileName, logicalId } = record;
-  const holidayProgram = SourcePrograms.archiveHolidayProgramKey(channel, record);
-  if (holidayProgram) return holidayProgram;
+  const reviewedProgram = SourcePrograms.archiveHolidayProgramKey(channel, record) || SourcePrograms.archiveMusicProgramKey(channel, record);
+  if (reviewedProgram) return reviewedProgram;
   // These two Tamers file labels identify the same third-season episode.
   if (channel === '151' && /^digimon-digital-monsters-the-complete-seasons-1-4-collection/i.test(sourceIdentifier)) {
     const episode = normalizedFamily(fileName).match(/\bdigimon (?:tamers 1x|3x)(\d{1,2})\b/)?.[1];
@@ -595,7 +596,7 @@ export class SessionRotation {
     const classic = ['2', '10', '11', '12', '150'].includes(channel);
     const pilot = archiveIdentityPilot(channel, body.archiveProgramIdentity || body.rules?.archiveProgramIdentity);
     const movie = channel === '3' || archiveMovieChannel(channel);
-    const copyAware = pilot || movie || ['17', '18', '19', '20', '22', '151', '205', '706'].includes(channel);
+    const copyAware = pilot || movie || ['17', '18', '19', '20', '22', '151', '205', '706', '929'].includes(channel);
     const prioritizeVariety = IA_MUSIC_BALANCE_CHANNELS.has(channel) || ['15', '17', '18', '19', '20', '22', '115', '126', '127', '130', '151', '153', '154', '211', '213', '220', '223', '243', '251'].includes(channel);
     const diversity = prioritizeVariety ? { ...body.diversity, maxPerFamily: 1 } : body.diversity;
     const families = new Map();

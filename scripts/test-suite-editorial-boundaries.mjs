@@ -728,6 +728,8 @@ test('Jazz Masters shows the exact track title for reviewed concert file labels'
  assert.equal(policy.archiveMusicProgramTitle('903',track),expected);
  assert.equal(policy.archiveMusicProgramTitle('903',{...track,title:expected}),expected);
  assert.equal(policy.archiveMusicProgramTitle('902',track),track.title);
+ const parker={id:'the-art-of-charlie-parker-vol.-2-jazztone-j-1017::03 - The Art of Charlie PARKER vol. 2 - Jazztone J-1017 Side A - The Gypsy.mp3',title:'The Art of Charlie Parker Vol. 2'};
+ assert.equal(policy.archiveMusicProgramTitle('903',parker),parker.title+' · The Gypsy');
  assert.equal(policy.archiveMusicProgramTitle('903',{...track,id:track.id.replace('11-The Red Arrow','11-unknown')}),track.title);
 });
 
@@ -738,6 +740,9 @@ test('music admission rejects the confirmed mixed-format country broadcasts and 
   ['908','002-wwl-new-orleans-la-road-gang-15-september-1998-b::program.mp3',"WWL New Orleans, LA 'Road Gang'",'country music, aircheck'],
   ['908','003-nms-dick-clark-august-15-1981-disc-1-of-2::program.mp3',"Dick Clark's National Music Survey",'80s,pop,rock,country,soul'],
   ['909','00000000-0000-6253-who-is-this-man-48k::program.mp3','Who Is This Man - HMS Richards','Bible, Gospel, Radio'],
+  ['908','087335c5-4510-4be2-afb1-dfd790462ac3::program.mp3','Claudia and David 1948-09-14 The Country Auction','old time radio'],
+  ['908','gbia0433586b::program.mp3','Come o’er the stream Charlie','78rpm, Country Dance'],
+  ['909','a-different-upload::program.mp3','Complete Quran (114 Surahs) - Shakir Qasmi (with English Audio Translation) · 030 - Ar-Room','Gospel, Spiritual'],
   ['909','ifIOnlyHadABabyGrandPiano...::program.mp3','If I only had a Baby Grand piano','true story; gospel music'],
   ['909','000-adhaan-call-to-prayer::program.mp3',"Complete Qur'an - Ultimate Qari Selection",'Gospel; spiritual'],
   ['909','00000000-0000-6248-the-three-worldsof-holy-scripture-48k::program.mp3','The Three Worlds of Holy Scripture - HMS Richards Radio','Bible, Gospel, Radio'],

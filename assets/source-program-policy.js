@@ -279,28 +279,35 @@
     var title = String(item?.title || item?.meta?.title || '').trim();
     var subject = String(item?.subject || item?.subjects || item?.meta?.subject || '');
     if (station === '908') {
-      if (/^(?:clubdelcountry|01_20260414_20260414_1755|002-have-love-will-travel-part-1-20140214|002-wwl-new-orleans-la-road-gang-15-september-1998-b)$/.test(source)
+      if (/^(?:clubdelcountry|087335c5-4510-4be2-afb1-dfd790462ac3|01_20260414_20260414_1755|002-have-love-will-travel-part-1-20140214|002-wwl-new-orleans-la-road-gang-15-september-1998-b)$/.test(source)
         || /^(?:club del country|\d+ - have love will travel)(?:\s*[·—:-]|$)/i.test(title)
+        || /^claudia and david\b/i.test(title)
         || /\bdick clark.s (?:national|natural) music (?:surve?y|survery|show)\b/i.test(title)) return false;
       // The record-collection label "Folk, World & Country" also covers music
       // with no connection to the country genre. Require separate evidence.
       var broadFolkCategory = /\bfolk[\s,]+world[\s,]+(?:&|and)\s*country\b/i;
       var genre = /\b(?:country(?: and western| music| rock)|bluegrass|honky[ -]tonk|western swing|hillbilly|singing cowboy)\b/i;
-      return !broadFolkCategory.test(subject) || genre.test(subject.replace(broadFolkCategory,'')) || genre.test(title);
+      var ambiguousGenre = broadFolkCategory.test(subject) || /\bcountry dance\b/i.test(subject);
+      return !ambiguousGenre || genre.test(subject.replace(broadFolkCategory,'')) || genre.test(title);
     }
     if (/\bh\.?\s*m\.?\s*s\.?\s*richards\b/i.test(title + ' ' + subject)
-      || /^(?:ifionlyhadababygrandpiano|00\.firstlovechurchspiritualdeterminants21\.09\.14|00-srivalli-voice|0-beatitudes|000-adhaan-call-to-prayer)(?:\.*)$/.test(source)) return false;
+      || /^(?:the )?(?:complete |full |audio )?(?:audio bible|bible reading|qur['’]?an\b.*(?:surahs?|recitation|translation|qari))|\b(?:complete|full) qur['’]?an\b/i.test(title)
+      || /^(?:ifionlyhadababygrandpiano|00\.firstlovechurchspiritualdeterminants21\.09\.14|00-srivalli-voice|0-beatitudes|000-adhaan-call-to-prayer|001alfaatiha_201403)(?:\.*)$/.test(source)) return false;
     return !/(?:^|[;|,])\s*(?:sermons?|spoken word|podcasts?|bible (?:studies|study|readings?))\s*(?:[;|,]|$)/i.test(subject)
       && !/^(?:sermon|podcast|bible (?:study|reading))\s*(?:[·—:-]|$)/i.test(title);
   }
   function archiveMusicProgramTitle(channel,item) {
     var title = String(item?.title || item?.meta?.title || '').trim();
-    if (String(channel) !== '903' || !/WBEZ.*(?:1980|Chicago Jazz)|Chicago Jazz.*1980.*WBEZ/i.test(title) || title.includes(' · ')) return title;
+    if (String(channel) !== '903' || title.includes(' · ')) return title;
     var id = String(item?.identifier || item?.id || '');
     var source = String(item?.sourceIdentifier || item?.media?.sourceIdentifier || id.split('::')[0]).toLowerCase();
-    if (source !== 'red-rodney-ira-sullivan-chicago-jazz-1980-wbez' && source !== 'jay-mc-shann-wbez-1980-chicago-jazz-festival') return title;
+    var reviewedConcert = ['red-rodney-ira-sullivan-chicago-jazz-1980-wbez','jay-mc-shann-wbez-1980-chicago-jazz-festival'].includes(source);
+    var reviewedAlbum = source === 'the-art-of-charlie-parker-vol.-2-jazztone-j-1017';
+    if (!reviewedConcert && !reviewedAlbum) return title;
     var file = String(item?.media?.fileName || item?.fileName || id.split('::')[1] || '');
-    var track = /^\d{1,2}[-_ ]+(.+)\.(?:mp3|flac|ogg|m4a)$/i.exec(file.split('/').pop())?.[1];
+    var name = file.split('/').pop();
+    var track = reviewedAlbum ? /Jazztone J-1017 Side [AB] - (.+)\.(?:mp3|flac|ogg|m4a)$/i.exec(name)?.[1]
+      : /^\d{1,2}[-_ ]+(.+)\.(?:mp3|flac|ogg|m4a)$/i.exec(name)?.[1];
     if (!track || !/[a-z]{2}/i.test(track) || /^(?:unknown|track\b|part\b|untitled)/i.test(track)) return title;
     return title + ' · ' + track.replace(/_/g, ' ').trim();
   }

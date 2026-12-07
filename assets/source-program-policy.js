@@ -273,11 +273,17 @@
   }
   function archiveMusicProgramAllowed(channel,item) {
     var station = String(channel);
-    if (station !== '908' && station !== '909') return true;
+    if (!['908','909','912','920','922'].includes(station)) return true;
     var id = String(item?.identifier || item?.id || item?.meta?.identifier || '');
     var source = clean(item?.media?.sourceIdentifier || item?.sourceIdentifier || item?.meta?.sourceIdentifier || id.split('::')[0]).replace(/^ia:/i, '').toLowerCase();
     var title = String(item?.title || item?.meta?.title || '').trim();
     var subject = String(item?.subject || item?.subjects || item?.meta?.subject || '');
+
+    if (station === '912') return !/\b(?:ths (?:band|banf)|tennessee high school band|high school marching band)\b|\b(?:19)?7[0-4]ths\b/i.test((title + ' ' + source).replace(/[_-]+/g,' '));
+    if (station === '920') return !/^voices.of.christmas.past.1898.to.1922$/i.test(source)
+      && !/^voices of christmas past\s*[-—·]\s*1898\b/i.test(title);
+    if (station === '922') return source !== '04-my-phantom-limb'
+      && !/\bmichael gira\s*[-—·]\s*live\b/i.test(title);
     if (station === '908') {
       if (/^(?:clubdelcountry|087335c5-4510-4be2-afb1-dfd790462ac3|01_20260414_20260414_1755|002-have-love-will-travel-part-1-20140214|002-wwl-new-orleans-la-road-gang-15-september-1998-b)$/.test(source)
         || /^(?:club del country|\d+ - have love will travel)(?:\s*[·—:-]|$)/i.test(title)
@@ -314,7 +320,7 @@
       var vinyl = String(item?.media?.fileName || item?.fileName || id.split('::')[1] || '').split('/').pop();
       var side = /disc\d+side([12])\.(?:flac|mp3)$/i.exec(vinyl)?.[1];
       var song = /^\d{2}\.\d{2}\.\s+(.+)\.(?:flac|mp3)$/i.exec(vinyl)?.[1];
-      return side ? title + ' · Side ' + side : song ? title + ' · ' + song : title;
+      return side ? title + ' · Side ' + side : song?.trim() ? title + ' · ' + song.trim() : title;
     }
     if (!reviewedConcert && !reviewedAlbum) return title;
     var file = String(item?.media?.fileName || item?.fileName || id.split('::')[1] || '');

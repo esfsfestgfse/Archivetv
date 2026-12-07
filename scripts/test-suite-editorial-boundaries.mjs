@@ -766,6 +766,24 @@ test('music admission rejects the confirmed mixed-format country broadcasts and 
 test('Vintage Pop labels the actual record side or track in the guide',()=>{
  const parent='lp_a-swingin-love-affair_peter-palmer-and-his-orchestra-with-voi_0';
  assert.equal(policy.archiveMusicProgramTitle('913',{id:parent+'::disc1/'+parent+'_disc1side2.flac',title:"A Swingin' Love Affair"}),"A Swingin' Love Affair · Side 2");
- const id="lp_music-to-remember-in-the-mood_rita-robbins-mel-baxter-lewis-everettes::disc1/02.01. I'm In The Mood For Love.mp3";
+ const id="lp_music-to-remember-in-the-mood_rita-robbins-mel-baxter-lewis-everettes::disc1/02.01. I'm In The Mood For Love .mp3";
  assert.equal(policy.archiveMusicProgramTitle('913',{id,title:'Music To Remember - In The Mood'}),"Music To Remember - In The Mood · I'm In The Mood For Love");
+});
+
+
+test('music queues reject the observed off-genre school band, mixed holiday history and underground rock collections',()=>{
+ const cases=[
+  ['912','00-1974-ths-band-1974-ths-band-spring-concert-complete-album','00 1974 THS Band 1974 THS Band Spring Concert Complete Album','Classical,Marching Band'],
+  ['912','00-70-71-24-48-1970-71ths-2','00 70 71 24 48 1970 71ths 2','Classical,Marching Band'],
+  ['920','Voices_of_Christmas_Past_1898_to_1922','Voices of Christmas Past - 1898 to 1922','christmas; vintage; phonograph'],
+  ['922','04-my-phantom-limb','Michael Gira - Live (1987-2025)','neofolk; country music; noise; avant garde'],
+ ];
+ for(const [channel,source,title,subject] of cases) {
+  const item={id:source+'::file.mp3',title,subject,media:{type:'audio',url:'https://archive.org/download/'+source+'/file.mp3'}};
+  assert.equal(catalogFallbackAllowed(item,{channel,mediaTypes:['audio']}),false,title);
+  assert.equal(qualifyIaFileRecord(item,{channel,mediaTypes:['audio']}).accepted,false,title);
+ }
+ assert.equal(policy.archiveMusicProgramAllowed('922',{title:"They Don't Tell Lies on the Miramichi",subject:'country music; bluegrass'}),true);
+ assert.equal(policy.archiveMusicProgramAllowed('912',{title:'Arno Schellenberg — The Magic Flute',subject:'opera'}),true);
+ assert.equal(policy.archiveMusicProgramAllowed('921',{title:'Hiroshima by John Hersey : 1948-08-06'}),true);
 });

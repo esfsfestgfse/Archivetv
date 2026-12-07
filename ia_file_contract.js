@@ -1172,7 +1172,7 @@ export function qualifyIaFileRecord(raw, rules = {}, now = Date.now()) {
   if (item.verification === 'failed' || raw.playability === 'failed') return reject('failed-media');
   const transportValid = item.verification === 'transport' && item.verifiedAt > 0 && now - item.verifiedAt <= 86400_000 && item.verifiedAt <= now + 60_000;
   if (type === 'audio') {
-    if (['124', '575', '905', '908', '909'].includes(String(rules.channel)) && !iaReviewedFileAllowed(item, rules.channel)) return reject('off-genre-reviewed-collection');
+    if (['124', '575', '905', '908', '909', '912', '920', '922'].includes(String(rules.channel)) && !iaReviewedFileAllowed(item, rules.channel)) return reject('off-genre-reviewed-collection');
     if (rules.iaRepair === true && rules.requireTransport !== false && !transportValid) return reject('unverified-transport', true);
     return { accepted: !Array.isArray(rules.mediaTypes) || !rules.mediaTypes.length || rules.mediaTypes.includes('audio'), reason: 'audio-contract', item };
   }

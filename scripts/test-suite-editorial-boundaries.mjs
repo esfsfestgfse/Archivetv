@@ -743,6 +743,8 @@ test('music admission rejects the confirmed mixed-format country broadcasts and 
   ['908','087335c5-4510-4be2-afb1-dfd790462ac3::program.mp3','Claudia and David 1948-09-14 The Country Auction','old time radio'],
   ['908','gbia0433586b::program.mp3','Come o’er the stream Charlie','78rpm, Country Dance'],
   ['909','a-different-upload::program.mp3','Complete Quran (114 Surahs) - Shakir Qasmi (with English Audio Translation) · 030 - Ar-Room','Gospel, Spiritual'],
+  ['909','william-gurnall-complete-armour::program.mp3','The Christian in Complete Armour by William Gurnall Dated 1655 - read by Peter-John Parisis · 00066 Eph 6 v 14c Ch 14','Christian; Gospel; Spiritual'],
+  ['909','spiritual-message::program.mp3','The Last Hour','Gospel; Spiritual; Christian'],
   ['909','ifIOnlyHadABabyGrandPiano...::program.mp3','If I only had a Baby Grand piano','true story; gospel music'],
   ['909','000-adhaan-call-to-prayer::program.mp3',"Complete Qur'an - Ultimate Qari Selection",'Gospel; spiritual'],
   ['909','00000000-0000-6248-the-three-worldsof-holy-scripture-48k::program.mp3','The Three Worlds of Holy Scripture - HMS Richards Radio','Bible, Gospel, Radio'],

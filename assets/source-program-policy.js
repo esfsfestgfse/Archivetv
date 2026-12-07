@@ -293,8 +293,13 @@
     if (/\bh\.?\s*m\.?\s*s\.?\s*richards\b/i.test(title + ' ' + subject)
       || /^(?:the )?(?:complete |full |audio )?(?:audio bible|bible reading|qur['’]?an\b.*(?:surahs?|recitation|translation|qari))|\b(?:complete|full) qur['’]?an\b/i.test(title)
       || /^(?:ifionlyhadababygrandpiano|00\.firstlovechurchspiritualdeterminants21\.09\.14|00-srivalli-voice|0-beatitudes|000-adhaan-call-to-prayer|001alfaatiha_201403)(?:\.*)$/.test(source)) return false;
-    return !/(?:^|[;|,])\s*(?:sermons?|spoken word|podcasts?|bible (?:studies|study|readings?))\s*(?:[;|,]|$)/i.test(subject)
-      && !/^(?:sermon|podcast|bible (?:study|reading))\s*(?:[·—:-]|$)/i.test(title);
+    if (/(?:^|[;|,])\s*(?:sermons?|spoken word|podcasts?|audio[ -]?books?|religious broadcasts?|bible (?:studies|study|readings?))\s*(?:[;|,]|$)/i.test(subject)
+      || /\b(?:read by|narrated by|audio[ -]?books?|scripture readings?|gospel of (?:matthew|mark|luke|john)|bible (?:studies|study|readings?))\b|^(?:sermon|podcast)\s*[:·—-]/i.test(title)) return false;
+    // "Gospel", "Bible", and "spiritual" are also topical tags for speech.
+    // Require music evidence beyond those tags, or a credited gospel act.
+    var evidence = [title,subject,item?.creator,item?.artist,item?.meta?.creator,item?.media?.sourceTitle,source].filter(Boolean).join(' ').replace(/[_-]+/g,' ');
+    return /\b(?:gospel (?:music|songs?|choirs?|concerts?|quartets?|albums?|vocals?|spirituals?|sacred music|sacred songs?)|(?:southern|black|urban|contemporary|country|bluegrass) gospel|sacred (?:music|songs?)|spirituals|hymns?|praise (?:and worship|worship)|worship music|choral|choir)\b/i.test(evidence)
+      || /\b(?:mahalia jackson|sister rosetta tharpe|andr[aá][eé] crouch|clara ward|soul stirrers|theophilus sunday|dunamis voices|travis greene|the hoppers|dixie hummingbirds|staple singers|shirley caesar|fisk jubilee singers|(?:bebe|cece) winans|kirk franklin|washington phillips|blackwood brothers|golden gate quartet|edwin hawkins|walter hawkins|mighty clouds of joy|mr\.? m (?:&|and) revelation)\b/i.test(evidence);
   }
   function archiveMusicProgramTitle(channel,item) {
     var title = String(item?.title || item?.meta?.title || '').trim();

@@ -282,8 +282,8 @@
     var musicText = [title,subject,item?.creator,item?.artist,item?.collection,item?.meta?.creator,item?.meta?.collection,source].filter(Boolean).join(' ').replace(/[_-]+/g,' ');
     if (station === '912') {
       if (/^(?:00-srivalli-voice|001pilotorgrandtheftaudience|002-svoboda-simfoniya-v-proze)$/.test(source) || /\b(?:ths\s*(?:band|banf|mp\s*3)|tennessee high school band|high school marching band|breakcore|castlevania)\b|\b(?:19)?7[0-4]ths\b|брейкор/i.test(musicText)) return false;
-      if (/\b(?:marching band|audio[ -]?book|podcast|spoken word|devotional introduction|symphony (?:in prose|muprose)|great gildersleeve)\b/i.test(musicText)) return false;
-      return /\b(?:classical (?:music|recording|album|guitar|orchestral)|baroque|symphon(?:y|ies|ie)|concerto|opera|operatic|adagio|sonata|chamber music|string quartet|piano recital|bach|mozart|beethoven|tchai?kovsky|mahler|prokofiev|schubert|haydn|grieg|h[aä]ndel|vivaldi|debussy|brahms|chopin)\b/i.test(musicText) || (!/^\d+$/.test(title) && /\bclassical\b/i.test(subject));
+      if (/\b(?:marching band|audio[ -]?book|podcast|spoken word|devotional introduction|symphony (?:in prose|muprose)|great gildersleeve)\b/i.test(musicText) || /\b(?:interviews?|video ?games?|sega saturn|playstation|nintendo)\b/i.test(title)) return false;
+      return /\b(?:classical (?:music|recording|album|guitar|orchestral)|baroque music|symphon(?:y|ies|ie)|concerto|opera|operatic|adagio|sonata|chamber music|string quartet|piano recital|bach|mozart|beethoven|tchai?kovsky|mahler|prokofiev|schubert|haydn|grieg|h[aä]ndel|vivaldi|debussy|brahms|chopin)\b/i.test(musicText) || /(?:^|[;|,])\s*(?:classical|baroque)\s*(?:[;|,]|$)/i.test(subject) && /\b(?:orchestra|ensemble|piano|violin|cello|recital|soprano|tenor|quartet|78\s*rpm)\b/i.test(musicText);
     }
     if (station === '913') {
       return !/\b(?:drum corps|world championships|marching band|classical guitar|audio[ -]?book|podcast|spoken word)\b/i.test(musicText)

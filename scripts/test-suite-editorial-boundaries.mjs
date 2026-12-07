@@ -786,6 +786,9 @@ test('music queues reject the observed off-genre school band, mixed holiday hist
   ['922','nms1981',"Dick Clark’s National Music Survey",'country; rock; soul'],
   ['912','002-svoboda-simfoniya-v-proze','Rusununguko. Symphony muprose','symphony'],
   ['912','000213023102','000213023102','classical'],
+  ['912','004-chapter-5_202312','Thucydides - The Peloponesian War','Thucydides,Classical Athens,Classical Greece,Classical History'],
+  ['912','005-InterviewGaryJustiss','#005 - Interview: Gary Justiss','architecture;design;new urbanism;modern;classical'],
+  ['912','0074-jpc-ost','Baroque (Sega Saturn) Soundtrack','ost'],
   ['912','gildersleeve','Great Gildersleeve 1949-02-23 Gildy the Opera Star','old-time radio'],
  ];
  for(const [channel,source,title,subject] of cases) {

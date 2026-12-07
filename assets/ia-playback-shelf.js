@@ -128,6 +128,13 @@
     var route = archiveUrlParts(url);
     return route && route.source === id.replace(/^ia:/i, '') ? route.source + '::' + route.file : id;
   }
+  function nativeMediaURL(channel,item,url) {
+    if (String(channel) !== '927' || !url || url.includes('#') || query.get('castReceiver') === '1') return url;
+    var id = resolvedFileIdentity(item.identifier || item.id,url);
+    if (!archiveRoute({identifier:id},url)) return url;
+    var start = window.RealSignalSourcePrograms?.archiveProgramOpening?.(channel,id)?.start;
+    return start > 0 ? url + '#t=' + start : url;
+  }
   function sameFileAlternate(item) {
     var route = archiveRoute(item, (item.media || item).url);
     if (!route || route.host === 'archive.org') return '';
@@ -300,7 +307,7 @@
   }
   window.RealSignalIAShelf = {
     enabled: enabled, fullRollout: wholeLineup, enabledForChannel: enabledForChannel, beginTune: beginTune, fallbackForChannel: fallbackForChannel, create: create, lifecycle: lifecycle, sameFileAlternate: sameFileAlternate,
-    identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup,
+    nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup,
     tracksRoutes: tracksRoutes, rankedMedia: rankedMedia, recordRoute: recordRoute, warmMirror: warmMirror,
     queue: function (body) {
       var prepared = query.get('iaPrepared');

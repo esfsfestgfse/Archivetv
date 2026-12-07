@@ -203,7 +203,6 @@ function classicDecade(item, channel) {
 
 
 // These exact tapes repeatedly held up startup or a decoded guide backup.
-const SOUL_TRAIN_LATE_START_FILE = "SoulTrain-Episode15WithChampaignDeBarge-5141983::Soul Train with Champaign DeBarge.mp4";
 const VHS_LATE_START_FILES = new Set([
   '01-14-1997-wtol-cbs-tape-3pt-1yr-2026::01-14-1997-Wtol-cbs-tape3pt1yr2026.mp4',
   'vintage-commercials-t42a-wpwr-tng-neutral-zone-abc-twin-peaks-may-1990-part-1::tape.mp4',
@@ -730,7 +729,7 @@ export class SessionRotation {
     const cycleGeneration = (current.cycleGeneration || 0) + (cycleReset ? 1 : 0);
     if (cycleReset) { seen.clear(); seenEpisodes.clear(); sportsSeen.clear(); fresh = eligible; reserved = []; }
     const selected = reserved.map(id => byId.get(id)).filter(Boolean);
-    const soulTrainSlow = channel === "927" && (item => anExactFile(item) === SOUL_TRAIN_LATE_START_FILE);
+    const soulTrainSlow = channel === "927" && (item => SourcePrograms.archiveProgramOpening(channel,anExactFile(item))?.audioBeforePicture === true);
     let relaxed = false;
     if (body.mode === "reserve") {
       // Keep the slow transfer available near exhaustion, but do not let

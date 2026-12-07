@@ -16,13 +16,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RealSignal">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>REALSIGNAL · Retro Cable 7.6.80</title>
+<title>REALSIGNAL · Retro Cable 7.6.81</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
 <script src="assets/ok-embed-runtime.js?v=7.5.10"></script>
-<script src="assets/ia-playback-shelf.js?v=7.6.80"></script>
+<script src="assets/ia-playback-shelf.js?v=7.6.81"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.2.19"></script>
@@ -1727,7 +1727,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
 <script src="assets/weather-networks.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-local.css?v=7.0.0">
 <script src="assets/weather-local.js?v=7.0.0"></script>
-<script src="assets/source-program-policy.js?v=7.6.80"></script>
+<script src="assets/source-program-policy.js?v=7.6.81"></script>
 <script src="assets/peertube-media.js?v=7.0.0"></script>
 </head>
 <body>
@@ -1741,7 +1741,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    treated as fatal, ever, and (2) once the app finishes its first successful boot, later errors are
    logged quietly instead of taking over the screen -- the app clearly isn't "failed to start" if
    it already started. */
-window.__ATV_BUILD="7.6.80-mobile-retro-cable";
+window.__ATV_BUILD="7.6.81-mobile-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -7712,7 +7712,7 @@ function stageIAMediaWarmer(ch,item,pl,onStall){
       },{once:true});
     }
     watchStall(warmer);
-    el.src=pl.url;el.load();
+    el.src=window.RealSignalIAShelf?.nativeMediaURL?.(ch.num,item,pl.url)||pl.url;el.load();
     while(iaMediaWarmerOrder.length>IA_MEDIA_WARM_MAX)releaseIAMediaWarmer(iaMediaWarmerOrder[0],false);
     nlog("first-frame",true,"staging CH "+ck);
   }catch(e){releaseIAMediaWarmer(key,false);}
@@ -10733,7 +10733,9 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
   const warStart=archiveHandoff?.sameFileMirror;
   const av=acquireVideo(staged,preservePicture||!!warStart||archiveHandoff?.privateStart===true), v=av.v, sig=av.sig; /* stage cold media behind the outgoing picture, then swap atomically */
   const sourceHls=!staged&&!isAudio&&ch&&ch.source==="v2preview"&&/peertube|nascar classics/i.test(String(it.provider||""))&&/\.m3u8(?:[?#]|$)/i.test(it.url)&&window.RealSignalPeerTubeMedia;
-  if(!sourceHls&&(!staged||(learnRoute&&staged.readyState<2&&staged.src!==it.url)))v.src=it.url; v.autoplay=true; v.controls=!isAudio; v.playsInline=true; v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");
+  const nativeURL=url=>isAudio||it.isAd||it.isSignoff?url:(routeHealth?.nativeMediaURL?.(ch.num,it,url)||url);
+  const primaryURL=nativeURL(it.url);
+  if(!sourceHls&&(!staged||(learnRoute&&staged.readyState<2&&staged.src!==primaryURL)))v.src=primaryURL; v.autoplay=true; v.controls=!isAudio; v.playsInline=true; v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");
   v.muted=muted||((Date.now()-lastGesture)>4000); /* 1.2.2: fresh gesture -> audible start; stale -> deliberate muted start, healed below */
   v.volume=vol;
   if(typeof window.__rsCastPublishMedia==="function")window.__rsCastPublishMedia(it,ch);
@@ -10905,8 +10907,8 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
   v.addEventListener("loadeddata",()=>{ if(sportsControl&&sportsControl.seekSeconds>0){try{v.currentTime=Math.min(sportsControl.seekSeconds,Math.max(0,Number(v.duration)-1));}catch(e){}}else if(resumeSeekSec>0){ try{v.currentTime=resumeSeekSec;}catch(e){} resumeSeekSec=0; } },{signal:sig});
   // Older catalog rows can have a verified direct URL without its same-file download route.
   const archiveAlternate=boundedIaStart&&!(sportsControl&&archiveHandoff)?window.RealSignalIAShelf?.sameFileAlternate?.(it):"";
-  const initialRoute=learnRoute?v.src:it.url;
-  const altQ=warStart?(alternateWarRoute?[alternateWarRoute.url]:[]):prepared||sportsControl&&archiveHandoff?[]:(learnRoute?[it.url]:[]).concat(it.alts||(it.alt?[it.alt]:[]),archiveAlternate).filter(function(url,index,all){return url&&url!==initialRoute&&all.indexOf(url)===index;}).slice(0,boundedIaStart?1:8);
+  const initialRoute=learnRoute?v.src:primaryURL;
+  const altQ=warStart?(alternateWarRoute?[alternateWarRoute.url]:[]):prepared||sportsControl&&archiveHandoff?[]:(learnRoute?[it.url]:[]).concat(it.alts||(it.alt?[it.alt]:[]),archiveAlternate).map(nativeURL).filter(function(url,index,all){return url&&url!==initialRoute&&all.indexOf(url)===index;}).slice(0,boundedIaStart?1:8);
   function tryAlternate(){if(done||my!==token||!powered||!altQ.length||warStart&&!warStartActive()||archiveHandoff?.startDeadline&&Date.now()>=archiveHandoff.startDeadline)return false;const nx=altQ.shift();try{nlog("video",true,"retrying the same program on an alternate origin");if(learnRoute)routeStarted=performance.now();v.src=nx;v.load();}catch(e){}if(boundedIaStart){if(nativeAudit)nativeAudit("archive-same-file-retry",{id:it.id});armStart(fastUnlisted?1600:3500);}tryPlay();return true;}
   v.addEventListener("error",()=>{try{nlog("video",false,"err"+((v.error&&v.error.code)||"?")+" "+((v.src||"").split("/").pop().slice(-40)));}catch(e){}
     if(it.isAd&&done&&finishAd())return;

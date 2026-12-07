@@ -271,6 +271,17 @@
     if (item.canonicalProgramKey && episode) revised.canonicalProgramKey = seriesId + ':' + episode;
     return revised;
   }
+  // Measured from the selected transfers, in media seconds. The offset is
+  // before the earliest audible sample and never removes program content.
+  var SOUL_TRAIN_OPENINGS = Object.freeze({
+    'SoulTrain-Episode15WithChampaignDeBarge-5141983::Soul Train with Champaign DeBarge.mp4': {start:5.8},
+    'soul-train-season-14-episode-15-with-whodini-and-teena-marie::Soul Train - Season 14 - Episode 15 - with Whodini and Teena Marie.mp4': {start:5.3},
+    'SoulTrainWithTheFatBoysTheTemptations151985::Soul Train with The Fat Boys The Temptations 1 5 1985.mp4': {start:5.85},
+    'soul-train-aired-on-may-19-1979-with-the-gap-band-carrie-lucas-gq::Soul Train - aired on May 19, 1979 - with The Gap Band, Carrie Lucas & GQ.mp4': {start:5.25,audioBeforePicture:true}
+  });
+  function archiveProgramOpening(channel,fileId) {
+    return String(channel) === '927' && Object.hasOwn(SOUL_TRAIN_OPENINGS,fileId) ? SOUL_TRAIN_OPENINGS[fileId] : null;
+  }
   function archiveJazzMaster(item) {
     var id = String(item?.identifier || item?.id || '');
     var credit = [item?.title || item?.meta?.title, item?.artist, item?.creator, item?.meta?.creator,
@@ -532,6 +543,6 @@
     }
     return balanced.concat(unknown);
   }
-  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveJazzMaster:archiveJazzMaster, archiveMusicProgramKey:archiveMusicProgramKey, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
+  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveJazzMaster:archiveJazzMaster, archiveMusicProgramKey:archiveMusicProgramKey, archiveProgramOpening:archiveProgramOpening, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

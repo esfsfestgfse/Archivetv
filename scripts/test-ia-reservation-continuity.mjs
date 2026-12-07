@@ -455,8 +455,8 @@ test('jazz masters and early phonograph queues use the lead performer across cre
 
 
 test('Soul Train leaves a measured slow transfer behind other unseen episodes without losing it', async()=>{
- const bad='SoulTrain-Episode15WithChampaignDeBarge-5141983',file='Soul Train with Champaign DeBarge.mp4';
- const late={identifier:bad+'::'+file,title:'Soul Train · Champaign and DeBarge',media:{url:'https://archive.org/download/'+bad+'/'+encodeURIComponent(file)}};
+ const bad='soul-train-aired-on-may-19-1979-with-the-gap-band-carrie-lucas-gq',file='Soul Train - aired on May 19, 1979 - with The Gap Band, Carrie Lucas & GQ.mp4';
+ const late={identifier:bad+'::'+file,title:'Soul Train · The Gap Band, Carrie Lucas & GQ',media:{url:'https://archive.org/download/'+bad+'/'+encodeURIComponent(file)}};
  const others=[item('Soul Train',1),item('Soul Train',2),item('Soul Train',3)];
  const r=new SessionRotation(rotationContext({catalog:[late,...others],reserved:[late.identifier],seen:[],cursor:0}),{});
  const body={mode:'reserve',stationChannel:'927',items:[],count:3};

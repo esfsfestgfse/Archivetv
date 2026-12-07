@@ -44,7 +44,7 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
   });
 }
 function runtime(search = '?iaRepair=1', pilot = '', castConnected, localStorage, clock = Date, iaViewerRecentIds) {
-  const scope = { window: { __rsCastIsConnected: castConnected }, URL, URLSearchParams, location: { search }, document: { querySelector: () => pilot ? { content: pilot } : null }, Date:clock, localStorage, iaViewerRecentIds, Promise, setTimeout, clearTimeout };
+  const scope = { window: { __rsCastIsConnected: castConnected, RealSignalSourcePrograms: require('../assets/source-program-policy.js') }, URL, URLSearchParams, location: { search }, document: { querySelector: () => pilot ? { content: pilot } : null }, Date:clock, localStorage, iaViewerRecentIds, Promise, setTimeout, clearTimeout };
   vm.createContext(scope);
   vm.runInContext(fs.readFileSync(path.join(root, 'assets/ia-playback-shelf.js'), 'utf8'), scope);
   return scope.window.RealSignalIAShelf;
@@ -972,4 +972,23 @@ test('Pitch fallback recognizes the exact played Archive file returned under its
   assert.equal(shelf.repeatInIdentityFallback('63', 'world-cup', mirror.replace('March', 'April')), false);
   assert.equal(shelf.repeatInIdentityFallback('63', 'another-parent', mirror), false);
   assert.equal(shelf.repeatInIdentityFallback('63', 'world-cup', mirror.replace('archive.org', 'archive.org.example.com')), false);
+});
+
+
+test('Soul Train native playback skips only the verified silent intro of the exact transfer',()=>{
+ const parent='SoulTrain-Episode15WithChampaignDeBarge-5141983';
+ const file='Soul Train with Champaign DeBarge.mp4';
+ const id=parent+'::'+file;
+ const path=parent+'/'+encodeURIComponent(file);
+ const direct='https://ia801508.us.archive.org/22/items/'+path;
+ const mirror='https://archive.org/download/'+path;
+ const native=runtime().nativeMediaURL;
+ assert.equal(native(927,{id},direct),direct+'#t=5.8');
+ assert.equal(native('927',{identifier:parent},mirror),mirror+'#t=5.8','an older bare parent can resolve its actual selected file');
+ assert.equal(native(927,{id},mirror+'#t=88'),mirror+'#t=88','respect an explicit playback position');
+ assert.equal(native(927,{id},direct.replace('.mp4','.ia.mp4')),direct.replace('.mp4','.ia.mp4'));
+ assert.equal(native(927,{id:'wrong::'+file},direct),direct);
+ assert.equal(native(927,{id},direct.replace('archive.org','example.invalid')),direct.replace('archive.org','example.invalid'));
+ assert.equal(native(922,{id},direct),direct);
+ assert.equal(runtime('?castReceiver=1').nativeMediaURL(927,{id},direct),direct);
 });

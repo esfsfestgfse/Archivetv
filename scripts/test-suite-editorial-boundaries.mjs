@@ -777,6 +777,11 @@ test('music queues reject the observed off-genre school band, mixed holiday hist
   ['912','00-70-71-24-48-1970-71ths-2','00 70 71 24 48 1970 71ths 2','Classical,Marching Band'],
   ['920','Voices_of_Christmas_Past_1898_to_1922','Voices of Christmas Past - 1898 to 1922','christmas; vintage; phonograph'],
   ['922','04-my-phantom-limb','Michael Gira - Live (1987-2025)','neofolk; country music; noise; avant garde'],
+  ['912','00-ths-mp-3-19662-la-forza-del-destino','00 THS MP 3 19662 La Forza Del Destino','marching band,classical'],
+  ['912','baroque-electronic','БАРОККО БРЕЙКОР Concerto For The Broken','Classical; Electronic'],
+  ['913','dca-marching','Drum Corps Associates - 1999 DCA World Championships','Pop; Drum Corps'],
+  ['920','jack-benny-program','The Jack Benny Program 1942-01-11 From March Field','Old Time Radio'],
+  ['922','clubdelcountry','Club del Country — Part 144','country music bluegrass honky tonk americana radio'],
  ];
  for(const [channel,source,title,subject] of cases) {
   const item={id:source+'::file.mp3',title,subject,media:{type:'audio',url:'https://archive.org/download/'+source+'/file.mp3'}};
@@ -785,5 +790,7 @@ test('music queues reject the observed off-genre school band, mixed holiday hist
  }
  assert.equal(policy.archiveMusicProgramAllowed('922',{title:"They Don't Tell Lies on the Miramichi",subject:'country music; bluegrass'}),true);
  assert.equal(policy.archiveMusicProgramAllowed('912',{title:'Arno Schellenberg — The Magic Flute',subject:'opera'}),true);
+ assert.equal(policy.archiveMusicProgramAllowed('920',{title:'Bennie Motens Kansas City Shuffle',subject:'78 rpm'}),true);
+ assert.equal(policy.archiveMusicProgramAllowed('913',{title:'A Swingin\' Love Affair',subject:'Jazz Pop Vocal Easy Listening'}),true);
  assert.equal(policy.archiveMusicProgramAllowed('921',{title:'Hiroshima by John Hersey : 1948-08-06'}),true);
 });

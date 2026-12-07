@@ -824,7 +824,7 @@ test('audio runtime and geometry exemptions do not admit a failed transport', as
 
 test('strict audio still requires recent successful transport verification', async () => {
   const [, { qualifyIaFileRecord }] = await modules;
-  const item = { identifier: 'radio', media: { type: 'audio', url: 'https://archive.org/download/radio/program.mp3' } };
+  const item = { identifier: 'radio', subject: '78 rpm', media: { type: 'audio', url: 'https://archive.org/download/radio/program.mp3' } };
   const rules = { iaRepair: true, channel: '920', mediaTypes: ['audio'] };
   assert.equal(qualifyIaFileRecord(item, rules).accepted, false);
   assert.equal(qualifyIaFileRecord({ ...item, media: { ...item.media, verification: 'transport', verifiedAt: Date.now() } }, rules).accepted, true);

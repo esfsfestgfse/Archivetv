@@ -273,17 +273,28 @@
   }
   function archiveMusicProgramAllowed(channel,item) {
     var station = String(channel);
-    if (!['908','909','912','920','922'].includes(station)) return true;
+    if (!['908','909','912','913','920','922'].includes(station)) return true;
     var id = String(item?.identifier || item?.id || item?.meta?.identifier || '');
     var source = clean(item?.media?.sourceIdentifier || item?.sourceIdentifier || item?.meta?.sourceIdentifier || id.split('::')[0]).replace(/^ia:/i, '').toLowerCase();
     var title = String(item?.title || item?.meta?.title || '').trim();
     var subject = String(item?.subject || item?.subjects || item?.meta?.subject || '');
 
-    if (station === '912') return !/\b(?:ths (?:band|banf)|tennessee high school band|high school marching band)\b|\b(?:19)?7[0-4]ths\b/i.test((title + ' ' + source).replace(/[_-]+/g,' '));
-    if (station === '920') return !/^voices.of.christmas.past.1898.to.1922$/i.test(source)
-      && !/^voices of christmas past\s*[-—·]\s*1898\b/i.test(title);
-    if (station === '922') return source !== '04-my-phantom-limb'
-      && !/\bmichael gira\s*[-—·]\s*live\b/i.test(title);
+    var musicText = [title,subject,item?.creator,item?.artist,item?.collection,item?.meta?.creator,item?.meta?.collection,source].filter(Boolean).join(' ').replace(/[_-]+/g,' ');
+    if (station === '912') {
+      if (source === '00-srivalli-voice' || /\b(?:ths\s*(?:band|banf|mp\s*3)|tennessee high school band|high school marching band|breakcore|castlevania)\b|\b(?:19)?7[0-4]ths\b|брейкор/i.test(musicText)) return false;
+      if (/\b(?:marching band|audio[ -]?book|podcast|spoken word|devotional introduction)\b/i.test(musicText)) return false;
+      return /\b(?:classical(?: music| recording| album| guitar)?|baroque|symphon(?:y|ies|ie)|concerto|opera|operatic|adagio|sonata|chamber music|string quartet|piano recital|bach|mozart|beethoven|tchai?kovsky|mahler|prokofiev|schubert|haydn|grieg|h[aä]ndel|vivaldi|debussy|brahms|chopin)\b/i.test(musicText);
+    }
+    if (station === '913') {
+      return !/\b(?:drum corps|world championships|marching band|classical guitar|audio[ -]?book|podcast|spoken word)\b/i.test(musicText)
+        && /\b(?:traditional pop|pop vocal|vintage pop|popular music|easy listening|beautiful music|standards|vocal jazz|crooners?|torch songs?|american songbook|tin pan alley|cabaret|big band vocals?|sinatra|bing crosby|dean martin|nat king cole|ella fitzgerald|doris day|astrud gilberto|peggy lee|julie london)\b/i.test(musicText);
+    }
+    if (station === '920') {
+      return !/^voices.of.christmas.past.1898.to.1922$/i.test(source) && !/^voices of christmas past\s*[-—·]\s*1898\b/i.test(title)
+        && /\b(?:78\s*rpm|georgeblood|shellac|gramophone|victrola|phonograph|edison (?:cylinder|diamond disc))\b/i.test(musicText);
+    }
+    if (station === '922') return source !== '04-my-phantom-limb' && source !== 'clubdelcountry'
+      && !/\b(?:michael gira|delmore brothers|club del country)\b/i.test(musicText);
     if (station === '908') {
       if (/^(?:clubdelcountry|087335c5-4510-4be2-afb1-dfd790462ac3|01_20260414_20260414_1755|002-have-love-will-travel-part-1-20140214|002-wwl-new-orleans-la-road-gang-15-september-1998-b)$/.test(source)
         || /^(?:club del country|\d+ - have love will travel)(?:\s*[·—:-]|$)/i.test(title)

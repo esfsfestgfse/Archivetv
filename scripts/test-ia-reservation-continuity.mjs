@@ -427,7 +427,10 @@ test('Jukebox 78 and Fallout Radio reserve different acts or shows when alternat
  const song=(s,n)=>({identifier:s.replaceAll(' ','-')+'::'+n+'.mp3',title:s+' — Recording '+n,media:{type:'audio',url:'https://archive.org/download/music/'+n+'.mp3'}});
  for(const [channel,acts] of [['920',['Abe Lyman','Paul Whiteman','Bennie Moten']],['921',['X Minus One','Suspense','Dimension X']]]){
   const items=[song(acts[0],1),song(acts[0],2),song(acts[1],3),song(acts[2],4)];
-  for(const it of items)it.media.url='https://archive.org/download/'+it.identifier.replace('::','/');
+  for(const it of items){
+   it.media.url='https://archive.org/download/'+it.identifier.replace('::','/');
+   if(channel==='920')it.subject='78 rpm';
+  }
   const r=new SessionRotation(rotationContext(),{});
   const result=await (await call(r,{mode:'reserve',items,rules:{channel,mediaTypes:['audio']},count:3})).json();
   assert.equal(new Set(result.items.map(it=>it.title.split(' — ')[0])).size,3,channel);

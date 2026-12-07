@@ -251,12 +251,13 @@ function lateNightHost(item) {
   return '';
 }
 
-const IA_MUSIC_BALANCE_CHANNELS = new Set(['901', '903', '905', '908', '909', '913', '914', '919', '920', '921']);
+const IA_MUSIC_BALANCE_CHANNELS = new Set(['901', '903', '905', '908', '909', '913', '914', '919', '920', '921', '922']);
 function archiveFamilyId(item, channel) {
   if (IA_MUSIC_BALANCE_CHANNELS.has(channel)) {
     const creator = Array.isArray(item.creator) ? item.creator[0] : item.creator;
     const prefix = String(item.title || '').match(/^(.+?)\s+[·—]\s+/)?.[1];
     const credit = normalizedFamily(item.artist || creator || prefix || '');
+    if (channel === '922' && /\bmark heard\b/i.test(item.title || '')) return 'performer:mark heard';
     if (credit && !/\b(?:archive|various|collection|compilation|unknown)\b/.test(credit)) return 'performer:' + credit;
   }
   if (channel === '243' || channel === '251') {

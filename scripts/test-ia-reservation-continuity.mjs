@@ -410,3 +410,15 @@ test('film credits outrank Archive upload years and documentary extras stay off 
  assert.ok(archiveMovieAllowed({title:'The Woman in Black 2: Angel of Death (2014)',subject:'Hammer Films'},'124'));
  assert.equal(archiveMovieAllowed({title:'Dracula Hammer Horror Film Anthology · #2 The Brides of Dracula (1960)',year:2021},'124'),true);
 });
+
+test('music reservations prioritize unseen artists across separately uploaded albums',async()=>{
+ const music=(parent,title)=>({identifier:parent+'::track.mp3',title,seriesId:parent,media:{type:'audio',url:'https://archive.org/download/'+parent+'/track.mp3'}});
+ const a=music('elvis-golden-records','Elvis Presley — Golden Records Vol. 2');
+ const b=music('elvis-live-midnight','Elvis Presley — Midnight Show');
+ const c=music('pink-floyd-live','Pink Floyd — Live at Wembley');
+ const d=music('chuck-berry-live','Chuck Berry — Live in Concert');
+ const r=new SessionRotation(rotationContext({catalog:[a,b,c,d],seen:[a.identifier],reserved:[c.identifier],cursor:0}),{});
+ const body=await (await call(r,{mode:'reserve',items:[],rules:{channel:'901',mediaTypes:['audio']},count:2})).json();
+ assert.deepEqual(body.items.map(x=>x.identifier).sort(),[c.identifier,d.identifier].sort());
+ assert.equal(body.catalogSize,4);
+});

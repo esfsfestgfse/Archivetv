@@ -251,7 +251,14 @@ function lateNightHost(item) {
   return '';
 }
 
+const IA_MUSIC_BALANCE_CHANNELS = new Set(['901', '903', '905', '908', '909']);
 function archiveFamilyId(item, channel) {
+  if (IA_MUSIC_BALANCE_CHANNELS.has(channel)) {
+    const creator = Array.isArray(item.creator) ? item.creator[0] : item.creator;
+    const prefix = String(item.title || '').match(/^(.+?)\s+[·—]\s+/)?.[1];
+    const credit = normalizedFamily(item.artist || creator || prefix || '');
+    if (credit && !/\b(?:archive|various|collection|compilation|unknown)\b/.test(credit)) return 'performer:' + credit;
+  }
   if (channel === '243' || channel === '251') {
     const label = normalizedFamily([item.seriesTitle, item.title, item.sourceIdentifier].filter(Boolean).join(' '));
     if (channel === '243') {
@@ -588,7 +595,7 @@ export class SessionRotation {
     const pilot = archiveIdentityPilot(channel, body.archiveProgramIdentity || body.rules?.archiveProgramIdentity);
     const movie = channel === '3' || archiveMovieChannel(channel);
     const copyAware = pilot || movie || ['17', '18', '19', '20', '22', '151', '205', '706'].includes(channel);
-    const prioritizeVariety = ['15', '17', '18', '19', '20', '22', '115', '126', '127', '130', '151', '153', '154', '211', '213', '220', '223', '243', '251'].includes(channel);
+    const prioritizeVariety = IA_MUSIC_BALANCE_CHANNELS.has(channel) || ['15', '17', '18', '19', '20', '22', '115', '126', '127', '130', '151', '153', '154', '211', '213', '220', '223', '243', '251'].includes(channel);
     const diversity = prioritizeVariety ? { ...body.diversity, maxPerFamily: 1 } : body.diversity;
     const families = new Map();
     const familyFor = channel === "115" ? monsterFilmFamily : copyAware || prioritizeVariety ? item => {
@@ -801,4 +808,4 @@ export class SessionRotation {
   }
 }
 
-export { itemId, cleanItems, familyId, mergeCatalog };
+export { itemId, cleanItems, familyId, archiveFamilyId, IA_MUSIC_BALANCE_CHANNELS, mergeCatalog };

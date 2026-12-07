@@ -5,7 +5,7 @@
  * catalog writes, and a queue consumer around the proven ais-relay adapter.
  */
 
-import { SessionRotation, archiveIdentityPilot, familyId } from "./realsignal_api_rotation.js";
+import { SessionRotation, archiveIdentityPilot, familyId, archiveFamilyId, IA_MUSIC_BALANCE_CHANNELS } from "./realsignal_api_rotation.js";
 import { normalizeIaFileRecord, qualifyIaFileRecord, iaMinimumFileRuntimeSeconds, iaGameShowEraAllowed, iaGameShowYear, iaReviewedCartoonSource, iaSportsChannel, iaSchoolSportsProgram, iaKnownVideoPolicyViolation, iaSportingLifeAllowed, iaCourtroomAllowed, iaCookingAllowed, iaHuntingAllowed, iaReviewedFileAllowed, IA_REVIEWED_UPSCALE_FILES } from "./ia_file_contract.js";
 import { archiveFilmKey, archiveMovieAllowed, archiveMovieChannel, archiveMovieDiscovery, archiveMovieReleaseYear, balanceArchiveMovieEras } from "./ia_movie_programs.js";
 import { EdgeRateLimiter } from "./realsignal_api_rate_limit.js";
@@ -1963,7 +1963,7 @@ async function cachePreparedIaCatalog(env, cache, key, channel) {
     if (!/^https:\/\/(?:[a-z0-9.-]+\.)?archive\.org\//i.test(row.media?.url || "")) continue;
     const qualified = qualifyIaFileRecord(row, rules);
     if (!qualified.accepted) continue;
-    const family = familyId(qualified.item);
+    const family = IA_MUSIC_BALANCE_CHANNELS.has(channel) ? archiveFamilyId(qualified.item, channel) : familyId(qualified.item);
     if (!families.has(family)) families.set(family, []);
     const episodes = families.get(family);
     if (episodes.length < 3) episodes.push(qualified.item);
@@ -1985,7 +1985,7 @@ async function handlePreparedIaStart(request, env, ctx, id, body) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
   if (!cache) return null;
   const channel = String(body.channel);
-  const cacheVersion = channel === '108' || channel === '124' ? 'v3' : channel === '61' ? 'v2' : 'v1';
+  const cacheVersion = channel === '108' || channel === '124' ? 'v3' : channel === '61' || IA_MUSIC_BALANCE_CHANNELS.has(channel) ? 'v2' : 'v1';
   const key = new Request(new URL("/__realsignal/ia-prepared/" + cacheVersion + '/' + channel, request.url));
   try {
     const cached = await cache.match(key);
@@ -2688,7 +2688,8 @@ async function handleGuide(request, env) {
       }
       if (holidayKey) listedHolidayPrograms.add(holidayKey);
       const { metadata_json, aspect_ratio, ...publicRow } = row;
-      items.push({ ...publicRow, duration: Number(row.duration_seconds) || null,
+      items.push({ ...publicRow, title: SourcePrograms.archiveMusicProgramTitle(channel, item) || row.title,
+        duration: Number(row.duration_seconds) || null,
         runtime: Number(row.duration_seconds) || null, provider: row.provider || "verified catalog" });
     }
     complete = readRows >= storedCatalogDepth;

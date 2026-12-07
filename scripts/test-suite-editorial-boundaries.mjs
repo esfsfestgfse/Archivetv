@@ -704,3 +704,29 @@ test('Comfort Television excludes the ten observed show-cancellation commentarie
  for(const title of titles){const item=program(title);assert.equal(policy.allow('comfort-television',item),false,title);assert.equal(qualifySourceItem(sourceProfile({profileKey:'comfort-television'}),item),null,title);assert.equal(catalogFallbackAllowed(item,{sourceCatalog:true,channel:'comfort-television'}),false,title);}
  assert.ok(qualifySourceItem(sourceProfile({profileKey:'comfort-television'}),program('The New Yankee Workshop - Farmhouse Table - Full Episode',{description:'Norm Abram builds a table.'})));
 });
+
+test('Archive music filters exclude the reviewed country talk show and Gospel Hour sermon from saved and fresh shelves',()=>{
+ const radio={id:'clubdelcountry::2009/2009-09-21Part143-3.mp3',title:'Club del Country — Part 143'};
+ const sermon={id:'00000000-0000-6252-who-isthe-messiah-48k::00000000-0000-6252-WhoIstheMessiah-48k.mp3',title:'Who Is the Messiah - HMS Richards'};
+ const hymn={id:'mahalia-jackson::Beautiful-Tomorrow.mp3',title:'Mahalia Jackson — Beautiful Tomorrow'};
+ const country={id:'louvin-brothers::Satan-is-Real.mp3',title:'The Louvin Brothers — Satan Is Real'};
+ for (const [channel,bad,good] of [['908',radio,country],['909',sermon,hymn],['909',{id:'religious-broadcast::Message.mp3',title:'Sunday Message',subject:'religion; Sermons'},hymn]]) {
+   for (const [record,expected] of [[bad,false],[good,true]]) {
+     const path=record.id.replace('::','/').split('/').map(encodeURIComponent).join('/');
+     const item={...record,media:{type:'audio',url:'https://archive.org/download/'+path}};
+     assert.equal(policy.archiveMusicProgramAllowed(channel,item),expected);
+     assert.equal(qualifyIaFileRecord(item,{channel,mediaTypes:['audio']}).accepted,expected);
+     assert.equal(catalogFallbackAllowed(item,{channel,mediaTypes:['audio']}),expected);
+   }
+ }
+ assert.equal(policy.archiveMusicProgramAllowed('205',sermon),true);
+});
+
+test('Jazz Masters shows the exact track title for reviewed concert file labels',()=>{
+ const track={id:'red-rodney-ira-sullivan-chicago-jazz-1980-wbez::11-The Red Arrow.mp3',title:'Red Rodney Ira Sullivan Chicago Jazz 1980 WBEZ'};
+ const expected=track.title+' · The Red Arrow';
+ assert.equal(policy.archiveMusicProgramTitle('903',track),expected);
+ assert.equal(policy.archiveMusicProgramTitle('903',{...track,title:expected}),expected);
+ assert.equal(policy.archiveMusicProgramTitle('902',track),track.title);
+ assert.equal(policy.archiveMusicProgramTitle('903',{...track,id:track.id.replace('11-The Red Arrow','11-unknown')}),track.title);
+});

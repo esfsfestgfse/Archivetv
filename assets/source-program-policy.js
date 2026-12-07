@@ -271,6 +271,29 @@
     if (item.canonicalProgramKey && episode) revised.canonicalProgramKey = seriesId + ':' + episode;
     return revised;
   }
+  function archiveMusicProgramAllowed(channel,item) {
+    var station = String(channel);
+    if (station !== '908' && station !== '909') return true;
+    var id = String(item?.identifier || item?.id || item?.meta?.identifier || '');
+    var source = clean(item?.media?.sourceIdentifier || item?.sourceIdentifier || item?.meta?.sourceIdentifier || id.split('::')[0]).replace(/^ia:/i, '').toLowerCase();
+    var title = String(item?.title || item?.meta?.title || '').trim();
+    if (station === '908') return source !== 'clubdelcountry' && !/^club del country(?:\s*[·—:-]|$)/i.test(title);
+    if (source === '00000000-0000-6252-who-isthe-messiah-48k' || /^who is the messiah\s*[-—·]\s*h\.?\s*m\.?\s*s\.?\s*richards\b/i.test(title)) return false;
+    var subject = String(item?.subject || item?.subjects || item?.meta?.subject || '');
+    return !/(?:^|[;|,])\s*(?:sermons?|spoken word|podcasts?|bible (?:studies|study|readings?))\s*(?:[;|,]|$)/i.test(subject)
+      && !/^(?:sermon|podcast|bible (?:study|reading))\s*(?:[·—:-]|$)/i.test(title);
+  }
+  function archiveMusicProgramTitle(channel,item) {
+    var title = String(item?.title || item?.meta?.title || '').trim();
+    if (String(channel) !== '903' || !/WBEZ.*(?:1980|Chicago Jazz)|Chicago Jazz.*1980.*WBEZ/i.test(title) || title.includes(' · ')) return title;
+    var id = String(item?.identifier || item?.id || '');
+    var source = String(item?.sourceIdentifier || item?.media?.sourceIdentifier || id.split('::')[0]).toLowerCase();
+    if (source !== 'red-rodney-ira-sullivan-chicago-jazz-1980-wbez' && source !== 'jay-mc-shann-wbez-1980-chicago-jazz-festival') return title;
+    var file = String(item?.media?.fileName || item?.fileName || id.split('::')[1] || '');
+    var track = /^\d{1,2}[-_ ]+(.+)\.(?:mp3|flac|ogg|m4a)$/i.exec(file.split('/').pop())?.[1];
+    if (!track || !/[a-z]{2}/i.test(track) || /^(?:unknown|track\b|part\b|untitled)/i.test(track)) return title;
+    return title + ' · ' + track.replace(/_/g, ' ').trim();
+  }
   function archiveHolidayProgramAllowed(channel,item) {
     var station = String(channel);
     if (!/^70[012456789]$/.test(station)) return true;
@@ -435,6 +458,6 @@
     }
     return balanced.concat(unknown);
   }
-  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
+  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

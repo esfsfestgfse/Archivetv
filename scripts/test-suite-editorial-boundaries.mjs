@@ -782,6 +782,11 @@ test('music queues reject the observed off-genre school band, mixed holiday hist
   ['913','dca-marching','Drum Corps Associates - 1999 DCA World Championships','Pop; Drum Corps'],
   ['920','jack-benny-program','The Jack Benny Program 1942-01-11 From March Field','Old Time Radio'],
   ['922','clubdelcountry','Club del Country — Part 144','country music bluegrass honky tonk americana radio'],
+  ['922','002-wwl-new-orleans-la-road-gang-15-september-1998-b','WWL New Orleans Road Gang','country music; aircheck'],
+  ['922','nms1981',"Dick Clark’s National Music Survey",'country; rock; soul'],
+  ['912','002-svoboda-simfoniya-v-proze','Rusununguko. Symphony muprose','symphony'],
+  ['912','000213023102','000213023102','classical'],
+  ['912','gildersleeve','Great Gildersleeve 1949-02-23 Gildy the Opera Star','old-time radio'],
  ];
  for(const [channel,source,title,subject] of cases) {
   const item={id:source+'::file.mp3',title,subject,media:{type:'audio',url:'https://archive.org/download/'+source+'/file.mp3'}};

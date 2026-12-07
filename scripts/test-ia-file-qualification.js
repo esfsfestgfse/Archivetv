@@ -507,7 +507,7 @@ test('TV qualification rejects known portraits, unresolved metadata, shorts and 
   ]) assert.equal(catalogFallbackAllowed({ ...verified, runtime: 1800, media }, rules), false);
   assert.equal(catalogFallbackAllowed({ ...verified, language: 'jpn' }, rules), false);
   assert.equal(catalogFallbackAllowed({ ...verified, language: 'jpn', media: { ...verified.media, runtime: 4000 } }, { ...rules, channel: '106' }), true, 'international stations keep their language contract');
-  assert.equal(catalogFallbackAllowed({ identifier: 'radio', media: { type: 'audio', url: 'https://archive.org/download/radio/program.mp3', verification: 'transport', verifiedAt: Date.now() } }, { ...rules, channel: '920', mediaTypes: ['audio'] }), true);
+  assert.equal(catalogFallbackAllowed({ identifier: 'radio', subject: '78 rpm', media: { type: 'audio', url: 'https://archive.org/download/radio/program.mp3', verification: 'transport', verifiedAt: Date.now() } }, { ...rules, channel: '920', mediaTypes: ['audio'] }), true);
 });
 test('strict hot-shelf hydration performs transport validation and preserves enriched candidates', async () => {
   const metadata = { metadata: { language: 'eng' }, files: [{ name: 'episode.mp4', format: 'h.264', length: 1320, width: 640, height: 480 }] };

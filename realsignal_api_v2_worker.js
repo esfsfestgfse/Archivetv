@@ -2233,10 +2233,17 @@ async function handleQueue(request, env, ctx, id) {
     // the relay cache. Preserve the deeper, requalified archive in rotation.
     const preserveCatalogDepth = useServerCatalog && body.sourceCatalog !== true
       && String(body.channel) === "227" && upstreamPlayableCandidateDepth < 48;
-    const keepRelayOpening = preserveCatalogDepth && relayOwnsRotatedShelf;
-    if (preserveCatalogDepth || filmsNeedCoverage || !relayOwnsRotatedShelf && (upstreamItems.length < count || needsCatalogDepthRepair || needsFreshnessRefill)) {
+    // A full relay shelf can still be too narrow if several rows are sides,
+    // tracks, or episodes from the same performer or show. Enrich the
+    // reservation inventory before choosing Next, while retaining the files.
+    const musicChannel = String(body.channel);
+    const needsMusicVariety = useServerCatalog && body.iaRepair === true && body.sourceCatalog !== true
+      && IA_MUSIC_BALANCE_CHANNELS.has(musicChannel)
+      && new Set(upstreamCandidates.filter(queueItemPlayable).map(item => archiveFamilyId(item, musicChannel))).size < count * 2;
+    const keepRelayOpening = (preserveCatalogDepth || needsMusicVariety) && relayOwnsRotatedShelf;
+    if (preserveCatalogDepth || needsMusicVariety || filmsNeedCoverage || !relayOwnsRotatedShelf && (upstreamItems.length < count || needsCatalogDepthRepair || needsFreshnessRefill)) {
       try {
-        const fallback = await catalogFallback(env, body, Math.max(catalogLimit, count), { ignoreFreshness: preserveCatalogDepth });
+        const fallback = await catalogFallback(env, body, Math.max(catalogLimit, count), { ignoreFreshness: preserveCatalogDepth || needsMusicVariety });
         const fallbackItems = fallback && Array.isArray(fallback.candidateItems) && fallback.candidateItems.length ? fallback.candidateItems : (fallback ? fallback.items : []);
         const seen = new Set(upstreamCandidates.map(queueItemKey));
         const additions = uniqueQueueItems(fallbackItems, body).filter((item) => !seen.has(queueItemKey(item)));

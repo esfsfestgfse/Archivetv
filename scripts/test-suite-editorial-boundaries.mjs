@@ -761,3 +761,11 @@ test('music admission rejects the confirmed mixed-format country broadcasts and 
  assert.equal(policy.archiveMusicProgramAllowed('908',{title:"Father of Bluegrass · Live radio performance",subject:"country music; aircheck"}),true);
  assert.equal(policy.archiveMusicProgramAllowed('909',{title:"Haitian Gospel Music and Songs",subject:"French; Gospel; music; Radio"}),true);
 });
+
+
+test('Vintage Pop labels the actual record side or track in the guide',()=>{
+ const parent='lp_a-swingin-love-affair_peter-palmer-and-his-orchestra-with-voi_0';
+ assert.equal(policy.archiveMusicProgramTitle('913',{id:parent+'::disc1/'+parent+'_disc1side2.flac',title:"A Swingin' Love Affair"}),"A Swingin' Love Affair · Side 2");
+ const id="lp_music-to-remember-in-the-mood_rita-robbins-mel-baxter-lewis-everettes::disc1/02.01. I'm In The Mood For Love.mp3";
+ assert.equal(policy.archiveMusicProgramTitle('913',{id,title:'Music To Remember - In The Mood'}),"Music To Remember - In The Mood · I'm In The Mood For Love");
+});

@@ -303,11 +303,19 @@
   }
   function archiveMusicProgramTitle(channel,item) {
     var title = String(item?.title || item?.meta?.title || '').trim();
-    if (String(channel) !== '903' || title.includes(' · ')) return title;
+    var station = String(channel);
+    if ((station !== '903' && station !== '913') || title.includes(' · ')) return title;
     var id = String(item?.identifier || item?.id || '');
     var source = String(item?.sourceIdentifier || item?.media?.sourceIdentifier || id.split('::')[0]).toLowerCase();
     var reviewedConcert = ['red-rodney-ira-sullivan-chicago-jazz-1980-wbez','jay-mc-shann-wbez-1980-chicago-jazz-festival'].includes(source);
     var reviewedAlbum = source === 'the-art-of-charlie-parker-vol.-2-jazztone-j-1017';
+    if (station === '913') {
+      if (!/^lp_(?:a-swingin-love-affair_|music-to-remember-in-the-mood_)/i.test(source)) return title;
+      var vinyl = String(item?.media?.fileName || item?.fileName || id.split('::')[1] || '').split('/').pop();
+      var side = /disc\d+side([12])\.(?:flac|mp3)$/i.exec(vinyl)?.[1];
+      var song = /^\d{2}\.\d{2}\.\s+(.+)\.(?:flac|mp3)$/i.exec(vinyl)?.[1];
+      return side ? title + ' · Side ' + side : song ? title + ' · ' + song : title;
+    }
     if (!reviewedConcert && !reviewedAlbum) return title;
     var file = String(item?.media?.fileName || item?.fileName || id.split('::')[1] || '');
     var name = file.split('/').pop();

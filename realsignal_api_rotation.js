@@ -251,7 +251,7 @@ function lateNightHost(item) {
   return '';
 }
 
-const IA_MUSIC_BALANCE_CHANNELS = new Set(['901', '903', '905', '908', '909']);
+const IA_MUSIC_BALANCE_CHANNELS = new Set(['901', '903', '905', '908', '909', '913', '914', '919', '920', '921']);
 function archiveFamilyId(item, channel) {
   if (IA_MUSIC_BALANCE_CHANNELS.has(channel)) {
     const creator = Array.isArray(item.creator) ? item.creator[0] : item.creator;

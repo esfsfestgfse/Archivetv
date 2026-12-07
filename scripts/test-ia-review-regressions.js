@@ -1124,3 +1124,24 @@ for (const [channel, name, badTitle] of [
   }
   await Promise.all(f.pending);
 });
+
+test('Blues enriches a full but single-artist relay opening before reserving the first Next', async () => {
+  const song = (artist, track, parent = artist.toLowerCase().replaceAll(' ', '-')) => {
+    const file = track.replaceAll(' ', '-') + '.mp3';
+    return { identifier: parent + '::' + file, title: artist + ' · ' + track, subject: 'blues',
+      media: { type: 'audio', url: 'https://archive.org/download/' + parent + '/' + file, runtime: 220, verification: 'transport', verifiedAt: Date.now() } };
+  };
+  const title = "Lightnin' Hopkins";
+  const narrow = [song(title, 'Legacy of the Blues', 'LegacyBluesLighninHopkins1'),
+    song(title, 'Legacy of the Blues Part 2', 'LegacyBluesLighninHopkins1'), song(title, 'Country Blues', 'CountryBluesLightninHopkins1')];
+  const saved = [song('Muddy Waters', 'Folk Singer'), song('Blind Lemon Jefferson', 'Matchbox Blues'),
+    song("Howlin' Wolf", 'Smokestack Lightning', 'howlin-wolf')];
+  const f = await catalogFixture([...narrow,...saved]);
+  f.env.RELAY.fetch = async () => Response.json({ items:narrow, candidateItems:narrow, ready:3, rotationApplied:true });
+  const res = await f.request('queue',{ channel:'905',count:3,iaRepair:true,mediaTypes:['audio'],serverCatalog:true,sessionId:'blues-artist-depth' });
+  const shelf = await res.json();
+  assert.equal(res.status,200);
+  assert.equal(shelf.ready,3);
+  assert.equal(new Set(shelf.items.map(x=>x.title.split(' · ')[0])).size,3);
+  assert.ok(shelf.v2.catalogSize>=6);
+});

@@ -809,6 +809,8 @@ test('last music channels requalify the actual source and selected format',()=>{
   ['922','005THEBEATCASTERTEAMRUSSIA','The Beatcaster @ Harderstate Country Hard Battle',false],
   ['922','004-top-100-country-songs-of-2020-best-country-music-playlist','Top 100 Country Songs · V TEASER',false],
   ['922','charleycrockett2024','Charley Crockett at Telluride',true],
+  ['922','01-oasis-dont-go-away','Jingling Baby Times Yea (1997)',false],
+  ['922','01-aaron-lee-tasjan-12-bar-blues','BORDERLINE BLUES & SURF',false],
   ['922','01-44m-50s','Camera Picture 44m50s · Sound Collage',false],
   ['926','AFRS-22','AFRS Basic Music Library Duke Ellington',false],
   ['926','quick-as-a-flash-brett-morrison','Quick as a Flash featuring The Shadow',false],

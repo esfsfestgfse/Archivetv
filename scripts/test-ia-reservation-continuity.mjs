@@ -452,3 +452,18 @@ test('jazz masters and early phonograph queues use the lead performer across cre
   assert.equal(result.catalogSize,4);
  }
 });
+
+
+test('Soul Train leaves a measured slow transfer behind other unseen episodes without losing it', async()=>{
+ const bad='SoulTrain-Episode15WithChampaignDeBarge-5141983',file='Soul Train with Champaign DeBarge.mp4';
+ const late={identifier:bad+'::'+file,title:'Soul Train · Champaign and DeBarge',media:{url:'https://archive.org/download/'+bad+'/'+encodeURIComponent(file)}};
+ const others=[item('Soul Train',1),item('Soul Train',2),item('Soul Train',3)];
+ const r=new SessionRotation(rotationContext({catalog:[late,...others],reserved:[late.identifier],seen:[],cursor:0}),{});
+ const body={mode:'reserve',stationChannel:'927',items:[],count:3};
+ const result=await (await call(r,body)).json();
+ assert.equal(result.items.length,3);
+ assert.ok(!result.items.some(row=>row.identifier===late.identifier));
+ assert.ok(result.catalog.some(row=>row.identifier===late.identifier));
+ for(const other of others)await call(r,{...body,mode:'commit',event:'started',id:other.identifier});
+ assert.equal((await (await call(r,body)).json()).items[0].identifier,late.identifier,'remaining unseen file stays playable');
+});

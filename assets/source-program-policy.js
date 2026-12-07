@@ -318,7 +318,7 @@
       return !(year > 1925 && year < 2000) && !/\b(?:al jolson old time radio|big band mix recordings 1935|leo reisman victor recordings collection 1929)\b/i.test(musicText)
         && !/^(?:bigbandmixrecordings1935-1945|leoreismanvictorrecordingscollection1929-1933|completepaulwhiteman1931-1937victorrecordings78rpmcollection|al_jolson_otr)$/.test(source);
     }
-    if (station === '922' && (/^(?:04-my-phantom-limb|005thebeatcasterteamrussia|007-europe-the-final-countdown|008-cold-war-boogie|004-top-100-country-songs-of-2020.*)$/.test(source) || /\b(?:michael gira|delmore brothers|harderstate|country hard battle|cold war boogie|silvester 2027)\b/i.test(musicText) || /^004 top 100 country songs of 2020\b/i.test(title))) return false;
+    if (station === '922' && (/^(?:04-my-phantom-limb|005thebeatcasterteamrussia|007-europe-the-final-countdown|008-cold-war-boogie|01-oasis-dont-go-away|01-aaron-lee-tasjan-12-bar-blues|004-top-100-country-songs-of-2020.*)$/.test(source) || /\b(?:michael gira|delmore brothers|harderstate|country hard battle|cold war boogie|silvester 2027)\b/i.test(musicText) || /^004 top 100 country songs of 2020\b/i.test(title))) return false;
     if (station === '908' || station === '922') {
       if (/^(?:clubdelcountry|087335c5-4510-4be2-afb1-dfd790462ac3|01_20260414_20260414_1755|002-have-love-will-travel-part-1-20140214|002-wwl-new-orleans-la-road-gang-15-september-1998-b)$/.test(source)
         || /^(?:club del country|\d+ - have love will travel)(?:\s*[·—:-]|$)/i.test(title)

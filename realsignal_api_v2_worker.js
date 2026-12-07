@@ -75,7 +75,7 @@ const IA_FAST_CATALOG_LANES = new Set([
   "105", "109", "112", "114", "125", "129", "130", "131", "152", "156",
   // Cooking 201 must reach its expanded relay bank; an old full D1 window
   // otherwise masks the new episodes. Normal session rotation stays intact.
-  "226", "242", "501", "502", "508", "900", "901", "912", "926",
+  "226", "242", "501", "502", "508", "900", "901", "912", "926", "927",
 ]);
 /* These seasonal lanes have title-verified recovery shelves. Some older D1
    rows predate subject persistence, so a clearly seasonal title must remain
@@ -2120,7 +2120,7 @@ async function handleQueue(request, env, ctx, id) {
       const fastDepthFloor = IA_BROAD_STATION_FAST_DEPTH.get(String(body.channel)) || IA_MIN_ROLLING_CATALOG_DEPTH;
       const fastDepth = Array.isArray(fastCatalog && fastCatalog.candidateItems) ? fastCatalog.candidateItems.filter(queueItemPlayable).length : 0;
       // Three last-good titles kept Old Nick reopening and replaying the same loop.
-      const requireDepth = ["19", "926"].includes(String(body.channel)) || String(body.channel) === "13" && body.sessionRefill === true;
+      const requireDepth = ["19", "926", "927"].includes(String(body.channel)) || String(body.channel) === "13" && body.sessionRefill === true;
       const emergencyShelfOnly = fastDepth > 0 && fastDepth <= count + 1 && !requireDepth;
       if (fastCatalog && Array.isArray(fastCatalog.items) && fastCatalog.items.length
         && Array.isArray(fastCatalog.candidateItems) && (emergencyShelfOnly || fastDepth >= fastDepthFloor)) {

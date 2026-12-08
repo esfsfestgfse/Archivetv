@@ -700,6 +700,41 @@ test('Sports Vault reserves extra events while other Archive shelves keep their 
   assert.deepEqual(counts, [5, 3]);
 });
 
+for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file + ': Classic Rerun shows the loading reservation and updates it when recovery changes the program', async () => {
+  const first = item('first-reservation'), second = item('second-reservation');
+  let rows = [first, second];
+  const ch = { num: 10, nm: 'Classic Rerun TV' };
+  const shelf = { rows: () => rows, peek: () => rows[0] };
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const calls = [];
+  const scope = {
+    window: { RealSignalIAShelf: { fullRollout: true, readyBackup: () => true, tracksRoutes: () => true, client: () => shelf },
+      RealSignalGuideContract: require('../assets/guide-contract.js') },
+    curNum: 10, curItem: { ch: 10, id: 'on-air', title: 'On air' }, curVideo: null, powered: true, token: 1, liveGuideState: {},
+    IA_READY_TARGET: 3, iaMediaWarmers: {}, iaMediaWarmKey: (_, row) => row.identifier,
+    iaRepairEnabled: () => true, iaQueueKey: () => '10', iaWarmDeferred: () => false, iaDisplayTitle: row => row.title,
+    slotFor: () => ({}), nlog() {}, refreshGuideData() {},
+    iaRepairEvent() { rows = rows.slice(1); },
+    iaRetry() { assert.fail('the replacement should start'); },
+    async playFile(media, ch, sl, token, retry, handoff) {
+      assert.equal(scope.guidePlaybackSnapshot(ch).next.id, media.id);
+      calls.push([media.id, handoff.listed, handoff.provisional]);
+      return media.id === second.identifier;
+    }
+  };
+  vm.createContext(scope);
+  for (const [start, end] of [['function guidePlaybackSnapshot(', 'function guideListing('], ['function iaPilotBuffered(', 'async function tuneIA(ch,sl,my)']]) {
+    const at = source.indexOf(start);
+    vm.runInContext(source.slice(at, source.indexOf(end, at)), scope);
+  }
+  const view = scope.guidePlaybackSnapshot(ch);
+  assert.equal(view.next?.id, first.identifier);
+  assert.equal(view.next.preparing, true);
+  assert.equal(view.ready, 1, 'the warming reservation does not count as decoded media');
+  await scope.tuneIARepair(ch, {}, 1);
+  assert.deepEqual(calls, [[first.identifier, true, true], [second.identifier, true, true]]);
+});
+
 for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) for (const channel of [53,575,929]) test(file + ' CH ' + channel + ': a stalled Archive warmer opens its slot without evicting the decoded listing', async () => {
   const pending = item('slow'), listed = item('listed'), backup = item('backup');
   const reserved = [pending, listed, backup], timers = new Map(), loads = [];

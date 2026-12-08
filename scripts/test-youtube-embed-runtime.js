@@ -113,6 +113,19 @@ function handler(player,name){return player.listeners&&player.listeners.get(name
   h=harness();promise=h.api.play(h.options);await flush();p=h.players[0];p.emit('onReady');h.expire();assert.equal((await promise).status,'pending');
   p.emit('onError',150);assert.equal(h.counts().failures.length,1,'a permanent error after pending still notifies the client');
 
+  for(const state of [-1,1,2,3]){
+    h=harness();
+    const failures=[];
+    promise=h.api.play({...h.options,onStartupFailure:e=>failures.push(e.code)});
+    p=h.players[0];p.emit('onReady');p.state=state;
+    h.expireAt(12000);
+    assert.equal((await promise).status,'pending');
+    h.tick();h.tick();h.expireAt(4000);
+    assert.deepEqual(failures,state===-1?['startup-inactive']:[],
+      'only an embed that stays unstarted should enter bounded recovery');
+    h.api.stop();
+  }
+
   for(const code of [100,101,150,5,153]){
     h=harness();promise=h.api.play(h.options);await flush();h.players[0].emit('onReady');h.players[0].emit('onError',code);result=await promise;
     assert.equal(result.status,[100,101,150].includes(code)?'unavailable':'pending',`error ${code} classification`);assert.equal(h.counts().ended,0);

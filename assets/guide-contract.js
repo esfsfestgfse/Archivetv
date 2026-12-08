@@ -26,6 +26,7 @@
     };
     var year = text(item.year || meta.year);
     if (/^\d{4}$/.test(year)) result.year = Number(year);
+    if (item.preparing === true) result.preparing = true;
     return result;
   }
   function playable(item) {
@@ -37,7 +38,7 @@
     var ch = input.channel, cap = Math.max(1, Math.min(3, Number(input.capacity) || 3));
     var result = {
       channel: ch ? { number: Number(ch.num), key: text(ch.key || ch.num), name: text(ch.nm), source: text(ch.source || 'archive') } : null,
-      current: null, next: null, later: null, state: 'standby', live: false,
+      current: null, starting: null, next: null, later: null, state: 'standby', live: false,
       ready: 0, capacity: cap, position: null, remainingSeconds: null
     };
     if (!ch || input.powered === false) return result;
@@ -51,6 +52,7 @@
     }
     var current = input.current;
     if (current && Number(current.ch) === Number(ch.num)) result.current = program(current);
+    if (!result.current && playable(input.starting)) result.starting = program(input.starting);
     var seen = Object.create(null), items = [];
     if (result.current && result.current.id) seen[result.current.id] = true;
     (Array.isArray(input.queue) ? input.queue : []).forEach(function (raw) {
@@ -60,8 +62,8 @@
       seen[item.id] = true; items.push(item);
     });
     result.next = items[0] || null; result.later = items[1] || null;
-    result.ready = Math.min(cap, items.length + (result.current ? 1 : 0));
-    result.state = result.current ? 'playing' : items.length ? 'ready' : 'pending';
+    result.ready = Math.min(cap, items.filter(function(item){return !item.preparing;}).length + (result.current ? 1 : 0));
+    result.state = result.current ? 'playing' : result.starting || items.length ? 'ready' : 'pending';
     if (result.current && input.position) {
       var elapsed = seconds(input.position.currentTime, true);
       var duration = seconds(input.position.duration) || result.current.durationSeconds;
@@ -79,7 +81,7 @@
     var minutes = Math.max(1, Math.round(value / 60));
     return minutes >= 60 ? Math.floor(minutes / 60) + 'H ' + (minutes % 60) + 'M' : minutes + 'M';
   }
-  function label(item) { return item.title + (runtime(item) ? ' · ' + runtime(item) : ''); }
+  function label(item) { return item.title + (runtime(item) ? ' · ' + runtime(item) : '') + (item.preparing ? ' · PREPARING' : ''); }
   function listing(snapshot) {
     var s = snapshot, current = s.current, next = s.next;
     var result = { now: 'PROGRAM INFORMATION PENDING', next: 'NEXT · PROGRAM INFORMATION PENDING', detail: '', state: s.state, live: s.live, ready: s.ready, capacity: s.capacity };
@@ -91,8 +93,9 @@
       return result;
     }
     if (current) { result.now = (current.isAd ? 'BREAK · ' : 'NOW · ') + current.title; result.detail = [runtime(current), current.provider].filter(Boolean).join(' · '); }
+    else if (s.starting) { result.now = 'STARTING · ' + label(s.starting); result.detail = s.starting.provider; }
     else if (next) { result.now = 'UP NEXT · ' + label(next); result.detail = next.provider; next = s.later; }
-    if (next) result.next = (current ? 'NEXT · ' : 'THEN · ') + label(next);
+    if (next) result.next = (current || s.starting ? 'NEXT · ' : 'THEN · ') + label(next);
     return result;
   }
   return { select: select, listing: listing };

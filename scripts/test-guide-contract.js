@@ -223,6 +223,7 @@ for (const file of ['the_dial_mobile.html', 'the_dial_desktop.html']) {
     const before = JSON.stringify(context.__v2PreviewState);
     const snapshot = api.snapshot(source);
     assert.equal(snapshot.current, null, 'the ad does not count as the performance starting');
+    assert.equal(snapshot.starting.id,'loading','the guide shows the in-flight program separately');
     assert.equal(snapshot.next.id,'next');
     assert.equal(JSON.stringify(context.__v2PreviewState),before);
   });

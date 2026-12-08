@@ -41,8 +41,8 @@
       ? new Date(program.startsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   }
   function programs(s) {
-    return { first: s.current || s.next || null, second: s.current ? s.next : s.later,
-      label: s.live ? 'Live' : s.current ? (s.current.isAd ? 'Commercial break' : 'Playing') : 'Coming up' };
+    return { first: s.current || s.starting || s.next || null, second: s.current || s.starting ? s.next : s.later,
+      label: s.live ? 'Live' : s.current ? (s.current.isAd ? 'Commercial break' : 'Playing') : s.starting ? 'Starting' : 'Coming up' };
   }
   function updateRow(row, s) {
     var p = programs(s);
@@ -50,7 +50,7 @@
     put(row.now, p.first ? p.first.title : preview ? 'Pending' : 'Program information pending');
     put(row.next, p.second ? p.second.title : preview ? '—' : s.live ? 'Program information unavailable' : 'Next program pending');
     put(row.meta, preview && !p.first ? '' : [p.label, runtime(p.first)].filter(Boolean).join(' · '));
-    put(row.nextMeta, [airTime(p.second), runtime(p.second)].filter(Boolean).join(' · '));
+    put(row.nextMeta, [airTime(p.second), runtime(p.second), p.second && p.second.preparing ? 'Preparing' : ''].filter(Boolean).join(' · '));
   }
   function markTuned(row, on) {
     row.button.setAttribute('aria-current', on ? 'true' : 'false');
@@ -98,7 +98,7 @@
     put(refs.rsV6GuideProgram, p.first ? p.first.title : 'Program information pending');
     put(refs.rsV6GuideRuntime, [p.label, preview && p.first && p.first.year, runtime(p.first), p.first && p.first.provider].filter(Boolean).join(' · '));
     refs.rsV6GuideFollowing.hidden = preview && !p.second;
-    put(refs.rsV6GuideFollowing, p.second ? ['Next', airTime(p.second), p.second.title, runtime(p.second)].filter(Boolean).join(' · ') : s.live ? 'Program information unavailable' : 'Next program pending');
+    put(refs.rsV6GuideFollowing, p.second ? ['Next', airTime(p.second), p.second.title, runtime(p.second), p.second.preparing ? 'Preparing' : ''].filter(Boolean).join(' · ') : s.live ? 'Program information unavailable' : 'Next program pending');
     var remaining = s.remainingSeconds;
     put(refs.rsV6GuideRemaining, remaining != null && Number.isFinite(Number(remaining)) ?
       preview ? remaining === 0 ? 'Ending now' : runtime({ durationSeconds: remaining }) + ' remaining' :

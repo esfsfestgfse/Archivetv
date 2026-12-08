@@ -29,7 +29,7 @@
   function settle(job,status,code) { if(!job.settled){job.settled=true;job.resolve({status:status,code:code});} }
   function cancel(job) {
     if(!job||job.cancelled)return;
-    job.cancelled=true;clearTimeout(job.timer);clearInterval(job.clock);
+    job.cancelled=true;clearTimeout(job.timer);clearTimeout(job.idleTimer);clearInterval(job.clock);
     if(job.handlers)Object.keys(job.handlers).forEach(function(name){try{job.transport.player.removeEventListener(name,job.handlers[name]);}catch(_){}});
     if(owner===job)owner=null;
     settle(job,'cancelled');
@@ -75,14 +75,33 @@
     settle(job,'pending',code);
     if(job.options.onPending)job.options.onPending({code:code,ready:job.transport.ready});
   }
+  function isUnstarted(job) {
+    try {
+      var state=job.transport.player.getPlayerState();
+      return state===-1||state===5;
+    } catch (_) { return false; }
+  }
+  function startupTimeout(job) {
+    pending(job,'startup-timeout');
+    if(!current(job)||job.started||!job.options.onStartupFailure)return;
+    if(!job.transport.ready){job.options.onStartupFailure({code:'sdk-unavailable',ready:false});return;}
+    if(job.mutedRetry||!isUnstarted(job))return;
+    // Wait for sustained inactivity. Buffering, paused and playing players
+    // (including pre-rolls) keep their normal lifecycle.
+    job.idleTimer=setTimeout(function(){
+      job.idleTimer=null;
+      if(current(job)&&!job.started&&!job.mutedRetry&&isUnstarted(job))job.options.onStartupFailure({code:'startup-inactive',ready:true});
+    },4000);
+  }
   function sample(job) {
     if(!current(job)){cancel(job);return;}
     if(!job.issued||!job.transport.ready||job.started)return;
+    if(job.idleTimer!=null&&!isUnstarted(job)){clearTimeout(job.idleTimer);job.idleTimer=null;}
     try{
       var player=job.transport.player,time=Number(player.getCurrentTime());
       if(!matches(job)||player.getPlayerState()!==1||!Number.isFinite(time)){job.lastTime=null;return;}
       if(job.lastTime!==null&&time-job.lastTime>=0.05){
-        job.started=true;clearTimeout(job.timer);clearInterval(job.clock);
+        job.started=true;clearTimeout(job.timer);clearTimeout(job.idleTimer);clearInterval(job.clock);
         job.transport.frame.dataset.playbackState='playing';
         if(job.options.onStarted)job.options.onStarted();settle(job,'playing');
       }
@@ -166,7 +185,7 @@
     return new Promise(function(resolve){
       var job={transport:transport,options:options,videoId:url.pathname.split('/').pop(),resolve:resolve,lastTime:null};owner=job;
       transport.frame.title=options.item.title||'YouTube program';transport.frame.dataset.playbackState='loading';
-      job.timer=setTimeout(function(){pending(job,'startup-timeout');},12000);
+      job.timer=setTimeout(function(){startupTimeout(job);},options.startupBudgetMs||12000);
       job.clock=setInterval(function(){sample(job);},200);
       activate(job);
     });

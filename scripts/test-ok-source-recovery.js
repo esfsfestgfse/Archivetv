@@ -97,7 +97,7 @@ const root = path.resolve(__dirname, '..');
   let now = 0;
   const context = {
     window, URL, Date: { now: () => now },
-    document: { createElement: () => ({ dataset: {}, contentWindow: {}, remove() { this.removed = true; } }) },
+    document: { createElement: () => ({ dataset: {}, style: {}, contentWindow: {}, remove() { this.removed = true; } }) },
     setTimeout(fn, delay) { timers.set(++seq, fn); deadlines.set(seq, now + delay); return seq; },
     clearTimeout(id) { timers.delete(id); deadlines.delete(id); }
   };
@@ -130,6 +130,33 @@ const root = path.resolve(__dirname, '..');
   send('paused'); for (const fn of [...timers.values()]) fn(); assert.equal(ended, 0); assert.equal(failed, 0);
   send('ended'); send('ended'); assert.equal(ended, 1, 'real EOF advances exactly once');
   window.RealSignalOKEmbed.stop(); assert.equal(listeners.size, 0); assert.equal(timers.size, 0);
+
+  const preparedItem = { ...item, id: 'ok:1234', url: 'https://ok.ru/videoembed/1234', embedUrl: 'https://ok.ru/videoembed/1234' };
+  const priorLength = frames.length;
+  const playerApi = window.RealSignalOKEmbed;
+  playerApi.prepare(preparedItem, options.container);
+  const prepared = frames.pop();
+  const messages = [];
+  prepared.contentWindow.postMessage = (data, origin) => messages.push([data.action, origin]);
+  assert.equal(prepared.hidden, true);
+  assert.equal(new URL(prepared.src).searchParams.get('autoplay'), '0');
+  assert.equal(playerApi.preparedFrame(preparedItem.id), null, 'an uninitialized iframe cannot skip the normal load');
+  send('inited', 'https://wrong.example', prepared.contentWindow);
+  assert.equal(playerApi.preparedFrame(preparedItem.id), null);
+  send('inited', 'https://ok.ru', prepared.contentWindow);
+  assert.equal(playerApi.preparedFrame(preparedItem.id), null, 'provider readiness before the document load still needs the normal tune');
+  prepared.onload();
+  assert.equal(playerApi.preparedFrame(preparedItem.id), prepared);
+  assert.equal(playerApi.preparedFrame(item.id), null);
+  assert.deepEqual(messages, [], 'preparation must never start a background program');
+  playerApi.stop(prepared);
+  assert.equal(await playerApi.play({ ...options, item: preparedItem, onStarted() {} }), true);
+  assert.deepEqual(messages, [['play', 'https://ok.ru']]);
+  assert.equal(prepared.hidden, false);
+  assert.equal(frames.length, priorLength, 'promotion reuses the same provider iframe');
+  playerApi.stop();
+  assert.equal(listeners.size, 0);
+  assert.equal(timers.size, 0);
   const liveReady = window.RealSignalOKEmbed.play({ ...options, startSeconds: () => 125 });
   const liveFrame = frames.pop();
   assert.equal(new URL(liveFrame.src).searchParams.get('fromTime'), '125');

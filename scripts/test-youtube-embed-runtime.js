@@ -8,7 +8,7 @@ process.once('beforeExit', () => { if (!completed) { console.error('YouTube life
 const source = fs.existsSync(path.join(__dirname, '../assets/youtube-embed-runtime.js'))
   ? fs.readFileSync(path.join(__dirname, '../assets/youtube-embed-runtime.js'), 'utf8') : '';
 function harness(withSDK = true) {
-  const players = [], nodes = [], timeouts = new Map(), intervals = new Map(), delays = new Map(); let seq = 0;
+  const players = [], nodes = [], timeouts = new Map(), intervals = new Map(), delays = new Map(); let seq = 0, now = 0;
   class Player {
     constructor(frame, options) { this.frame = frame; this.events = options.events;this.listeners=new Map(); this.state = -1; this.time = 0;this.videoId=''; players.push(this); }
     addEventListener(name,fn){this.listeners.set(name,fn);}
@@ -28,12 +28,12 @@ function harness(withSDK = true) {
   const window = {location:{origin:'http://localhost:4190'}};
   if (withSDK) window.YT = {Player};
   const document = {head:{appendChild(node){nodes.push(node);}},createElement(tag){return {tagName:tag.toUpperCase(),dataset:{},style:{},remove(){this.removed=true;this.parentNode=null;}};}};
-  vm.runInNewContext(source, {window, document, URL, setTimeout(fn,ms){timeouts.set(++seq,fn);delays.set(seq,ms);return seq;},clearTimeout(id){timeouts.delete(id);delays.delete(id);},setInterval(fn){intervals.set(++seq,fn);return seq;},clearInterval(id){intervals.delete(id);}});
+  vm.runInNewContext(source, {window, document, URL, performance:{now:()=>now}, setTimeout(fn,ms){timeouts.set(++seq,fn);delays.set(seq,ms);return seq;},clearTimeout(id){timeouts.delete(id);delays.delete(id);},setInterval(fn){intervals.set(++seq,fn);return seq;},clearInterval(id){intervals.delete(id);}});
   const api = window.RealSignalYouTubeEmbed;
   assert.ok(api, 'shared YouTube lifecycle is installed');
   let ready=0, started=0, ended=0, pending=0, failures=[];
   const options = {item:{id:'youtube:RQinquBq338',url:'https://www.youtube-nocookie.com/embed/RQinquBq338',title:'Full program',duration:1200},container:{children:[],appendChild(node){nodes.push(node);this.children.push(node);node.parentNode=this;}},isCurrent:()=>true,volume:0.6,muted:false,onReady(){ready++;},onStarted(){started++;},onEnded(){ended++;},onPending(){pending++;},onError(error){failures.push(error);}};
-  return {api,options,players,nodes,window,Player,timeouts,intervals,tick(){[...intervals.values()].forEach(fn=>fn());},expire(){[...timeouts.values()].forEach(fn=>fn());},expireAt(ms){[...timeouts].forEach(([id,fn])=>{if(delays.get(id)===ms){timeouts.delete(id);delays.delete(id);fn();}});},counts:()=>({ready,started,ended,pending,failures})};
+  return {api,options,players,nodes,window,Player,timeouts,intervals,tick(ms=0){now+=ms;[...intervals.values()].forEach(fn=>fn());},expire(){[...timeouts.values()].forEach(fn=>fn());},expireAt(ms){[...timeouts].forEach(([id,fn])=>{if(delays.get(id)===ms){timeouts.delete(id);delays.delete(id);fn();}});},counts:()=>({ready,started,ended,pending,failures})};
 }
 async function flush(){for(let i=0;i<5;i++)await Promise.resolve();}
 function handler(player,name){return player.listeners&&player.listeners.get(name)||player.events[name];}
@@ -116,15 +116,34 @@ function handler(player,name){return player.listeners&&player.listeners.get(name
   for(const state of [-1,1,2,3]){
     h=harness();
     const failures=[];
-    promise=h.api.play({...h.options,onStartupFailure:e=>failures.push(e.code)});
+    promise=h.api.play({...h.options,startupBudgetMs:8000,onStartupFailure:e=>failures.push(e.code)});
     p=h.players[0];p.emit('onReady');p.state=state;
-    h.expireAt(12000);
+    for(let i=0;i<8;i++)h.tick(1000);
+    h.expireAt(8000);
     assert.equal((await promise).status,'pending');
-    h.tick();h.tick();h.expireAt(4000);
     assert.deepEqual(failures,state===-1?['startup-inactive']:[],
-      'only an embed that stays unstarted should enter bounded recovery');
+      'an embed with four seconds of observed inactivity can recover at the initial deadline');
     h.api.stop();
   }
+
+  h=harness();
+  const startupFailures=[];
+  promise=h.api.play({...h.options,startupBudgetMs:8000,onStartupFailure:e=>startupFailures.push(e.code)});
+  p=h.players[0];p.emit('onReady');
+  for(let i=0;i<16;i++){
+    p.time=i;
+    h.tick(1000);
+    if(i===7)h.expireAt(8000);
+    if(i===11)h.expireAt(4000);
+  }
+  assert.equal((await promise).status,'pending');
+  assert.equal(h.counts().started,0,'a moving pre-roll clock cannot count as the selected program');
+  assert.deepEqual(startupFailures,[],'a moving clock at state -1 is evidence against inactivity');
+  for(let i=0;i<3;i++)h.tick(1000);
+  assert.deepEqual(startupFailures,[],'a brief gap in movement still has time to recover naturally');
+  h.tick(1000);h.tick(1000);
+  assert.deepEqual(startupFailures,['startup-inactive'],'four quiet seconds trigger one recovery after motion stops');
+  h.api.stop();
 
   for(const code of [100,101,150,5,153]){
     h=harness();promise=h.api.play(h.options);await flush();h.players[0].emit('onReady');h.players[0].emit('onError',code);result=await promise;

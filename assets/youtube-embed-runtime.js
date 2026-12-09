@@ -29,7 +29,7 @@
   function settle(job,status,code) { if(!job.settled){job.settled=true;job.resolve({status:status,code:code});} }
   function cancel(job) {
     if(!job||job.cancelled)return;
-    job.cancelled=true;clearTimeout(job.timer);clearTimeout(job.idleTimer);clearInterval(job.clock);
+    job.cancelled=true;clearTimeout(job.timer);clearInterval(job.clock);
     if(job.handlers)Object.keys(job.handlers).forEach(function(name){try{job.transport.player.removeEventListener(name,job.handlers[name]);}catch(_){}});
     if(owner===job)owner=null;
     settle(job,'cancelled');
@@ -75,33 +75,34 @@
     settle(job,'pending',code);
     if(job.options.onPending)job.options.onPending({code:code,ready:job.transport.ready});
   }
-  function isUnstarted(job) {
-    try {
-      var state=job.transport.player.getPlayerState();
-      return state===-1||state===5;
-    } catch (_) { return false; }
-  }
   function startupTimeout(job) {
     pending(job,'startup-timeout');
     if(!current(job)||job.started||!job.options.onStartupFailure)return;
     if(!job.transport.ready){job.options.onStartupFailure({code:'sdk-unavailable',ready:false});return;}
-    if(job.mutedRetry||!isUnstarted(job))return;
-    // Wait for sustained inactivity. Buffering, paused and playing players
-    // (including pre-rolls) keep their normal lifecycle.
-    job.idleTimer=setTimeout(function(){
-      job.idleTimer=null;
-      if(current(job)&&!job.started&&!job.mutedRetry&&isUnstarted(job))job.options.onStartupFailure({code:'startup-inactive',ready:true});
-    },4000);
+    job.watchStartup=true;
+    sample(job);
   }
   function sample(job) {
     if(!current(job)){cancel(job);return;}
     if(!job.issued||!job.transport.ready||job.started)return;
-    if(job.idleTimer!=null&&!isUnstarted(job)){clearTimeout(job.idleTimer);job.idleTimer=null;}
     try{
       var player=job.transport.player,time=Number(player.getCurrentTime());
-      if(!matches(job)||player.getPlayerState()!==1||!Number.isFinite(time)){job.lastTime=null;return;}
+      var state=player.getPlayerState(),now=performance.now();
+      var hasClock=Number.isFinite(time),unstarted=state===-1||state===5;
+      var moving=hasClock&&Math.abs(time-(job.startupClock??0))>=0.05;
+      // YouTube can report "unstarted" while a pre-roll clock is advancing.
+      // Treat clock motion as activity without marking the program as started.
+      if(!unstarted||!hasClock||moving||now-job.lastStartupSample>1500)job.lastStartupActivity=now;
+      job.lastStartupSample=now;
+      job.startupClock=hasClock?time:null;
+      if(job.watchStartup&&!job.mutedRetry&&now-job.lastStartupActivity>=4000){
+        job.watchStartup=false;
+        job.options.onStartupFailure({code:'startup-inactive',ready:true});
+        if(!current(job))return;
+      }
+      if(!matches(job)||state!==1||!hasClock){job.lastTime=null;return;}
       if(job.lastTime!==null&&time-job.lastTime>=0.05){
-        job.started=true;clearTimeout(job.timer);clearTimeout(job.idleTimer);clearInterval(job.clock);
+        job.started=true;clearTimeout(job.timer);clearInterval(job.clock);
         job.transport.frame.dataset.playbackState='playing';
         if(job.options.onStarted)job.options.onStarted();settle(job,'playing');
       }
@@ -111,6 +112,7 @@
   function activate(job) {
     if(!current(job)||!job.transport.ready||job.issued)return;
     job.issued=true;volume(job.transport.level,job.transport.muted);
+    job.lastStartupActivity=job.lastStartupSample=performance.now();
     var state=job.transport,player=state.player;
     // Listener closures belong to this program, not whichever owner exists
     // when a previously queued SDK callback eventually runs.

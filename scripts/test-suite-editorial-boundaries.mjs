@@ -890,3 +890,26 @@ test('Black Stage guide and catalog share production identity and retain distinc
   assert.equal(catalog.catalogDepth,2);
   assert.equal(catalog.unseenCatalogItems,1);
 });
+
+
+test('expanded Animation Desk filters the live fan videos and festival launch', () => {
+  const profile = sourceProfile({profileKey:'animation-desk'});
+  for (const [id,title] of [
+    ['yt:mGBkOH3mziY','Dragon Ball Super: DARK ANGEL | [Independent Animated Feature]'],
+    ['yt:v_36FkiFk7c','Transformers: Shattered Glass - FULL MOVIE | Stop Motion Animated Film'],
+    ['yt:yph_MhmaG3M','Transformers: Broken Mirror - FULL MOVIE | Transformers Stop Motion Animated Film'],
+    ['yt:yI3C553WcDs','Manchester Animation Festival 2021 Programme Launch'],
+  ]) {
+    const item = program(title,{id});
+    assert.equal(qualifySourceItem(profile,item),null);
+    assert.equal(catalogFallbackAllowed(item,{sourceCatalog:true,channel:'animation-desk'}),false);
+  }
+});
+
+test('source movie identity preserves multipart distinctions and verified release credits', () => {
+  const reissued = policy.sourceProgram('indie-feature-house',program('One of the Good Ones (2026) | Full Movie',{id:'yt:1LwP9kuZeQ8',releaseYear:2026}));
+  assert.equal(reissued.releaseYear,2020);
+  assert.match(reissued.title,/\(2020\)/);
+  const film = part => policy.sourceProgram('modern-free-cinema',program('Meteor | Part '+part+' of 2 | FULL MOVIE | 2009'));
+  assert.notEqual(film(1).sourceProgramKey,film(2).sourceProgramKey);
+});

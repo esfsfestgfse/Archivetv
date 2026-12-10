@@ -427,7 +427,12 @@
   }
   function animationDeskProgram(item) {
     var title = clean(item?.title).trim();
-    var opening = clean(item?.description).trim().split(/[.!?](?:\s+|$)|\n/)[0];
+    var description = clean(item?.description).trim();
+    var opening = description.split(/[.!?](?:\s+|$)|\n/)[0];
+    // These exact franchise productions were found in the live catalog.
+    if (/^(?:yt:)(?:mGBkOH3mziY|v_36FkiFk7c|yph_MhmaG3M)$/.test(item?.id)) return false;
+    if (/\b(?:programme? launch|program launch|lineup reveal|schedule announcement)\b/i.test(title)
+      || /\b(?:fan[ -]?(?:made|film|animation|production|project)|animation parod(?:y|ies))\b|#(?:fanfilm|parodyanimation)\b/i.test(description)) return false;
     if (/\b(?:documentary|making of|making an?|behind the scenes|history|lecture|tutorial|how[ -]to|interview|panel|webinar|seminar|conference|explained|video essay|retrospective|show[ -]?reel|fan[ -]?(?:made|film|edit)|parody|reaction|trailer|teaser|shorts)\b/i.test(title)
       || /^(?:an?\s+)?(?:documentary|video essay|tutorial|interview)\b|\bthis (?:is|video is) (?:an?\s+)?(?:documentary|video essay|tutorial)\b/i.test(opening)) return false;
     return /\b(?:animation festival|animation anthology|animation showcase)\b/i.test(title)
@@ -439,6 +444,13 @@
   function sourceProgramRotation(profileKey) {
     return /^(?:movie-house|modern-free-cinema|indie-feature-house|horror-house|western-screen|black-stage|(?:holiday|christmas|halloween)-(?:movie-house|cartoon-club))$/.test(profileKey);
   }
+
+  // Release credits checked against the distributor or the festival program.
+  var verifiedSourceFilmYears = {
+    'yt:1LwP9kuZeQ8': 2020, // Ten Thirty-One Pictures, One of the Good Ones.
+    'yt:CvCaI4v8qOk': 2019, // SXSW and 1091 Pictures, Pink Wall.
+    'yt:gRet96jLR8o': 2015, // SXSW world premiere, Lamb.
+  };
 
   function sourceProgram(profileKey, item) {
     if (!item || !sourceProgramRotation(profileKey)) return item;
@@ -452,7 +464,8 @@
     var isCartoon = /-cartoon-club$/.test(profileKey);
     var yearCredit = title.match(/[([]((?:19|20)\d{2})[)\]]/)
       || title.match(/(?:\s|[|,])((?:19|20)\d{2})(?=\s*(?:[|,)]|$|(?:full (?:movie|film|special)|(?:4k|1080p|hd)\b)))/i);
-    var year = Number(item.releaseYear || yearCredit?.[1]);
+    var verifiedYear = verifiedSourceFilmYears[item.id];
+    var year = Number(verifiedYear || item.releaseYear || yearCredit?.[1]);
     if (!Number.isInteger(year) || year < 1900 || year > new Date().getUTCFullYear()) year = 0;
     var name = title.split(/\s*\|\s*|\s+-\s+/)[0]
       .replace(/\s*[([]\s*(?:19|20)\d{2}.*$/i, '')
@@ -461,9 +474,13 @@
       .replace(/\b(?:4k|1080p|720p|uhd|hd)(?:\s+restoration)?\s*$/i, '')
       .replace(/&/g, ' and ').replace(/['’]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
     var episodic = isCartoon && /\b(?:episode|season|part|s\d+e\d+)\b/i.test(title);
-    var key = year && name.length >= 3 && !episodic ? 'source:' + (isCartoon ? 'special' : 'film') + ':' + year + ':' + name : '';
-    // The provider year can be an upload date. Require an actual release credit.
-    var result = isCartoon ? item : { ...item, year: year || '', ...(year ? { releaseYear: year } : {}) };
+    var part = title.match(/\bpart\s+(\d+)\s+of\s+\d+\b/i);
+    var key = year && name.length >= 3 && !episodic ? 'source:' + (isCartoon ? 'special' : 'film') + ':' + year + ':' + name + (part ? ':part:' + part[1] : '') : '';
+    // Preserve the original title for metadata checks, while correcting the
+    // on-air year in titles whose distributor supplied a different date.
+    var label = verifiedYear && yearCredit && Number(yearCredit[1]) !== year
+      ? item.title.replace(yearCredit[1], String(year)) : item.title;
+    var result = isCartoon ? item : { ...item, title: label, year: year || '', ...(year ? { releaseYear: year } : {}) };
     return key ? { ...result, sourceProgramKey: key } : result;
   }
 

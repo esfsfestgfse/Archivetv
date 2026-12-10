@@ -2707,7 +2707,7 @@ async function handleGuide(request, env) {
       }
       if (programKey) listedPrograms.add(programKey);
       const { metadata_json, aspect_ratio, ...publicRow } = row;
-      items.push({ ...publicRow, ...(sourceProgram ? { year: sourceProgram.year } : {}), title: SourcePrograms.archiveMusicProgramTitle(channel, item) || row.title,
+      items.push({ ...publicRow, ...(sourceProgram ? { year: sourceProgram.year } : {}), title: sourceProgram?.title || SourcePrograms.archiveMusicProgramTitle(channel, item) || row.title,
         duration: Number(row.duration_seconds) || null,
         runtime: Number(row.duration_seconds) || null, provider: row.provider || "verified catalog" });
     }

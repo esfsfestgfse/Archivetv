@@ -819,7 +819,7 @@ function accepted(profile, item, provider, checkAspect = true) {
   const admissionProfileKey = profile.parentProfileKey || profile.profileKey;
   const minimumRuntime = Math.max(SOURCE_MIN_RUNTIME, Number(profile.minRuntimeSeconds) || 0);
   if (!item || !(item.id || item.uuid || item.rawId) || !title || duration < minimumRuntime || (checkAspect && ratio < SOURCE_MIN_ASPECT_RATIO)) return false;
-  if (profile.profileKey === "film-noir-desk") return rightsOkay(item, source) && (source !== "YouTube" || englishOkay(item, true));
+  if (profile.profileKey === "film-noir-desk" || profile.profileKey === "animation-desk") return rightsOkay(item, source) && (source !== "YouTube" || englishOkay(item, true));
   if (profile.titleRequiredTerms.length && !termsMatch(titleHaystack, profile.titleRequiredTerms)) return false;
   const qualityMovieTitle = okMovieTitleQualified(profile, item);
   const okEpisode = source === "OK.ru" && admissionProfileKey === "ok-tv-channel" && /\b(?:s\d{1,2}[ ._-]*e\d{1,3}|\d{1,2}x\d{1,3})\b/i.test(title);
@@ -962,7 +962,7 @@ function normalized(item, provider, query, profile) {
     ...(okAnimationFamily({profileKey:item.animationFamily ? `ok-${item.animationFamily}-channel` : ''}) ? {animationFamily:item.animationFamily,animationVerified:item.animationVerified===true,animationVerificationVersion:item.animationVerificationVersion,animationEpisodeRuntime:Number(item.animationEpisodeRuntime)||0} : {}),
     ...(item.curatedFamily ? {curatedFamily:text(item.curatedFamily,40),curatedVerified:item.curatedVerified===true,curatedVerificationVersion:Number(item.curatedVerificationVersion)||0,episodeIdentity:text(item.episodeIdentity,80)} : {}),
   };
-  return profile?.profileKey === "film-noir-desk" ? SourcePrograms.withNoirFilmYear(result) : result;
+  return profile?.profileKey === "film-noir-desk" ? SourcePrograms.withNoirFilmYear(result) : SourcePrograms.sourceProgram(profile?.profileKey, result);
 }
 
 async function mapLimit(values, limit, fn) {

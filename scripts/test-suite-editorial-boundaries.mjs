@@ -211,7 +211,7 @@ test("batch 548 excludes observed topic and format mismatches",()=>{
 test("batch 560 excludes observed programming that belongs in another channel or format",()=>{
  const examples=[
   ["green-culture","Episode 101: Plant Stress and Cannabinoid Relationships with Dr. Monique McHenry","High: The True Tale of American Marijuana"],
-  ["animation-desk","Stop-motion Animation History With LAIKA Studios | STUFF YOU MISSED IN HISTORY CLASS","Tex Avery: The King of Cartoons | Animation History Documentary"],
+  ["animation-desk","Stop-motion Animation History With LAIKA Studios | STUFF YOU MISSED IN HISTORY CLASS","Computer Animation Festival (1996)"],
   ["animation-desk","CHS 2019 FILM FESTIVAL SHOW REEL PT 1 EXPERIMENTAL ANIMATION DOCUMENTARY","Fantastic Animation Festival 1977 - Full Video"],
   ["animation-desk","Producing Independent Global Animation Films","Sita Sings the Blues (2008) | Animated Indie Masterpiece"],
   ["animation-desk","Animation as a therapy during a full-scale war","A Complete Stop-Motion Animated Feature"],
@@ -830,4 +830,62 @@ test('last music channels requalify the actual source and selected format',()=>{
  assert.ok(policy.archiveMusicProgramKey('929',transfer));
  assert.equal(policy.archiveMusicProgramKey('929',transfer),policy.archiveMusicProgramKey('929',restored));
  assert.equal(policy.archiveMusicProgramTitle('929',restored),'Ada Jones · Experience (1906)');
+});
+
+test('Animation Desk admits finished films and festival programs without admission from search keywords',()=>{
+ const profile=sourceProfile({profileKey:'animation-desk'});
+ for(const title of ['Fantastic Animation Festival 1977 - Full Video','Nicktoons Animation Festival 2007 Best Of Special','Computer Animation Festival (1996)','Sita Sings the Blues (2008) | Animated Indie Masterpiece']){
+  assert.ok(qualifySourceItem(profile,program(title)),title);
+ }
+ for(const title of ['Tex Avery: The King of Cartoons | Animation History Documentary','Animated Feature Making Of','Making a Complete Animated Feature','Animated Movie | Fan Made']){
+  assert.equal(qualifySourceItem(profile,program(title)),null,title);
+ }
+ assert.equal(qualifySourceItem(profile,program('Full Animated Feature',{duration:60})),null);
+ assert.equal(qualifySourceItem(profile,program('Full Animated Feature',{aspectRatio:9/16})),null);
+});
+test('film release credits and program identities are independent of upload date and edition',()=>{
+ const a=program('Hard Time: The Premonition | FULL MOVIE | 1999',{year:'2022'});
+ const b=program('Hard Time: The Premonition (1999) | 1080p',{year:'2024'});
+ assert.equal(policy.sourceProgram('movie-house',a).year,1999);
+ assert.equal(policy.sourceProgram('movie-house',a).sourceProgramKey,policy.sourceProgram('movie-house',b).sourceProgramKey);
+ assert.equal(policy.sourceProgram('movie-house',program('The Daniel Connection (Full Movie) Thriller, Mystery, 2015',{year:'2021'})).year,2015);
+ assert.equal(policy.sourceProgram('movie-house',program('Feature Without a Release Credit | Full Film',{year:'2024'})).year,'');
+ assert.equal(policy.sourceProgram('movie-house',program('War of the Worlds | 4K 1080p')).sourceProgramKey,undefined);
+ assert.notEqual(policy.sourceProgram('movie-house',program('War of the Worlds (1953)')).sourceProgramKey,policy.sourceProgram('movie-house',program('War of the Worlds (2005)')).sourceProgramKey);
+ assert.ok(!sourceProfile({profileKey:'movie-house'}).fallbackProfiles.includes('indie-feature-house'));
+});
+test('known duplicate productions share rotation history without collapsing other specials',()=>{
+ const a=program('A Raisin in the Sun',{id:'yt:jzfgwxENvLk'});
+ const b=program('A Raisin in the Sun',{id:'yt:WZzAxAzcGzM'});
+ const other=program('St. Paul Hanoi | A Raisin In The Sun - Full Play',{id:'yt:01234567890'});
+ const rows=[a,b,other].map(row=>policy.sourceProgram('black-stage',row));
+ assert.ok(rows[0].sourceProgramKey);
+ assert.equal(rows[0].sourceProgramKey,rows[1].sourceProgramKey);
+ assert.notEqual(rows[0].sourceProgramKey,rows[2].sourceProgramKey);
+ const restored=policy.sourceProgram('christmas-cartoon-club',program('Rudolph & Frosty’s Christmas in July (1979) 4K Restoration'));
+ const original=policy.sourceProgram('christmas-cartoon-club',program("Rudolph and Frosty's Christmas in July 1979 Full Movie"));
+ assert.ok(restored.sourceProgramKey);
+ assert.equal(restored.sourceProgramKey,original.sourceProgramKey);
+ assert.notEqual(original.sourceProgramKey,policy.sourceProgram('christmas-cartoon-club',program('Rudolph the Red-Nosed Reindeer (1964)')).sourceProgramKey);
+ assert.equal(policy.sourceProgramNext(rows,a.id,[a.id],[],1,false),2);
+ assert.equal(policy.sourceProgramNext(rows,a.id,[rows[0].sourceProgramKey,other.id],[],1,false),-1);
+});
+
+
+test('Black Stage guide and catalog share production identity and retain distinct stagings', async () => {
+  const copies = [
+    program("A Raisin in the Sun (1989) | Full Play", {id:"yt:jzfgwxENvLk", duration:10359}),
+    program("A Raisin in the Sun (1989) | Full Play Remastered", {id:"yt:WZzAxAzcGzM", duration:10359}),
+  ];
+  const live = program("St. Paul Hanoi | A Raisin in the Sun - Full Play", {id:"yt:01234567890", duration:8100});
+  const env = {realsignal_catalog:db([...copies,live].map(row))};
+  const ctx = {waitUntil(pending){Promise.resolve(pending).catch(()=>{});}};
+  const guide = await (await worker.fetch(new Request("https://api.example/api/v3/guide?channel=black-stage"),env,ctx)).json();
+  assert.deepEqual(guide.items.map(item=>item.id),[copies[0].id,live.id]);
+  const catalog = await (await worker.fetch(new Request("https://api.example/api/v3/source/catalog",{
+    method:"POST", body:JSON.stringify({profileKey:"black-stage",recentIds:[copies[0].id],minimumReady:1,staleReady:1})
+  }),env,ctx)).json();
+  assert.deepEqual(catalog.items.map(item=>item.id),[live.id]);
+  assert.equal(catalog.catalogDepth,2);
+  assert.equal(catalog.unseenCatalogItems,1);
 });

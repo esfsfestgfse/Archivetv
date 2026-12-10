@@ -425,6 +425,89 @@
     if (/\b(?:charlie brown|this is america)\b.*\bthe mayflower voyagers\b/.test(title)) return 'archive:tv:peanuts:mayflower-voyagers';
     return '';
   }
+  function animationDeskProgram(item) {
+    var title = clean(item?.title).trim();
+    var opening = clean(item?.description).trim().split(/[.!?](?:\s+|$)|\n/)[0];
+    if (/\b(?:documentary|making of|making an?|behind the scenes|history|lecture|tutorial|how[ -]to|interview|panel|webinar|seminar|conference|explained|video essay|retrospective|show[ -]?reel|fan[ -]?(?:made|film|edit)|parody|reaction|trailer|teaser|shorts)\b/i.test(title)
+      || /^(?:an?\s+)?(?:documentary|video essay|tutorial|interview)\b|\bthis (?:is|video is) (?:an?\s+)?(?:documentary|video essay|tutorial)\b/i.test(opening)) return false;
+    return /\b(?:animation festival|animation anthology|animation showcase)\b/i.test(title)
+      || /\b(?:animated|stop[ -]motion)\b.{0,30}\b(?:feature|full film|full movie|indie masterpiece|anthology)\b/i.test(title)
+      || /\b(?:full|feature[ -]length)\b.{0,24}\b(?:animated|animation|stop[ -]motion)\b/i.test(title)
+      || /^sita sings the blues\b/i.test(title);
+  }
+
+  function sourceProgramRotation(profileKey) {
+    return /^(?:movie-house|modern-free-cinema|indie-feature-house|horror-house|western-screen|black-stage|(?:holiday|christmas|halloween)-(?:movie-house|cartoon-club))$/.test(profileKey);
+  }
+
+  function sourceProgram(profileKey, item) {
+    if (!item || !sourceProgramRotation(profileKey)) return item;
+    var title = clean(item.title).trim();
+    if (profileKey === 'black-stage') {
+      // Both uploads are the Bill Duke television production. Other companies
+      // and performances of the same script have independent histories.
+      return /^(?:yt:jzfgwxENvLk|yt:WZzAxAzcGzM)$/.test(item.id)
+        ? { ...item, sourceProgramKey: 'source:stage:1989:a-raisin-in-the-sun' } : item;
+    }
+    var isCartoon = /-cartoon-club$/.test(profileKey);
+    var yearCredit = title.match(/[([]((?:19|20)\d{2})[)\]]/)
+      || title.match(/(?:\s|[|,])((?:19|20)\d{2})(?=\s*(?:[|,)]|$|(?:full (?:movie|film|special)|(?:4k|1080p|hd)\b)))/i);
+    var year = Number(item.releaseYear || yearCredit?.[1]);
+    if (!Number.isInteger(year) || year < 1900 || year > new Date().getUTCFullYear()) year = 0;
+    var name = title.split(/\s*\|\s*|\s+-\s+/)[0]
+      .replace(/\s*[([]\s*(?:19|20)\d{2}.*$/i, '')
+      .replace(/\s*(?:[([])?\b(?:full|complete|feature)[ -]+(?:movie|film|special)\b.*$/i, '')
+      .replace(/\s+(?:19|20)\d{2}(?=\s|$).*$/, '')
+      .replace(/\b(?:4k|1080p|720p|uhd|hd)(?:\s+restoration)?\s*$/i, '')
+      .replace(/&/g, ' and ').replace(/['’]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    var episodic = isCartoon && /\b(?:episode|season|part|s\d+e\d+)\b/i.test(title);
+    var key = year && name.length >= 3 && !episodic ? 'source:' + (isCartoon ? 'special' : 'film') + ':' + year + ':' + name : '';
+    // The provider year can be an upload date. Require an actual release credit.
+    var result = isCartoon ? item : { ...item, year: year || '', ...(year ? { releaseYear: year } : {}) };
+    return key ? { ...result, sourceProgramKey: key } : result;
+  }
+
+  function sourceProgramAges(items, ids) {
+    var ages = new Map(ids.map(function(id, age) { return [id, age]; }));
+    items.forEach(function(item) {
+      var key = item.sourceProgramKey, age = ages.get(item.id);
+      if (key && age !== undefined) ages.set(key, Math.min(age, ages.get(key) ?? age));
+    });
+    return ages;
+  }
+
+  function sourceProgramSeats(items) {
+    var seen = new Set();
+    return items.filter(function(item) {
+      var key = item.sourceProgramKey || item.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function sourceProgramNext(items, currentId, recent, skipped, start, exhausted) {
+    var current = items.find(function(item) { return item.id === currentId; });
+    var previous = current || items.find(function(item) { return item.id === recent[0]; });
+    var lastYear = Number(previous?.releaseYear) || 0;
+    var seen = sourceProgramAges(items, recent), skippedIds = new Set(skipped);
+    var oldest = -1, oldestAge = -1, first = -1;
+    for (var step = 0; step < items.length; step++) {
+      var index = (start + step) % items.length, item = items[index], id = item.id, key = item.sourceProgramKey;
+      if (!id || id === currentId || key && key === current?.sourceProgramKey) continue;
+      var age = seen.get(key) ?? seen.get(id);
+      if (age === undefined) {
+        if (skippedIds.has(id)) continue;
+        if (first < 0) first = index;
+        if (!lastYear || item.releaseYear && Math.floor(item.releaseYear / 10) !== Math.floor(lastYear / 10)) return index;
+      } else if (age > oldestAge) {
+        oldest = index;
+        oldestAge = age;
+      }
+    }
+    return first >= 0 ? first : exhausted ? oldest : -1;
+  }
+
   function allow(profileKey,item){
     if (/^ok-tv-(?:channel|(?:19|20)\d0s)$/.test(profileKey) && !okTVIdentityAllowed(profileKey,item)) return false;
     if (profileKey === 'ok-gearhead-channel' && /^\s*(?:\[[^\]]+\]\s*)?top[ ._-]+gear[ ._:-]+france\b/i.test(clean(item?.okReleaseTitle || item?.title))) return false;
@@ -474,6 +557,7 @@
     }
     var title=String(item&&item.title||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(Object.prototype.hasOwnProperty.call(topicConflicts,profileKey)&&topicConflicts[profileKey].test(title))return false;
+    if(profileKey==='animation-desk')return animationDeskProgram(item);
     if(/^(?:holiday|christmas|halloween)-(?:movie-house|cartoon-club)$/.test(profileKey)
       &&/\b(?:full|complete)\s+(?:album|soundtrack)\b/i.test(title))return false;
     if(/^(?:documentary-desk|rail-archive|ocean-desk|blueprint|food-lab)$/.test(profileKey)
@@ -544,5 +628,6 @@
     return balanced.concat(unknown);
   }
   return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveJazzMaster:archiveJazzMaster, archiveMusicProgramKey:archiveMusicProgramKey, archiveProgramOpening:archiveProgramOpening, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
+    sourceProgram:sourceProgram, sourceProgramRotation:sourceProgramRotation, sourceProgramAges:sourceProgramAges, sourceProgramSeats:sourceProgramSeats, sourceProgramNext:sourceProgramNext,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

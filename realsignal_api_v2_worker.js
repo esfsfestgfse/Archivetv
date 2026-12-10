@@ -937,7 +937,7 @@ function catalogFallbackAllowed(item, body) {
   if (!iaGameShowEraAllowed(item, body && body.channel)) return false;
   if (body && body.iaRepair === true && body.sourceCatalog !== true && !qualifyIaFileRecord(item, body).accepted) return false;
   const catalogProfile = body && body.sourceCatalog === true ? sourceProfile({ profileKey: body.channel }) : null;
-  if (body && body.sourceCatalog === true && (reviewedWarFilms(catalogProfile?.profileKey) || isOKSourceProfile(catalogProfile) || /^vimeo-(?:movie|tv)-channel$/.test(String(body.channel || "")) || catalogProfile && /^(?:cartoon-time-machine|garden-ledger|nascar-classics|film-noir-desk)$/.test(catalogProfile.profileKey))) {
+  if (body && body.sourceCatalog === true && (reviewedWarFilms(catalogProfile?.profileKey) || isOKSourceProfile(catalogProfile) || /^vimeo-(?:movie|tv)-channel$/.test(String(body.channel || "")) || catalogProfile && /^(?:cartoon-time-machine|garden-ledger|nascar-classics|film-noir-desk|animation-desk)$/.test(catalogProfile.profileKey))) {
     return !!qualifySourceItem(catalogProfile, item);
   }
   const title = String(item && item.title || "").toLowerCase();
@@ -1494,6 +1494,12 @@ function applyFreshness(items, body, noirHistory = []) {
     const seen = SourcePrograms.noirFilmRecent(noirHistory.concat(items), [...recentCatalogIds(body)]);
     return items.filter(item => !seen.has(queueItemKey(item)) && !seen.has(SourcePrograms.noirFilmKey(item)));
   }
+  const sourceKey = body?.channel || body?.profileKey;
+  if (body?.sourceCatalog === true && SourcePrograms.sourceProgramRotation(sourceKey)) {
+    const rows = items.map(item => SourcePrograms.sourceProgram(sourceKey, item));
+    const seen = SourcePrograms.sourceProgramAges(rows, [...recentCatalogIds(body)]);
+    return rows.filter(item => !seen.has(item.id) && !seen.has(item.sourceProgramKey));
+  }
   const musicProfile = sourceProfile(body);
   if (okMusicChannel(musicProfile)) {
     // A played upload can be outside the current cold window. Resolve its
@@ -1757,7 +1763,8 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
   const qualificationLimit = channel === "ok-tv-channel" ? eligibleItems.length : limit;
   const noirDesk = effectiveBody.sourceCatalog === true && channel === "film-noir-desk";
   const qualified = stableCatalogItems(derivedMusicYears ? okMusicBalanceDecades(eligibleItems) : eligibleItems, effectiveBody, qualificationLimit);
-  const filtered = noirDesk ? qualified.map(SourcePrograms.withNoirFilmYear) : qualified;
+  const filtered = noirDesk ? qualified.map(SourcePrograms.withNoirFilmYear) : effectiveBody.sourceCatalog === true
+    ? qualified.map(item => SourcePrograms.sourceProgram(channel, item)) : qualified;
   /* A catalog row without a resolved media URL is useful evidence for a
      background repair, but it is not a playable program. Keep it in the
      candidate union while measuring depth/freshness and selecting the public
@@ -1792,7 +1799,8 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
   }
   const strictOKFreshness = deepCatalog || rotatingSourceCatalog;
   const sportsPlayed = new Set(Sports.enabled(channel) ? [...recentIDs].filter(key=>key.startsWith('sports:')).concat(Sports.history(playableCatalog,[...recentIDs]).map(item=>Sports.key(item,channel))) : []);
-  const fresh = ignoreFreshness ? playableCatalog : noirDesk ? applyFreshness(playableCatalog, effectiveBody, noirHistory) : strictOKFreshness
+  const canonicalSource = effectiveBody.sourceCatalog === true && SourcePrograms.sourceProgramRotation(channel);
+  const fresh = ignoreFreshness ? playableCatalog : (noirDesk || canonicalSource) ? applyFreshness(playableCatalog, effectiveBody, noirHistory) : strictOKFreshness
     ? playableCatalog.filter(item => !recentIDs.has(queueItemKey(item)) && !sportsPlayed.has(Sports.key(item,channel)) && (!okCatalog || !recentPrograms.has(okPlaybackIdentity(item, okKind))))
     : applyFreshness(playableCatalog, effectiveBody);
   const requestedCount = Math.max(1, Math.min(5, Number(effectiveBody && effectiveBody.count) || 3));
@@ -1806,9 +1814,9 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
      otherwise Next can visibly repeat an old episode merely to represent
      five different shows. Cooled fallback rows are admitted only when the
      unseen catalog cannot fill the requested shelf at all. */
-  const selected = ignoreFreshness || fresh.length >= requestedCount || (derivedMusicYears || personalRotation || warFilms || noirDesk) && fresh.length ? fresh
+  const selected = ignoreFreshness || fresh.length >= requestedCount || (derivedMusicYears || personalRotation || warFilms || noirDesk || canonicalSource) && fresh.length ? fresh
     : fresh.concat(playableCatalog.filter(item => !freshKeys.has(queueItemKey(item))));
-  const seenCount = Math.max(0, playableCatalog.length - fresh.length);
+
   const suppliedRecentSeries = Array.isArray(effectiveBody && effectiveBody.recentSeries)
     ? effectiveBody.recentSeries.map(value => String(value || "").trim()).filter(Boolean).slice(0, 24)
     : [];
@@ -1820,7 +1828,7 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
      recovery rail must advance by a complete shelf or the API fallback will
      return four of the same five programs on every Next action. */
   const rotationStep = effectiveBody && effectiveBody.sourceCatalog === true ? 1 : requestedCount;
-  const rotated = rotatingSourceCatalog && !noirDesk && !ignoreFreshness && fresh.length
+  const rotated = rotatingSourceCatalog && !noirDesk && !canonicalSource && !ignoreFreshness && fresh.length
     ? rotateCatalogItems(fresh, (Number(effectiveBody.rotation) || 0) * rotationStep).concat(playableCatalog.filter(item => !freshKeys.has(queueItemKey(item))))
     : rotateCatalogItems(selected, (Number(effectiveBody.rotation) || 0) * rotationStep);
   const ordered = okCatalog ? okBalancedCandidates([rotated], okKind, limit) : vimeoCatalog ? vimeoBalancedItems(rotated) : rotated;
@@ -1839,14 +1847,16 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
   const freshSeriesOrdered = warFilms ? SourcePrograms.balanceWarFilmEras(freshOrdered) : okCatalog && okKind === "tv"
     ? okBalancedCandidates([okPreferUnseenSeries(freshOrdered, recentSeries)], "tv", limit)
     : derivedMusicYears ? okMusicBalanceDecades(freshOrdered) : freshOrdered;
-  const shelfOrder = noirDesk ? SourcePrograms.noirFilmSeats(seriesOrdered) : seriesOrdered;
+  const shelfOrder = noirDesk ? SourcePrograms.noirFilmSeats(seriesOrdered) : canonicalSource ? SourcePrograms.sourceProgramSeats(seriesOrdered) : seriesOrdered;
   // The guide can display more titles from the same qualified catalog.
   const listingCount = noirDesk && options.guide === true
     ? Math.min(20, Number(effectiveBody.count) || requestedCount) : requestedCount;
   const shelf = Sports.enabled(channel) ? Sports.select(seriesOrdered,{channel,count:requestedCount,
     history:Sports.history(playableCatalog,[...recentIDs].reverse()),seenKeys:[...sportsPlayed]}) : shelfOrder.slice(0, listingCount);
-  const playableDepth = noirDesk ? SourcePrograms.noirFilmSeats(playableCatalog).length : playableCatalog.length;
-  const unseenDepth = noirDesk ? SourcePrograms.noirFilmSeats(fresh).length : fresh.length;
+  const countPrograms = rows => noirDesk ? SourcePrograms.noirFilmSeats(rows).length : canonicalSource ? SourcePrograms.sourceProgramSeats(rows).length : rows.length;
+  const playableDepth = countPrograms(playableCatalog);
+  const unseenDepth = countPrograms(fresh);
+  const seenCount = Math.max(0, playableDepth - unseenDepth);
   return shelf.length ? {
     /* Keep the public contract consistent with the live relay: `items` is the
        immediately playable shelf, while `candidateItems` is the larger
@@ -1858,7 +1868,7 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
     candidateItems: deepCatalog || (noirDesk && fresh.length) ? freshSeriesOrdered : filtered,
     ready: shelf.length,
     candidates: filtered.length,
-    catalogDepth: noirDesk ? playableDepth : filtered.length,
+    catalogDepth: noirDesk || canonicalSource ? playableDepth : filtered.length,
     playableCatalogDepth: playableDepth,
     ...(repairCatalog ? { catalogWindow: limit, catalogReadRows, catalogReadPages,
       catalogReadTruncated: catalogReadPages === 4 && (result.results || []).length === limit } : {}),
@@ -1941,7 +1951,7 @@ async function familyCatalogFallback(env, profile, requestedLimit = SOURCE_LIMIT
         themeMinScore: 1,
       }
     : { sourceCatalog: true, denyTerms: [], themeTerms: [], persistedMatch: [], topics: [], programFormats: [], themeMinScore: 0 };
-  return uniqueQueueItems(rows, familyBody, requestedLimit);
+  return uniqueQueueItems(rows, familyBody, requestedLimit).map(item => SourcePrograms.sourceProgram(profileKey, item));
 }
 
 function sourceProvidersFromItems(items) {
@@ -2651,7 +2661,8 @@ async function handleGuide(request, env) {
   const guideLimit = ["908", "909", "912", "913", "920"].includes(channel) ? 96 : Math.min(96, Math.max(32, limit * Math.max(1, blockedProvidersForGuide.size + 1)));
   const items = [];
   const holidayFilmGuide = channel === "700" || channel === "701";
-  const listedPrograms = holidayFilmGuide || ["706", "929"].includes(channel) ? new Set() : null;
+  const canonicalSourceGuide = SourcePrograms.sourceProgramRotation(sourceProfileForGuide?.profileKey);
+  const listedPrograms = holidayFilmGuide || canonicalSourceGuide || ["706", "929"].includes(channel) ? new Set() : null;
   let storedCatalogDepth = 0, storedUnseenCount = 0, readRows = 0, rejectedRows = 0, unseenRejected = 0;
   let complete = false;
   // Upscale playback admits reviewed files only. Give the guide the same
@@ -2689,13 +2700,14 @@ async function handleGuide(request, env) {
         && (!isOKSourceProfile(sourceProfileForGuide) || SourcePrograms.allow(channel, item)) && (requalifySource
         ? catalogFallbackAllowed(item, guideBody)
         : sourceProfileForGuide || (!iaKnownVideoPolicyViolation(item, guideBody) && iaReviewedFileAllowed(item, channel)));
-      const programKey = holidayFilmGuide ? archiveFilmKey(item) : SourcePrograms.archiveHolidayProgramKey(channel, item) || SourcePrograms.archiveMusicProgramKey(channel, item);
+      const sourceProgram = canonicalSourceGuide ? SourcePrograms.sourceProgram(sourceProfileForGuide.profileKey, item) : null;
+      const programKey = sourceProgram?.sourceProgramKey || (holidayFilmGuide ? archiveFilmKey(item) : SourcePrograms.archiveHolidayProgramKey(channel, item) || SourcePrograms.archiveMusicProgramKey(channel, item));
       if (!allowed || (holidayFilmGuide && !archiveMovieAllowed(item, channel)) || (programKey && listedPrograms.has(programKey))) {
         rejectedRows++; if (row.last_served_at == null) unseenRejected++; continue;
       }
       if (programKey) listedPrograms.add(programKey);
       const { metadata_json, aspect_ratio, ...publicRow } = row;
-      items.push({ ...publicRow, title: SourcePrograms.archiveMusicProgramTitle(channel, item) || row.title,
+      items.push({ ...publicRow, ...(sourceProgram ? { year: sourceProgram.year } : {}), title: SourcePrograms.archiveMusicProgramTitle(channel, item) || row.title,
         duration: Number(row.duration_seconds) || null,
         runtime: Number(row.duration_seconds) || null, provider: row.provider || "verified catalog" });
     }
@@ -2709,14 +2721,16 @@ async function handleGuide(request, env) {
     if (family.length) {
       const recentIds = await readFreshnessIds(env, channel);
       const recent = new Set(recentIds);
-      const unseen = family.filter(item => !recent.has(queueItemKey(item)));
-      const shelf = unseen.slice(0, limit);
+      const unseen = applyFreshness(family, { ...guideBody, recentIds: [...recent], freshnessLedger: true });
+      const shelf = SourcePrograms.sourceProgramSeats(unseen).slice(0, limit);
+      const familyDepth = SourcePrograms.sourceProgramSeats(family).length;
+      const unseenDepth = SourcePrograms.sourceProgramSeats(unseen).length;
       return json({ apiVersion: "v3", release: V3_RELEASE, channel,
         current: shelf[0] || null, next: shelf[1] || null, items: shelf, verified: shelf.length > 0,
-        queueModel: "rolling-1-plus-2", catalogDepth: family.length, storedCatalogDepth,
+        queueModel: "rolling-1-plus-2", catalogDepth: familyDepth, storedCatalogDepth,
         qualifiedCatalogDepth: null, catalogDepthVerified: false,
         guideReadRows: readRows, guideRejectedRows: rejectedRows, guideReadTruncated: false,
-        unseenCount: unseen.length, seenCount: family.length - unseen.length, catalogExhausted: false, repeatAllowed: false,
+        unseenCount: unseenDepth, seenCount: familyDepth - unseenDepth, catalogExhausted: false, repeatAllowed: false,
         freshnessLedger: recentIds.length > 0, generatedAt: new Date().toISOString(),
         source: "d1-family-source-catalog",
       }, 200, { "Cache-Control": "public, max-age=10, stale-while-revalidate=30", "X-RealSignal-Release": V3_RELEASE });
@@ -2838,6 +2852,7 @@ async function handleSourceStatus(request, env) {
     items = await familyCatalogFallback(env, profile, SOURCE_LIMITS.SOURCE_MAX_ITEMS);
     if (items.length) source = "d1-family-source-catalog";
   }
+  if (SourcePrograms.sourceProgramRotation(profile.profileKey)) items = SourcePrograms.sourceProgramSeats(items);
   return json({
     apiVersion: "v3",
     release: V3_RELEASE,
@@ -3063,8 +3078,14 @@ async function handleSourceCatalog(request, env, ctx, id) {
     if (familySourcePlan.profile && familySourcePlan.tasks.length) {
       scheduleSourceRefresh(env, ctx, familySourcePlan.profile, familySourcePlan.tasks, id);
     }
-    const familyBody = { ...body, recentIds: sourceRecentIds, freshnessLedger: true, count: Math.max(1, Number(body.count) || 5) };
-    const freshFamilyItems = applyFreshness(familyFallbackItems, familyBody);
+    const familyBody = { ...body, channel: profile.profileKey, sourceCatalog: true, recentIds: sourceRecentIds, freshnessLedger: true, count: Math.max(1, Number(body.count) || 5) };
+    const canonicalFamily = SourcePrograms.sourceProgramRotation(profile.profileKey);
+    const family = familyFallbackItems;
+    const unseen = applyFreshness(family, familyBody);
+    const exhausted = canonicalFamily && !unseen.length;
+    const freshFamilyItems = exhausted ? family : unseen;
+    const familyDepth = canonicalFamily ? SourcePrograms.sourceProgramSeats(family).length : family.length;
+    const unseenDepth = canonicalFamily ? SourcePrograms.sourceProgramSeats(unseen).length : unseen.length;
     if (playedIds.length) rememberFreshness(env, profile.profileKey, playedIds, ctx);
     const familyProviders = sourceProvidersFromItems(freshFamilyItems);
     return json({
@@ -3072,11 +3093,11 @@ async function handleSourceCatalog(request, env, ctx, id) {
       items: rotateCatalogItems(freshFamilyItems, rotation),
       ready: freshFamilyItems.length,
       candidates: familyFallbackItems.length,
-      catalogDepth: familyFallbackItems.length,
-      unseenCatalogItems: freshFamilyItems.length,
-      seenCatalogItems: Math.max(0, familyFallbackItems.length - freshFamilyItems.length),
-      catalogExhausted: false,
-      repeatAllowed: false,
+      catalogDepth: familyDepth,
+      unseenCatalogItems: unseenDepth,
+      seenCatalogItems: Math.max(0, familyDepth - unseenDepth),
+      catalogExhausted: exhausted,
+      repeatAllowed: exhausted,
       hydrating: false,
       staleCatalog: false,
       adaptiveFreshness: true,
@@ -3205,7 +3226,7 @@ async function handleSourceCatalog(request, env, ctx, id) {
   const discoveredItems = forceDeepRefresh
     ? uniqueQueueItems(cachedItems.concat(first.items || []), { ...body, ...(noirDesk ? { channel: profile.profileKey } : {}), sourceCatalog: true, denyTerms: profile.deny, themeTerms: profile.match, strictTopicTerms: profile.strictTopicTerms, minContentYear: profile.minContentYear, minRuntimeSeconds: profile.minRuntimeSeconds, movieLane: profile.movieLane, laneRequired: profile.laneRequired, laneDeny: profile.laneDeny, themeMinScore: 1 }, SOURCE_LIMITS.SOURCE_MAX_ITEMS)
     : first.items;
-  const freshnessBody = { ...body, ...(noirDesk ? { channel: profile.profileKey, sourceCatalog: true } : {}), recentIds: sourceRecentIds, freshnessLedger: !personalFreshness };
+  const freshnessBody = { ...body, channel: profile.profileKey, sourceCatalog: true, recentIds: sourceRecentIds, freshnessLedger: !personalFreshness };
   const seenProgramKeys = new Set(personalFreshness && Array.isArray(body.recentProgramKeys) ? body.recentProgramKeys.slice(0, 1024) : []);
   const canonicalItems = personalFreshness ? discoveredItems.map(item => ({ ...item, canonicalProgramKey: okPlaybackIdentity(item, "tv") })) : discoveredItems;
   const personalIds = new Set(sourceRecentIds);

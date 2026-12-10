@@ -869,6 +869,7 @@ test('known duplicate productions share rotation history without collapsing othe
  assert.notEqual(original.sourceProgramKey,policy.sourceProgram('christmas-cartoon-club',program('Rudolph the Red-Nosed Reindeer (1964)')).sourceProgramKey);
  assert.equal(policy.sourceProgramNext(rows,a.id,[a.id],[],1,false),2);
  assert.equal(policy.sourceProgramNext(rows,a.id,[rows[0].sourceProgramKey,other.id],[],1,false),-1);
+ assert.equal(policy.sourceProgramNext(rows,a.id,[rows[0].sourceProgramKey,other.id],[other.id],1,true),2);
 });
 
 

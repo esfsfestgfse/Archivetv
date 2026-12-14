@@ -321,7 +321,7 @@ test('a real error after the first frame triggers exactly one recovery', () => {
 
 for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file + ': guide reads selected-file duration and commercials retain their identity', () => {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
-  const scope = { guideDurationLabel: seconds => String(seconds), curItem: null, markSeen() {}, iaRepairEnabled: () => true, iaRepairEvent() {}, iaReportPlayed() {}, updateCCBtn() {} };
+  const scope = { window: {}, token: 1, guideDurationLabel: seconds => String(seconds), curItem: null, markSeen() {}, iaRepairEnabled: () => true, iaRepairEvent() {}, iaReportPlayed() {}, updateCCBtn() {} };
   vm.createContext(scope);
   vm.runInContext(source.slice(source.indexOf('function guideItemRuntime('), source.indexOf('\n', source.indexOf('function guideItemRuntime('))), scope);
   assert.equal(scope.guideItemRuntime({ media: { runtime: 1514 } }), '1514');
@@ -865,6 +865,7 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   const played = [];
   scope = {
     window: { RealSignalIAShelf: api },
+    token: 1,
     store: { get: (key, fallback) => history.get(key) ?? fallback, set: (key, value) => history.set(key, value) },
     markSeen() {}, iaRepairEnabled: channel => api.enabledForChannel(channel.num), iaRepairEvent() {},
     iaReportPlayed() {},

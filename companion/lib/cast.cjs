@@ -295,11 +295,18 @@ async function setReceiverVolume({ level, muted, ...options }) {
   });
 }
 
-async function stopReceiver({ expectedSessionId, ...options }) {
+async function stopReceiver({ expectedSessionId, expectedMediaSessionId, ...options }) {
   return withReceiver(options, async client => {
     const app = activeApp(await client.receiver('GET_STATUS'));
     if (!app?.sessionId || (expectedSessionId !== undefined && app.sessionId !== expectedSessionId)) {
       return { stopped: false, appId: app?.appId ?? null };
+    }
+    if (expectedMediaSessionId != null) {
+      if (!namespaceNames(app).includes(MEDIA)) return { stopped: false, appId: app.appId };
+      const status = await client.media(app, 'GET_STATUS');
+      if (status?.[0]?.mediaSessionId !== expectedMediaSessionId) return { stopped: false, appId: app.appId };
+      await client.media(app, 'STOP', { mediaSessionId: expectedMediaSessionId });
+      return { stopped: true, appId: app.appId };
     }
     await client.receiver('STOP', { sessionId: app.sessionId });
     return { stopped: true, appId: app.appId };
@@ -328,16 +335,18 @@ async function playMedia({ media, startTime = 0, timeoutMs = 20000, ...options }
   });
 }
 
-async function mediaCommand({ action, value, ...options }) {
+async function mediaCommand({ action, value, expectedSessionId, expectedMediaSessionId, ...options }) {
   const command = new Map([['play', 'PLAY'], ['pause', 'PAUSE'], ['seek', 'SEEK'], ['stop', 'STOP']]).get(action);
   if (!command) throw new Error('Unsupported media action');
   if (action === 'seek' && (!Number.isFinite(value) || value < 0)) throw new Error('Invalid seek position');
   return withReceiver(options, async client => {
     const app = activeApp(await client.receiver('GET_STATUS'));
     if (!app?.transportId || !namespaceNames(app).includes(MEDIA)) throw new Error('No active Cast media app');
+    if (expectedSessionId != null && app.sessionId !== expectedSessionId) throw new Error('The Cast receiver session was replaced');
     const status = await client.media(app, 'GET_STATUS');
     const mediaSessionId = status?.[0]?.mediaSessionId;
     if (mediaSessionId == null) throw new Error('No active Cast media session');
+    if (expectedMediaSessionId != null && mediaSessionId !== expectedMediaSessionId) throw new Error('The Cast media session was replaced');
     const fields = action === 'seek' ? { mediaSessionId, currentTime: value } : { mediaSessionId };
     const updated = await client.media(app, command, fields);
     return mediaSummary(app, updated?.[0]);

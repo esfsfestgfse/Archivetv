@@ -205,6 +205,7 @@ test('both real sender blocks retain playback until ready and hand off the selec
     let skipped = 0;
     let killed = 0;
     let popupUrl;
+    let guideVisible = false, guideRenders = 0;
     const movie = { id: 'movie', url: 'https://source.example/m.mp4', title: 'Current Movie' };
     const context = {
       URL, URLSearchParams,
@@ -212,7 +213,8 @@ test('both real sender blocks retain playback until ready and hand off the selec
       location: { origin: appOrigin, protocol: 'https:', hostname: 'esfsfestgfse.github.io', search: '', href: appOrigin + '/Archivetv/the_dial_desktop.html' },
       document: { body: { classList: { add() {}, remove() {} } } },
       store: { get(_, fallback) { return fallback; }, set() {} },
-      powered: true, token: 25, curNum: 10, vol: 0, muted: false, tube: null, gwrap: null,
+      powered: true, token: 25, curNum: 10, vol: 0, muted: false, tube: null, gwrap: {classList:{add(){guideVisible=true;},remove(){guideVisible=false;}}},
+      renderGuide(){guideRenders++;},primeGuideQueues(){},updateClocks(){},
       castLiveSelection: null,
       curVideo: { currentTime: 84, duration: 600 },
       curItem: { id: 'movie', ch: 10, castTuneToken: 25, castMedia: movie },
@@ -267,6 +269,12 @@ test('both real sender blocks retain playback until ready and hand off the selec
     assert.equal(sent.filter(message => message.packet?.type === 'REALSIGNAL_TUNE').length, 1, surface);
     context.window.__rsCastTogglePlayback();
     assert.equal(sent.at(-1).packet.action, 'PLAY', surface);
+    receive('STATE', {state:{connected:true,nativePlayer:true,channel:10,program:{id:identity.programId,sessionId:identity.sessionId},playback:{paused:false}}});
+    context.window.__rsCastGuideSync(true);
+    assert.equal(guideVisible,true,surface+' uses the local Signal guide during native playback');
+    assert.equal(guideRenders,1,surface);
+    context.window.__rsCastGuideSync(false);
+    assert.equal(guideVisible,false,surface);
     receive('PACKET', { packet: { ...identity, type: 'REALSIGNAL_COMMAND', action: 'NEXT' } });
     assert.equal(skipped, 1, surface);
     receive('PACKET', { packet: { ...identity, type: 'REALSIGNAL_COMMAND', action: 'TUNE', channel: 12 } });

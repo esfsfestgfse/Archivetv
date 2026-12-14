@@ -16599,7 +16599,7 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
    state packet whenever the viewer powers on, tunes, or changes the channel. */
 (function(){
   var NS="urn:x-cast:com.realsignal.dial",configuredId="",wired=false,castState="UNKNOWN",searchTimer=null,lastError="",sdkRetryTimer=null,castSeq=0,castSessionIdentity="",castSessionKey="",castSessionActive=false,castPaused=false,lifecycleWired=false,castMessageSession="",castPending=null;
-  var nest=window.RealSignalNestCast,transportMode="",nestMessage="",nestDialog=$("nestCastDialog");
+  var nest=window.RealSignalNestCast,transportMode="",nestMessage="",nestDialog=$("nestCastDialog"),nestNativePlayer=false;
   var nestTransport=nest?.create(window,{onState:handleNestState,onPacket:function(packet){if(transportMode==="nest")handleReceiverPacket(packet,true);}});
   function renderNestStatus(){
     var label=$("nestCastStatus"),message=nestMessage||"Start the RealSignal companion on your PC, then connect to the Nest Hub.";
@@ -16613,7 +16613,7 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
     nestTransport.disconnect("This channel needs to play in RealSignal. Choose a program or tune a different channel to cast.");
   }
   function handleNestState(result){
-    var prior=nestMessage;nestMessage=result.message;
+    var prior=nestMessage;nestMessage=result.message;nestNativePlayer=!!(result.connected&&result.bridgeState?.nativePlayer);
     if(result.connected&&transportMode!=="nest"){
       if(transportMode==="browser"){nestTransport.disconnect();return;}
       var handoff=powered&&currentCastProgram();
@@ -16717,7 +16717,7 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
     }
     return sent;
   }
-  function guideSync(open){var ordered=publicLineupChannels().slice().sort(function(a,b){return a.num-b.num;}),at=Math.max(0,ordered.findIndex(function(ch){return ch.num===curNum;})-18),items=ordered.slice(at,at+72).map(function(ch){return {num:ch.num,name:ch.nm,category:ch.cat,now:ch.num===curNum&&curItem?.ch===curNum&&curItem.castTuneToken===token?String(curItem.title||"ON AIR"):""};}),packet={type:"REALSIGNAL_GUIDE",open:!!open,items:items};return castReceiverFrame()?postToCastReceiver(packet):sendPacket(packet);}
+  function guideSync(open){if(transportMode==="nest"&&nestNativePlayer){if(gwrap){if(open){gwrap.classList.add("show");renderGuide();primeGuideQueues();updateClocks();}else gwrap.classList.remove("show");}return true;}var ordered=publicLineupChannels().slice().sort(function(a,b){return a.num-b.num;}),at=Math.max(0,ordered.findIndex(function(ch){return ch.num===curNum;})-18),items=ordered.slice(at,at+72).map(function(ch){return {num:ch.num,name:ch.nm,category:ch.cat,now:ch.num===curNum&&curItem?.ch===curNum&&curItem.castTuneToken===token?String(curItem.title||"ON AIR"):""};}),packet={type:"REALSIGNAL_GUIDE",open:!!open,items:items};return castReceiverFrame()?postToCastReceiver(packet):sendPacket(packet);}
   function state(){return {type:"REALSIGNAL_STATE",appUrl:publicAppUrl(),channel:Number(curNum)||2,channelName:byNum(curNum)?.nm||"",powered:!!powered,muted:!!muted,volume:Number.isFinite(vol)?vol:0.5,texture:(tube&&tube.dataset&&tube.dataset.glassScan)||"1",sentAt:Date.now()};}
   function currentCastProgram(){
     return nest?.captureProgram(curItem,curNum,token,curVideo)||nest?.captureProgram(castLiveSelection,curNum,token);

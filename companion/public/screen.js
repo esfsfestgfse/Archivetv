@@ -40,9 +40,10 @@
     return {
       ...(load ? identity(load) : {}),
       paused: !load || Boolean(load.error) || (provider ? provider.paused : !direct || video.paused),
-      currentTime: provider?.currentTime || (direct && finite(video.currentTime) ? video.currentTime : 0),
+      currentTime: provider?.currentTime || (direct && finite(video.currentTime) ? (load.autoplayBlocked && !load.confirmed ? Math.max(video.currentTime, load.resume || 0) : video.currentTime) : 0),
       duration: provider?.duration || (direct && finite(video.duration) ? video.duration : load?.media.duration || 0),
       volume, muted,
+      autoplayBlocked: Boolean(load?.autoplayBlocked),
       videoWidth: direct ? video.videoWidth : 0,
       videoHeight: direct ? video.videoHeight : 0,
       decodedFrames: direct ? decodedFrames() : 0,
@@ -374,6 +375,7 @@
 
   function requireGesture(load) {
     clearTimeout(load.timer);
+    load.autoplayBlocked = true;
     load.notice = "Tap Play on the Nest Hub to allow playback.";
     setStatus("Ready to play");
     setMessage(load.notice);

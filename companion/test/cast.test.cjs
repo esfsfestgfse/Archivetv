@@ -290,6 +290,26 @@ test('reports receiver launch rejection and closes the connection', async t => {
   assert.equal(socket.destroyed, true);
 });
 
+test('native disconnect stops only its exact media session', async t => {
+  const { sent } = simulateReceiver(t, ({ namespace, data }, reply) => {
+    if (namespace === receiver && data.type === 'GET_STATUS') reply(receiver, status(data.requestId, [app('CC1AD845', 'player', [media])]));
+    if (namespace === media) reply(media, {type:'MEDIA_STATUS',requestId:data.requestId,status:[{mediaSessionId:61,playerState:'PLAYING'}]}, 'player');
+  });
+  await stopReceiver({...target,expectedSessionId:'player-session',expectedMediaSessionId:61});
+  assert.equal(sent.filter(x=>x.namespace===receiver&&x.data.type==='STOP').length,0);
+  assert.equal(sent.at(-1).namespace,media);
+  assert.equal(sent.at(-1).data.mediaSessionId,61);
+});
+
+test('native controls reject a replaced media session without sending pause', async t => {
+  const { sent } = simulateReceiver(t, ({ namespace, data }, reply) => {
+    if (namespace === receiver && data.type === 'GET_STATUS') reply(receiver, status(data.requestId, [app('CC1AD845', 'player', [media])]));
+    if (namespace === media) reply(media, {type:'MEDIA_STATUS',requestId:data.requestId,status:[{mediaSessionId:62,playerState:'PLAYING'}]}, 'player');
+  });
+  await assert.rejects(mediaCommand({...target,action:'pause',expectedSessionId:'player-session',expectedMediaSessionId:61}),/replaced/);
+  assert.equal(sent.filter(x=>x.data.type==='PAUSE').length,0);
+});
+
 test('retries a cancelled receiver launch once and sends LOAD only after the app replies', async t => {
   let launches = 0;
   const { sent } = simulateReceiver(t, ({ data }, reply) => {

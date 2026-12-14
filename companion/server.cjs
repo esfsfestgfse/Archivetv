@@ -5,6 +5,7 @@ const path=require('node:path');
 const os=require('node:os');
 const {randomUUID}=require('node:crypto');
 const {proxyMedia}=require('./lib/media.cjs');
+const {NativePlayer}=require('./lib/native.cjs');
 const {normalizePacket,receiverPacket,localDevice,SIGNAL_URL,fault,num}=require('./lib/signal.cjs');
 const address=()=>Object.values(os.networkInterfaces()).flat().find(x=>x.family==='IPv4'&&!x.internal&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address||'127.0.0.1';
 function json(res,value,status=200){if(res.destroyed||res.writableEnded)return;res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(value));}
@@ -19,17 +20,19 @@ async function createCompanion(options={}){
  const empty=()=>({paused:true,currentTime:0,duration:0,volume:.5,muted:false,videoWidth:0,videoHeight:0,decodedFrames:0});let playback=empty();
  const localUrl=()=>`http://${localAddress}:${server.address()?.port||8787}`;
  const settings=()=>({deviceHost,deviceName,localUrl:localUrl(),screenUrl:localUrl()+'/screen',signalUrl:options.signalUrl||process.env.SIGNAL_CAST_APP_URL||SIGNAL_URL});
- const state=()=>{const ready=lastSeen>0&&now()-lastSeen<15000;return {connected:!!lease&&ready&&controllers.size>0,screenConnected:ready,controllerConnected:!!lease&&controllers.size>0,lastSeen,lastPeer,lastAgent,deviceHost,channel:tune?.channel||signalState?.channel||0,channelName:tune?.media.channelName||'',program:tune?{...tune.media,id:tune.media.programId}:null,playback,lastError};};
+ const state=()=>{const ready=native.active?(native.starting||native.ready)&&now()-(native.lastSeen||0)<15000:lastSeen>0&&now()-lastSeen<15000;return {connected:!!lease&&ready&&controllers.size>0,screenConnected:ready,controllerConnected:!!lease&&controllers.size>0,nativePlayer:native.active,lastSeen,lastPeer,lastAgent,deviceHost,channel:tune?.channel||signalState?.channel||0,channelName:tune?.media.channelName||'',program:tune?{...tune.media,id:tune.media.programId}:null,playback,lastError};};
  const send=(res,event,data)=>{if(!res.destroyed&&!res.writableEnded)res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);};
  const pushState=()=>{for(const res of controllers)send(res,'state',state());};
  const toController=packet=>{for(const res of controllers)send(res,'packet',packet);};
  const toScreen=packet=>{let delivered=0;const wire={...packet,sequence:++sequence};if(packet.type==='REALSIGNAL_COMMAND'&&tune){wire.programId=tune.media.programId;wire.sessionId=tune.media.sessionId;}for(const[res,s]of screens)if(s.device&&s.launch===launch&&!res.destroyed){send(res,'packet',wire);delivered++;}return delivered;};
+ const native=new NativePlayer({cast,getHost:()=>deviceHost,proxyUrl:u=>localUrl()+'/api/media?url='+encodeURIComponent(u),pollMs:options.nativePollMs||2200,onState:s=>{if(!lease)return;if(s.replaced){ownedSession=null;invalidate();return;}if(s.active&&tune&&native.tune?.media.sessionId===tune.media.sessionId){playback={...s.playback};if(s.sessionId){ownedSession=s.sessionId;ownedHost=deviceHost;}if(s.ready){lastSeen=now();lastPeer=deviceHost;lastAgent='Google Cast native player';}lastError=playback.error||null;pushState();}},onPacket:p=>{if(tune&&p.sessionId===tune.media.sessionId&&p.programId===tune.media.programId)toController(p);}});
+ async function deliver(p){if(native.active){if(p.type==='REALSIGNAL_COMMAND'){await native.command(p);return 1;}if(p.type==='REALSIGNAL_GUIDE')return 1;if(p.type==='REALSIGNAL_STATE'){if(!p.powered)await native.command({action:'STOP'});else await native.command({action:'VOLUME',level:p.volume,muted:p.muted});return 1;}}return toScreen(p);}
  const actual=req=>(req.socket.remoteAddress||'').replace(/^::ffff:/,'')===deviceHost;
  const checkLease=value=>{if(!lease||value!==lease)throw fault('This Signal casting session has ended or was replaced.',409);};
  const transition=async fn=>{if(busy)throw fault('The display is connecting. Please try again in a moment.',409);busy=true;try{return await fn();}finally{busy=false;}};
- async function stopOwned(){const sid=ownedSession,host=ownedHost;ownedSession=null;ownedHost=null;if(sid)return cast.stopReceiver({host,expectedSessionId:sid});}
- function invalidate(){clearTimeout(orphanTimer);lastSeen=0;launch=null;lease=null;tune=null;guide=null;signalState=null;playback=empty();pushState();for(const res of screens.keys())res.end();for(const res of controllers)res.end();}
- function scheduleOrphan(){const old=lease;clearTimeout(orphanTimer);if(!old||controllers.size)return;orphanTimer=setTimeout(()=>{if(lease===old&&!controllers.size)transition(async()=>{invalidate();await stopOwned();}).catch(e=>{lastError=e.message;});},options.controllerGraceMs||8000);orphanTimer.unref();}
+ async function stopOwned(){await native.queue.catch(()=>{});const owner=native.owned;native.owned=null;const sid=owner?.sessionId||ownedSession,host=owner?.host||ownedHost;ownedSession=null;ownedHost=null;if(sid){if(owner?.mediaSessionId!=null){const current=await cast.getMediaStatus({host});if(current.mediaSessionId!==owner.mediaSessionId||current.sessionId!==sid)return;}return cast.stopReceiver({host,expectedSessionId:sid,expectedMediaSessionId:owner?.mediaSessionId});}}
+ function invalidate(){native.reset();clearTimeout(orphanTimer);lastSeen=0;launch=null;lease=null;tune=null;guide=null;signalState=null;playback=empty();pushState();for(const res of screens.keys())res.end();for(const res of controllers)res.end();}
+ function scheduleOrphan(){const old=lease;clearTimeout(orphanTimer);if(!old||controllers.size)return;orphanTimer=setTimeout(()=>{if(lease===old&&!controllers.size){if(busy){scheduleOrphan();return;}transition(async()=>{invalidate();await stopOwned();}).catch(e=>{lastError=e.message;});}},options.controllerGraceMs||8000);orphanTimer.unref();}
  async function staticFile(req,res,file,root,signal=false){
   const target=path.resolve(root,'.'+file);if(!target.startsWith(path.resolve(root)+path.sep))throw fault('File not found.',404);
   const relative=path.relative(path.resolve(root),target).split(path.sep).map(x=>x.toLowerCase());
@@ -57,31 +60,34 @@ async function createCompanion(options={}){
    const timer=setInterval(()=>res.write(': heartbeat\n\n'),10000);timer.unref();res.on('close',()=>{clearInterval(timer);controllers.delete(res);screens.delete(res);if(role==='controller'&&server.listening)scheduleOrphan();});return;
   }
   if(req.method==='POST'&&route.startsWith('/api/')){const data=await body(req);
-   if(route==='/api/device'){if(lease)throw fault('End casting before choosing another display.',409);deviceHost=localDevice(data.host);deviceName=String(data.name||deviceHost).slice(0,120);await fs.writeFile(configPath,JSON.stringify({host:deviceHost,name:deviceName}));return json(res,{ok:true,settings:settings()});}
+   if(route==='/api/device'){if(lease||busy)throw fault('End casting before choosing another display.',409);deviceHost=localDevice(data.host);deviceName=String(data.name||deviceHost).slice(0,120);await fs.writeFile(configPath,JSON.stringify({host:deviceHost,name:deviceName}));return json(res,{ok:true,settings:settings()});}
    if(route==='/api/signal/connect')return await transition(async()=>{
     if(typeof data.clientId!=='string'||!/^[a-z0-9_-]{16,128}$/i.test(data.clientId))throw fault('The Signal connection is missing its session nonce.');
-    invalidate();lease=randomUUID();launch=randomUUID();lastError=null;const thisLease=lease;
+    invalidate();await native.queue.catch(()=>{});native.owned=null;lease=randomUUID();launch=randomUUID();lastError=null;const thisLease=lease;
     try{const opened=await cast.launchDashboard({host:deviceHost,url:settings().screenUrl+'?launch='+launch,force:true});ownedSession=opened.sessionId||null;ownedHost=deviceHost;}catch(e){invalidate();lastError=e.message;throw fault('Could not open the display: '+e.message,502);}
     scheduleOrphan();return json(res,{lease:thisLease,state:state()});
    });
    if(route==='/api/signal/disconnect')return await transition(async()=>{if(data.lease)checkLease(data.lease);if(!lease)return json(res,{ok:true});invalidate();await stopOwned();return json(res,{ok:true});});
    if(route==='/api/signal/packet'){
-    checkLease(data.lease);const p=normalizePacket(data.packet);let delivered=0;
+    checkLease(data.lease);const p=normalizePacket(data.packet);if(p.type==='REALSIGNAL_TUNE'&&busy)throw fault('The display is connecting. Please try again in a moment.',409);let delivered=0;
     if(p.type==='REALSIGNAL_STATE'){if(signalState&&p.channel!==signalState.channel){tune=null;playback=empty();}signalState=p;playback.volume=p.volume;playback.muted=p.muted;if(!p.powered){tune=null;playback=empty();}}
-    if(p.type==='REALSIGNAL_TUNE'){const changed=!tune||p.channel!==tune.channel||p.media.sessionId!==tune.media.sessionId||p.media.programId!==tune.media.programId;tune=p;signalState=p.state;if(changed)playback={...empty(),currentTime:p.media.currentTime,duration:p.media.duration,volume:p.state.volume,muted:p.state.muted};lastError=null;}
+    if(p.type==='REALSIGNAL_TUNE'){const changed=!tune||p.channel!==tune.channel||p.media.sessionId!==tune.media.sessionId||p.media.programId!==tune.media.programId;tune=p;signalState=p.state;if(changed)playback={...empty(),currentTime:p.media.currentTime,duration:p.media.duration,volume:p.state.volume,muted:p.state.muted};lastError=null;if(native.active&&p.media.playback==='direct'){if(changed)await native.start(p,playback);pushState();return json(res,{ok:true,delivered:1});}if(native.active){const opened=await transition(async()=>{native.reset();await native.queue.catch(()=>{});native.owned=null;launch=randomUUID();return cast.launchDashboard({host:deviceHost,url:settings().screenUrl+'?launch='+launch,force:true});});ownedSession=opened.sessionId;ownedHost=deviceHost;pushState();return json(res,{ok:true,delivered:1,pending:true});}}
     if(p.type==='REALSIGNAL_GUIDE')guide=p;
-    delivered=toScreen(p);pushState();return json(res,{ok:true,delivered});
+    delivered=await deliver(p);pushState();return json(res,{ok:true,delivered});
    }
    if(route==='/api/signal/report'){
     if(!['ready','heartbeat','playback','packet'].includes(data.event))throw fault('Unknown display report.');
     const isDevice=actual(req)&&!!launch&&data.launch===launch;if(!isDevice)return json(res,{ok:true,isDevice:false,ignored:true});
+    if(native.active)return json(res,{ok:true,isDevice:true,ignored:true});
     if(data.playback){const p=data.playback;const matches=tune?p.sessionId===tune.media.sessionId&&p.programId===tune.media.programId:!p.sessionId&&!p.programId;if(matches){const next={...playback};for(const key of ['currentTime','duration','volume','videoWidth','videoHeight','decodedFrames'])if(p[key]!==undefined&&p[key]!==null&&Number.isFinite(p[key]))next[key]=num(p[key],0,0,key==='volume'?1:key==='decodedFrames'?1e12:604800);if(typeof p.paused==='boolean')next.paused=p.paused;if(typeof p.muted==='boolean')next.muted=p.muted;if(p.error)next.error=String(p.error).slice(0,500);else delete next.error;playback=next;}}
     if(data.packet){const p=receiverPacket(data.packet,tune);if(!p)return json(res,{ok:true,isDevice:true,ignored:true});if(p.type==='REALSIGNAL_CAST_ERROR'){lastError=p.message||'This Signal program could not play on the display.';playback.error=lastError;}if(p.type==='REALSIGNAL_CAST_OK'){lastError=null;delete playback.error;}toController(p);}
-    lastSeen=now();lastPeer=req.socket.remoteAddress;lastAgent=req.headers['user-agent'];pushState();return json(res,{ok:true,isDevice:true});
+    lastSeen=now();lastPeer=req.socket.remoteAddress;lastAgent=req.headers['user-agent'];pushState();
+    if(data.playback?.autoplayBlocked&&tune?.media.playback==='direct'&&data.playback.sessionId===tune.media.sessionId&&data.playback.programId===tune.media.programId&&typeof cast.playMedia==='function'){const selected=tune,position={...playback};setImmediate(()=>{if(lease&&tune===selected&&!native.active)native.start(selected,position).catch(e=>{lastError=e.message;pushState();});});}
+    return json(res,{ok:true,isDevice:true});
    }
    if(route==='/api/remote'){
     if(!lease)throw fault('Open Cast in RealSignal to connect first.',409);const p=normalizePacket({...data,type:'REALSIGNAL_COMMAND'});let delivered=0;
-    if(['PLAY','PAUSE','SEEK','VOLUME','MUTE','STOP'].includes(p.action))delivered=toScreen(p);else{toController(p);delivered=controllers.size;}
+    if(['PLAY','PAUSE','SEEK','VOLUME','MUTE','STOP'].includes(p.action))delivered=await deliver(p);else{toController(p);delivered=controllers.size;}
     return json(res,{ok:true,delivered});
    }
   }
@@ -94,7 +100,7 @@ async function createCompanion(options={}){
   await staticFile(req,res,mapped,path.join(__dirname,'public'));
  }catch(e){if(res.headersSent)res.destroy();else json(res,{error:e.message||'The companion could not complete this request.'},e.status||(e instanceof TypeError||e instanceof RangeError?400:500));}});
  server.requestTimeout=30000;server.headersTimeout=20000;
- server.on('close',()=>{clearTimeout(orphanTimer);for(const res of screens.keys())res.end();for(const res of controllers)res.end();});
+ server.on('close',()=>{native.close();clearTimeout(orphanTimer);for(const res of screens.keys())res.end();for(const res of controllers)res.end();});
  return server;
 }
 module.exports={createCompanion};

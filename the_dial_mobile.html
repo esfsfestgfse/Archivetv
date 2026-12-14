@@ -21,6 +21,7 @@
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+<script src="assets/nest-cast-sender.js?v=3"></script>
 <script src="assets/ok-embed-runtime.js?v=7.6.82"></script>
 <script src="assets/ia-playback-shelf.js?v=7.6.81"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
@@ -1956,6 +1957,20 @@ window.addEventListener("unhandledrejection",function(e){
   </section>
 </div>
 
+<dialog id="nestCastDialog" aria-labelledby="nestCastTitle" style="box-sizing:border-box;width:min(460px,calc(100% - 30px));max-height:90dvh;padding:20px;border-radius:14px;border:1px solid #547764;background:#102219;color:#dbf4d9">
+  <h2 id="nestCastTitle" style="margin:0 0 12px">Cast RealSignal</h2>
+  <p id="nestCastStatus" role="status">Start the RealSignal companion on your PC, then connect to the Nest Hub.</p>
+  <form id="nestCastForm">
+    <label for="nestCastAddress">Companion address</label>
+    <input id="nestCastAddress" class="settings-input" style="box-sizing:border-box;display:block;width:100%;margin:5px 0 12px" type="url" autocomplete="off" required>
+    <button class="rbtn" id="nestCastConnect" type="submit">Connect to Nest Hub</button>
+    <button class="rbtn" id="nestCastEnd" type="button" hidden>End Nest Hub connection</button>
+  </form>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+    <button class="rbtn" id="nestCastBrowser" type="button">Browser Cast</button>
+    <button class="rbtn" id="nestCastClose" type="button">Close</button>
+  </div>
+</dialog>
 <div class="pop" id="settingsOv" role="dialog" aria-label="Settings">
   <div class="pop-h">Settings <button type="button" class="pop-x" data-close="settingsOv" aria-label="Close settings">Close</button></div>
   <div class="settings-body">
@@ -1970,6 +1985,7 @@ window.addEventListener("unhandledrejection",function(e){
     </div></details>
     <details class="settings-group"><summary>Advanced</summary><div class="settings-group-body">
       <div class="settings-row"><span id="castReceiverStatus" aria-live="polite">Receiver not connected</span></div>
+      <div class="settings-row"><span>Nest Hub companion</span><button type="button" id="nestCastSettings" class="rbtn xs">Open Cast settings</button></div>
       <div class="settings-row"><input id="castReceiverIdInput" class="settings-input" type="text" aria-label="Google Cast receiver app ID" placeholder="Cast receiver app ID" autocomplete="off"><button type="button" id="btnCastReceiverSave" class="rbtn xs">Save ID</button></div>
       <div class="settings-row"><input id="castBridgeUrlInput" class="settings-input" type="url" aria-label="Local Cast Bridge URL" placeholder="Local Cast Bridge URL" autocomplete="off"><button type="button" id="btnCastBridgeSave" class="rbtn xs">Save URL</button></div>
       <div class="settings-row"><span>Live TV failed streams</span><button type="button" class="rbtn xs" id="setTVDead">Hidden</button></div>
@@ -10140,15 +10156,16 @@ while(state.items.length&&attempts<Math.min(V2_SOURCE_READY_BUFFER+3,state.items
 function v2TuneRefreshed(ch,state,profile,currentId,my){var key=profile.name;if(v2PreviewAdvance[key])return v2PreviewAdvance[key];var load=v2LoadProfile(ch,profile,my,true),settled=v2PreviewInflight[key]||load,run=settled.then(function(){if(my!==token||!powered||curNum!==ch.num)return;var recent=v2Recent(profile.name),next=typeof v2NextFreshIndex==="function"?v2NextFreshIndex(profile,state,currentId):state.items.findIndex(function(item){var id=String(item&&item.id||"");return id&&id!==currentId&&recent.indexOf(id)<0;});if(next<0&&window.RealSignalOKEmbed.musicProfile(profile)&&state.items.some(function(item){return String(item&&item.id||"")!==currentId;})){window.__v2PreviewNext(true);return;}if(next<0){quickBanner("SOURCE SUITE · STILL FINDING NEXT PROGRAM");clearTimeout(retryTimer);retryTimer=setTimeout(function(){if(my===token&&powered&&curNum===ch.num)v2TuneRefreshed(ch,state,profile,currentId,my).catch(function(){});},2500);return;}state.cursor=next;state.currentTitle="";quickBanner("SOURCE SUITE · NEXT");tuneNum(curNum,String(state.items[next].id));});v2PreviewAdvance[key]=run.finally(function(){delete v2PreviewAdvance[key];});return v2PreviewAdvance[key];}
 window.__v2PreviewNext=function(manual){var ch=byNum(curNum),state=ch&&v2PreviewState[ch.num],profile=ch&&V2_PREVIEW_PROFILES[ch.previewKey];if(!ch||ch.source!=="v2preview")return false;if(profile&&state)v2PruneSourcePrograms(profile,state);if(!state||!state.items.length){quickBanner("SOURCE SUITE · QUEUE WARMING");if(profile)v2LoadProfile(ch,profile,token,true).catch(function(){});return true;}var currentId=String(state.pendingId||state.currentId||state.items[Number(state.cursor||0)%state.items.length].id||""),recent=profile?v2Recent(profile.name):[];if(manual&&currentId){var priorSkips=state.nextSkipped||[];state.nextSkipped=[currentId].concat(priorSkips.filter(function(id){return id!==currentId;})).slice(0,24);}var next=profile&&typeof v2NextFreshIndex==="function"?v2NextFreshIndex(profile,state,currentId):state.items.findIndex(function(item){var id=String(item&&item.id||"");return id&&id!==currentId&&recent.indexOf(id)<0;});if(next<0&&manual&&profile?.personalRotation!==true&&profile?.profileKey!=="film-noir-desk"&&!window.RealSignalSourcePrograms?.sourceProgramRotation?.(profile?.profileKey)){var oldestRank=-1,skipped=state.nextSkipped||[];next=state.items.reduce(function(best,item,index){var id=String(item&&item.id||"");if(!id||id===currentId)return best;var skipRank=skipped.indexOf(id),rank=skipRank>=0?skipRank:skipped.length+1+recent.indexOf(id);if(rank>oldestRank){oldestRank=rank;return index;}return best;},-1);if(next>=0){state.cursor=next;state.currentTitle="";if(profile)v2LoadProfile(ch,profile,token,true).catch(function(){});quickBanner("SOURCE SUITE · NEXT AVAILABLE PROGRAM");tuneNum(curNum,String(state.items[next].id));return true;}}if(next>=0){state.cursor=next;state.currentTitle="";if(profile&&(state.items.length<=V2_SOURCE_READY_BUFFER||state.catalogExhausted===true))v2LoadProfile(ch,profile,token,true).catch(function(){});quickBanner("SOURCE SUITE · NEXT");tuneNum(curNum,String(state.items[next].id));return true;}if(profile){quickBanner("SOURCE SUITE · FINDING NEXT PROGRAM");v2TuneRefreshed(ch,state,profile,currentId,token).catch(function(){});}return true;};
 
-async function tuneNum(n,requestedProgramId,sourceRecovery){
+async function tuneNum(n,requestedProgramId,sourceRecovery,castResume){
   if(!powered)return;
   const requestedNum=Number(n),canonicalNum=canonicalTuneNum(requestedNum),ch=byNum(canonicalNum); if(!ch)return;
+  window.__rsCastCheckChannel?.(ch);
   if(!ch.source)window.RealSignalIAShelf?.beginTune?.(canonicalNum);
   if(window.__rsPlaybackAudit)window.__rsPlaybackAudit.begin(canonicalNum);
   const changedChannel=(curNum!==canonicalNum)||justPowered; justPowered=false; // NEW: station bumper only on a real channel change
   if(changedChannel)adQueue=0; /* a break belongs to one station; never leak it across a channel change */
   if(curNum!==canonicalNum&&(curNum===624||window.RealSignalIAShelf?.readyBackup?.(curNum)))releaseIAReadyBackups(curNum);
-  curNum=canonicalNum; store.set("last",canonicalNum); store.set("lastRequested",requestedNum); store.set("lastName",canonicalChannelLabel(ch)); if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()&&typeof window.__rsCastCommand==="function")window.__rsCastCommand("TUNE",{channel:canonicalNum}); if(typeof window.__rsCastSync==="function")window.__rsCastSync(); const my=++token; window.__rsCancelArchiveWarStartup?.(); clearTimeout(retryTimer);
+  curNum=canonicalNum; store.set("last",canonicalNum); store.set("lastRequested",requestedNum); store.set("lastName",canonicalChannelLabel(ch)); if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()&&typeof window.__rsCastCommand==="function")window.__rsCastCommand("TUNE",{channel:canonicalNum}); if(typeof window.__rsCastSync==="function")window.__rsCastSync(true); const my=++token; window.__rsCancelArchiveWarStartup?.(); clearTimeout(retryTimer);
   renderRail(); chNum.textContent=String(canonicalNum);
   const sl=slotFor(ch,0);
   if(!ch.source)primeIACompanions(ch,sl);
@@ -10180,6 +10197,12 @@ async function tuneNum(n,requestedProgramId,sourceRecovery){
   if(sl.source){ lastMeta=null; if(ch.cat==="LDATA")startLiveDataBed(ch,sl); }
   if(my!==token||!powered)return;
   window.RealSignalWatchingShell?.scheduleRefresh?.();
+  if(castResume?.item&&!window.__rsCastIsConnected?.()){
+    // Reopen the exact resolved program through the regular native player.
+    var resumed=false;
+    try{resumed=await playFileOnce(castResume.item,ch,sl,my,false,undefined,{castResumeSeconds:castResume.seconds});}catch(e){}
+    if(resumed||my!==token||!powered)return;
+  }
   if(sl.source==="v2preview"){ if(my!==token)return; return tuneV2Preview(ch,sl,my,requestedProgramId,sourceRecovery); }
   if(sl.source==="weather"){ if(my!==token)return; return tuneWeather(ch,sl,my); }
   if(sl.source==="onthisday"){ if(my!==token)return; return tuneOnThisDay(ch,my); }
@@ -10751,7 +10774,9 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
     if(my!==token)return res(false);
     var sent=typeof window.__rsCastPublishMedia==="function"&&window.__rsCastPublishMedia(it,ch);
     if(!sent)return res(false);
-    hideOv();hideBuffer();clearStall();setSig("live",isAudio?"ON AIR ♪":"ON AIR");
+    hideOv();hideBuffer();clearStall();
+    if(window.__rsCastNestMode?.())setSig("tuning","STARTING ON NEST HUB");
+    else setSig("live",isAudio?"ON AIR ♪":"ON AIR");
     setCurItem(it,ch,sl,false);showNow(ch,sl,it.title||ch.nm,it.year?("· "+it.year):(it.source||""));bug.classList.remove("hide");
     return res(true);
   }
@@ -10945,6 +10970,12 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
     } else {if(my===token){try{v.pause();}catch(e){}}av.rollback();}
     res(ok);
   }
+  v.addEventListener("loadedmetadata",()=>{
+    const seconds=archiveHandoff?.castResumeSeconds;
+    if(my===token&&seconds>0&&Number.isFinite(v.duration)){
+      try{v.currentTime=Math.min(seconds,Math.max(0,v.duration-1));}catch(e){}
+    }
+  },{signal:sig});
   v.addEventListener("loadeddata",()=>{ if(sportsControl&&sportsControl.seekSeconds>0){try{v.currentTime=Math.min(sportsControl.seekSeconds,Math.max(0,Number(v.duration)-1));}catch(e){}}else if(resumeSeekSec>0){ try{v.currentTime=resumeSeekSec;}catch(e){} resumeSeekSec=0; } },{signal:sig});
   // Older catalog rows can have a verified direct URL without its same-file download route.
   const archiveAlternate=boundedIaStart&&!(sportsControl&&archiveHandoff)?window.RealSignalIAShelf?.sameFileAlternate?.(it):"";
@@ -11078,7 +11109,7 @@ function powerOn(){powered=true;justPowered=true;
   setTimeout(function(){if(!powered)return;startEmergencyMonitor();getWxLocation().then(resolveLocale);setTimeout(function(){if(powered)primeIAQueues();},30000);},0);
 }
 function powerOff(){powered=false;
-  if(curNum===624||window.RealSignalIAShelf?.readyBackup?.(curNum))releaseIAReadyBackups(curNum);if(typeof window.__rsCastSync==="function")window.__rsCastSync();++token;stopClock();clearTimeout(retryTimer);releaseWake();tube.classList.add("off");
+  if(curNum===624||window.RealSignalIAShelf?.readyBackup?.(curNum))releaseIAReadyBackups(curNum);if(typeof window.__rsCastSync==="function")window.__rsCastSync(true);++token;stopClock();clearTimeout(retryTimer);releaseWake();tube.classList.add("off");
   setTimeout(()=>{clearScreen();showOv("REALSIGNAL","PRESS POWER","Grab the remote and hit the red button.");tube.classList.remove("off");},470);
   bug.classList.add("hide");lower.classList.add("fade");volHint.classList.remove("show");
   if(banner)banner.classList.remove("show");if(infoPanel)infoPanel.classList.add("hide");
@@ -11381,9 +11412,11 @@ let curVideo=null, curItem=null, ccOn=false, ccBlobUrl=null,
     themeIdx=store.get("theme",0);
 
 /* ---------- current item tracking ---------- */
+var castLiveSelection=null;
 function setCurItem(it,ch,sl,decoded){
   curItem={id:it.id||null,url:it.url||null,title:it.title||ch.nm,
            year:it.year||null, meta:it.meta||null, source:ch.source||"archive",
+           castTuneToken:token,castMedia:window.RealSignalNestCast?.keepMedia(it),
            embedded:!!it.embedded,isAudio:(it.type==="audio"||ch.audio),captions:it.captions||null,
            ch:ch.num,chName:ch.nm,isAd:!!it.isAd,isSignoff:!!it.isSignoff,duration:Number(it.runtime||it.duration||it.meta&&it.meta.media&&it.meta.media.runtime)||null};
   markSeen(curItem.id); /* ads still markSeen (no repeat spots within 3h) but stay out of stats + dedup */
@@ -12830,8 +12863,9 @@ async function tuneLiveRadio(ch,sl,my){
   function scanStations(){if(!rbCurrent.length)return;scanning=true;var tries=0;function step(){if(my!==token||!powered||!scanning)return;if(tries++>=20){scanning=false;clearTimeout(scanTimer);quickBanner("SCAN COMPLETE · NO MORE HEALTHY STATIONS");return;}tuneTo((curIdx+1)%rbCurrent.length,true);clearTimeout(scanTimer);scanTimer=setTimeout(function(){var au=$("raEl");if(au&&au.readyState>=2&&!au.paused){scanning=false;return;}step();},1400);}step();}
   function play(i){ var s=rbCurrent[i]; if(!s)return;
     var url=s.url_resolved||s.url, kind=rbStreamKind(s);
+    var castCh=byNum(curNum),castItem={id:"radio:"+radioStationId(s),url:url,type:"audio",isAudio:true,live:true,title:s.name||"Live Radio",provider:s.src||"Live Radio",contentType:kind==="hls"?"application/x-mpegurl":undefined};
+    castLiveSelection={ch:curNum,castTuneToken:my,castMedia:castItem};
     if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()){
-      var castCh=byNum(curNum),castItem={id:"radio:"+radioStationId(s),url:url,type:"audio",isAudio:true,title:s.name||"Live Radio"};
       if(typeof window.__rsCastPublishMedia==="function")window.__rsCastPublishMedia(castItem,castCh);
       var castNow=$("wrNow");if(castNow)castNow.innerHTML='<b>'+esch((s.name||"Live Radio").replace(/\s+/g," ").trim())+'</b><small>CASTING · CONTROL FROM PHONE</small>';
       return;
@@ -13548,10 +13582,11 @@ async function playTV(c,my,list,idx,triedCount,proxyIdx,altIdx){
   pane.classList.add("tv3-connecting","tv-pane-live");
   var proxies=tvPlaybackProxies(c);
   var src=proxies.length?proxiedVia(proxies[Math.min(proxyIdx,proxies.length-1)],c.url,{ua:c.ua,ref:c.ref}):c.url;
+  var castAlts=[];
+  sourceAlternates.forEach(function(a){var routes=tvPlaybackProxies(a);if(!routes.length)castAlts.push(a.url);routes.forEach(function(p){castAlts.push(proxiedVia(p,a.url,{ua:a.ua,ref:a.ref}));});});
+  var castCh=byNum(curNum),castItem={id:"fast:"+tvHealthKey(c),url:src,type:"video",live:true,title:rootC.name,provider:String(c.src||"Live TV"),contentType:/\.m3u8(?:[?#]|$)/i.test(c.url)?"application/x-mpegurl":undefined,alts:castAlts.filter(function(u){return u!==src;})};
+  castLiveSelection={ch:curNum,castTuneToken:my,castMedia:castItem};
   if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()){
-    var castAlts=[];
-    sourceAlternates.forEach(function(a){var routes=tvPlaybackProxies(a);if(!routes.length)castAlts.push(a.url);routes.forEach(function(p){castAlts.push(proxiedVia(p,a.url,{ua:a.ua,ref:a.ref}));});});
-    var castCh=byNum(curNum),castItem={id:"fast:"+tvHealthKey(c),url:src,type:"video",title:rootC.name,alts:castAlts.filter(function(u){return u!==src;})};
     if(typeof window.__rsCastPublishMedia==="function")window.__rsCastPublishMedia(castItem,castCh);
     pane.innerHTML='<div class="dc-media-cap">CASTING: '+esch(String(rootC.name).toUpperCase())+' · CONTROL FROM PHONE</div>';
     pane.classList.remove("tv3-connecting","tv3-error");pane.classList.add("tv3-playing");return;
@@ -16653,39 +16688,207 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
    registered Custom Web Receiver, which loads the public desktop build and receives this compact
    state packet whenever the viewer powers on, tunes, or changes the channel. */
 (function(){
-  var NS="urn:x-cast:com.realsignal.dial",configuredId="",wired=false,castState="UNKNOWN",searchTimer=null,lastError="",sdkRetryTimer=null,castSeq=0,castSessionIdentity="",castSessionKey="",castSessionActive=false,castPaused=false,lifecycleWired=false,castMessageSession="",castPendingAt=0,castPendingChannel=0;
+  var NS="urn:x-cast:com.realsignal.dial",configuredId="",wired=false,castState="UNKNOWN",searchTimer=null,lastError="",sdkRetryTimer=null,castSeq=0,castSessionIdentity="",castSessionKey="",castSessionActive=false,castPaused=false,lifecycleWired=false,castMessageSession="",castPending=null;
+  var nest=window.RealSignalNestCast,transportMode="",nestMessage="",nestDialog=$("nestCastDialog");
+  var nestTransport=nest?.create(window,{onState:handleNestState,onPacket:function(packet){if(transportMode==="nest")handleReceiverPacket(packet,true);}});
+  function renderNestStatus(){
+    var label=$("nestCastStatus"),message=nestMessage||"Start the RealSignal companion on your PC, then connect to the Nest Hub.";
+    if(label.textContent!==message)label.textContent=message;
+    $("nestCastConnect").disabled=!!nestTransport?.active||transportMode==="browser";
+    $("nestCastEnd").hidden=!nestTransport?.active;
+    $("nestCastBrowser").disabled=!!nestTransport?.active;
+  }
+  function canResolveForCast(ch){return !!ch&&(!ch.source||ch.source==="v2preview");}
+  function castChannelUnsupported(){
+    nestTransport.disconnect("This channel needs to play in RealSignal. Choose a program or tune a different channel to cast.");
+  }
+  function handleNestState(result){
+    var prior=nestMessage;nestMessage=result.message;
+    if(result.connected&&transportMode!=="nest"){
+      if(transportMode==="browser"){nestTransport.disconnect();return;}
+      var handoff=powered&&currentCastProgram();
+      if(powered&&!handoff&&!canResolveForCast(byNum(curNum))){castChannelUnsupported();return;}
+      transportMode="nest";castPending=null;
+      if(!sync(true)||(handoff&&!publishReceiverMedia(handoff,byNum(curNum)))){
+        transportMode="";nestTransport.disconnect();return;
+      }
+      beginRemoteMode();
+      if(powered&&!handoff)tuneNum(curNum);
+      if(nestDialog.open)nestDialog.close();
+      quickBanner("NEST HUB CONNECTED");
+    }else if(!result.connected&&transportMode==="nest"){
+      transportMode="";endRemoteMode(true);
+      quickBanner(result.normal?result.message:"NEST HUB DISCONNECTED · LOCAL PLAYBACK RESTORING");
+    }else if(!result.connected&&!result.active&&prior!==nestMessage&&!nestDialog.open){
+      quickBanner(nestMessage);
+    }
+    var pending=castPending,program=result.bridgeState?.program,playback=result.bridgeState?.playback;
+    if(pending?.acknowledged&&nest.matchesProgram({channel:result.bridgeState?.channel,programId:program?.id,sessionId:program?.sessionId},pending)){
+      if(Number.isFinite(playback?.currentTime)&&playback.currentTime>=0)pending.seconds=playback.currentTime;
+      if(typeof playback?.paused==="boolean")castPaused=playback.paused;
+    }
+    renderNestStatus();refreshStatus();
+  }
+  function showCastOptions(){
+    if(!nestDialog||typeof nestDialog.showModal!=="function"){request();return;}
+    var saved=store.get("nestCastAddress",nest?.defaultOrigin||"http://127.0.0.1:8787");
+    $("nestCastAddress").value=nest?.initialCompanionAddress(location.search,saved)||saved;
+    renderNestStatus();if(!nestDialog.open)nestDialog.showModal();
+  }
+  $("nestCastForm").addEventListener("submit",function(event){
+    event.preventDefault();
+    var address=nest?.companionOrigin($("nestCastAddress").value);
+    if(address)store.set("nestCastAddress",address);
+    if(nestTransport)nestTransport.open($("nestCastAddress").value);
+    else {nestMessage="Nest Hub casting is unavailable. Refresh RealSignal and try again.";renderNestStatus();}
+  });
+  $("nestCastBrowser").addEventListener("click",function(){nestDialog.close();request();});
+  $("nestCastClose").addEventListener("click",function(){nestDialog.close();});
+  $("nestCastEnd").addEventListener("click",function(){nestTransport?.disconnect();});
+  $("nestCastSettings").addEventListener("click",showCastOptions);
   function receiverId(){return String((store.get("castReceiverId","")||window.REALSIGNAL_CAST_RECEIVER_ID||"")).trim();}
   function castReceiverFrame(){try{return new URLSearchParams(location.search).get("castReceiver")==="1"&&window.parent!==window;}catch(e){return false;}}
-  function postToCastReceiver(packet){if(!castReceiverFrame())return false;try{window.parent.postMessage(packet,"*");return true;}catch(e){return false;}}
+  function directorOrigin(){try{var origin=new URL(document.referrer).origin;return origin===location.origin||origin==="https://esfsfestgfse.github.io"?origin:"";}catch(e){return "";}}
+  function postToCastReceiver(packet){if(!castReceiverFrame())return false;var origin=directorOrigin();if(!origin)return false;try{window.parent.postMessage(packet,origin);return true;}catch(e){return false;}}
   function standalone(){try{return !!((window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true);}catch(e){return false;}}
   function platformIssue(){var ua=navigator.userAgent||"";if(/iPhone|iPad|iPod/i.test(ua))return "WEB CAST UNAVAILABLE ON IOS · USE ANDROID OR DESKTOP CHROME";if(/Android/i.test(ua)&&standalone())return "CAST NEEDS A CHROME TAB · OPEN THE WEB PAGE IN CHROME";if(location.protocol!=="https:"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname))return "CAST REQUIRES HTTPS";return "";}
-  function statusText(){var issue=platformIssue();if(issue)return issue;if(!window.__rsCastSdkReady||!window.cast||!cast.framework)return window.__rsCastSdkRetryCount<2?"CAST SERVICE STARTING · CHECKING CHROMECAST":"CAST SERVICE UNAVAILABLE · CHECK CHROME NETWORK ACCESS";if(castState==="CONNECTED")return "CAST CONNECTED";if(castState==="CONNECTING")return "SEARCHING FOR CAST DEVICES…";if(castState==="NO_DEVICES_AVAILABLE")return "NO CAST DEVICES FOUND · CHECK WI-FI / LOCAL ACCESS"+(lastError?" · "+lastError:"");return receiverId()?"Receiver ready · select CAST":"Receiver ID required for full-screen casting";}
+  function statusText(){if(nestTransport?.active)return nestMessage;var issue=platformIssue();if(issue)return issue;if(!window.__rsCastSdkReady||!window.cast||!cast.framework)return window.__rsCastSdkRetryCount<2?"CAST SERVICE STARTING · CHECKING CHROMECAST":"CAST SERVICE UNAVAILABLE · CHECK CHROME NETWORK ACCESS";if(castState==="CONNECTED")return "CAST CONNECTED";if(castState==="CONNECTING")return "SEARCHING FOR CAST DEVICES…";if(castState==="NO_DEVICES_AVAILABLE")return "NO CAST DEVICES FOUND · CHECK WI-FI / LOCAL ACCESS"+(lastError?" · "+lastError:"");return receiverId()?"Receiver ready · select CAST":"Receiver ID required for full-screen casting";}
   function refreshStatus(){try{if(typeof renderSettings==="function")renderSettings();}catch(e){}}
   function setCastState(next,error){castState=String(next||"UNKNOWN");if(error)lastError=String(error.code||error.message||error);refreshStatus();}
   function retrySdk(){if(window.__rsCastSdkReady||window.cast&&cast.framework||window.__rsCastSdkRetryCount>=2)return;if(!document.head)return;window.__rsCastSdkRetryCount++;var s=document.createElement("script");s.async=true;s.src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1&rsRetry="+window.__rsCastSdkRetryCount;s.onload=function(){if(window.__rsCastSdkReady)init();};s.onerror=function(){refreshStatus();};document.head.appendChild(s);}
   function publicAppUrl(){var fallback="https://esfsfestgfse.github.io/Archivetv/the_dial_desktop.html";try{if(location.protocol==="https:"&&location.hostname!=="localhost")return new URL("the_dial_desktop.html",location.href).href;}catch(e){}return fallback;}
-  function sendPacket(packet){try{if(!window.cast||!cast.framework)return false;var session=cast.framework.CastContext.getInstance().getCurrentSession();if(session){session.sendMessage(NS,packet).catch(function(){});return true;}}catch(e){}return false;}
+  function sendPacket(packet){if(transportMode==="nest")return nestTransport.send(packet);try{if(!window.cast||!cast.framework)return false;var session=cast.framework.CastContext.getInstance().getCurrentSession();if(session){session.sendMessage(NS,packet).catch(function(){});return true;}}catch(e){}return false;}
   function clearLocalPlayback(){try{if(typeof killMedia==="function")killMedia();}catch(e){}try{if(typeof screenArea!=="undefined")screenArea.innerHTML="";}catch(e){}try{if(typeof audioScreen!=="undefined")audioScreen.classList.add("hide");}catch(e){}try{curVideo=null;}catch(e){}try{if(typeof hideBuffer==="function")hideBuffer();if(typeof clearStall==="function")clearStall();}catch(e){}}
-  function beginRemoteMode(){if(castSessionActive)return;castSessionActive=true;castPaused=false;document.body.classList.add("cast-remote-mode");clearLocalPlayback();try{if(gwrap)gwrap.classList.remove("show");if(typeof closeOsd==="function")closeOsd();if(typeof hideOv==="function")hideOv();if(typeof setSig==="function")setSig("live","CAST REMOTE");}catch(e){}refreshStatus();}
-  function endRemoteMode(){if(!castSessionActive)return;castSessionActive=false;document.body.classList.remove("cast-remote-mode");var restore=Number(curNum)||0;try{curItem=null;}catch(e){}refreshStatus();if(restore)setTimeout(function(){if(!castSessionActive&&powered&&Number(curNum)===restore){try{tuneNum(restore);}catch(e){}}},0);}
+  function beginRemoteMode(){if(castSessionActive)return;castSessionActive=true;castPaused=false;document.body.classList.add("cast-remote-mode");clearLocalPlayback();try{if(gwrap)gwrap.classList.remove("show");if(typeof closeOsd==="function")closeOsd();if(typeof hideOv==="function")hideOv();if(typeof setSig==="function")setSig(transportMode==="nest"?"tuning":"live",transportMode==="nest"?"STARTING ON NEST HUB":"CAST REMOTE");}catch(e){}refreshStatus();}
+  function endRemoteMode(restoreNestProgram){
+    if(!castSessionActive)return;
+    castSessionActive=false;document.body.classList.remove("cast-remote-mode");
+    var restore=Number(curNum)||0,pending=castPending,programId=curItem?.id,resume;
+    if(restoreNestProgram&&pending?.generation===token&&pending.channel===restore&&!pending.finished){
+      programId=pending.localItem?.id||programId;
+      if(!pending.live&&pending.playback==="direct"&&!pending.localItem?.isAd&&!pending.localItem?.isSignoff){
+        resume={item:pending.localItem,seconds:pending.seconds};
+      }
+    }
+    castPending=null;curItem=null;refreshStatus();
+    if(restore)setTimeout(function(){if(!castSessionActive&&powered&&Number(curNum)===restore)tuneNum(restore,programId,undefined,resume);},0);
+  }
   function isConnected(){return !!castSessionActive;}
-  function command(action,extra){var packet=Object.assign({type:"REALSIGNAL_COMMAND",action:String(action||"").toUpperCase(),channel:Number(curNum)||0,sentAt:Date.now()},extra||{});var session=null;try{session=cast.framework.CastContext.getInstance().getCurrentSession();if(session&&packet.action==="VOLUME"&&typeof session.setVolume==="function")session.setVolume(Number(packet.level)||0).catch(function(){});if(session&&packet.action==="MUTE"&&typeof session.setMute==="function")session.setMute(!!packet.muted).catch(function(){});}catch(e){}return sendPacket(packet);}
+  function command(action,extra){
+    var packet=Object.assign({type:"REALSIGNAL_COMMAND",action:String(action||"").toUpperCase(),channel:Number(curNum)||0,sentAt:Date.now()},extra||{});
+    if(transportMode==="nest"){
+      // Signal owns channel/Next actions; guideSync sends the guide contents.
+      if(!["PAUSE","PLAY","SEEK","VOLUME","MUTE","STOP"].includes(packet.action))return true;
+      if(castPending){packet.programId=castPending.programId;packet.sessionId=castPending.sessionId;}
+    }else try{
+      var session=cast.framework.CastContext.getInstance().getCurrentSession();
+      if(session&&packet.action==="VOLUME"&&typeof session.setVolume==="function")session.setVolume(Number(packet.level)||0).catch(function(){});
+      if(session&&packet.action==="MUTE"&&typeof session.setMute==="function")session.setMute(!!packet.muted).catch(function(){});
+    }catch(e){}
+    return sendPacket(packet);
+  }
   function toggleRemotePlayback(){if(!castSessionActive)return false;castPaused=!castPaused;command(castPaused?"PAUSE":"PLAY");return true;}
-  function castSessionFor(it,ch){var identity=String(Number(ch&&ch.num)||Number(curNum)||0)+"|"+String(it&&it.id||it&&it.url||"");if(identity!==castSessionIdentity){castSessionIdentity=identity;castSessionKey="t"+Date.now().toString(36)+"_"+(++castSeq);}return castSessionKey;}
+  function castSessionFor(it,ch){var identity=String(Number(ch&&ch.num)||Number(curNum)||0)+"|"+token+"|"+String(it&&it.id||it&&it.url||"");if(identity!==castSessionIdentity){castSessionIdentity=identity;castSessionKey="t"+Date.now().toString(36)+"_"+(++castSeq);}return castSessionKey;}
   function castSource(url,mode,session){if(mode==="audio")return url;var bridge=String(store.get("castBridgeUrl","http://192.168.1.67:8788")||"").trim().replace(/\/$/,"");if(!bridge||!url)return url;try{var out=new URL(bridge+"/live.m3u8");out.searchParams.set("source",url);out.searchParams.set("mode",mode||"video");if(session)out.searchParams.set("session",session);return out.href;}catch(e){return url;}}
-  function publishReceiverMedia(it,ch){if(!it||!it.url)return false;var num=Number(ch&&ch.num)||Number(curNum)||0,isAudio=!!(it.isAudio||(ch&&ch.audio)),mode=isAudio?"audio":"video",session=castSessionFor(it,ch),directAlts=(it.alts||[]).slice(0,6),fallbackAlts=mode==="video"&&!it.castEmbed?[castSource(it.url,mode,session)].concat(directAlts.map(function(url,i){return castSource(url,mode,session+"_a"+i);})):[],media={url:it.url,alts:directAlts.concat(fallbackAlts),type:isAudio?"audio":"video",playback:it.castEmbed?"embed":"direct",embedUrl:it.castEmbed?it.url:"",title:it.title||ch&&ch.nm||"RealSignal",subtitle:"CH "+num},packet={type:"REALSIGNAL_TUNE",channel:num,state:state(),media:media};castPendingAt=performance.now();castPendingChannel=num;return castReceiverFrame()?postToCastReceiver(packet):sendPacket(packet);}
-  function guideSync(open){var ordered=publicLineupChannels().slice().sort(function(a,b){return a.num-b.num;}),at=Math.max(0,ordered.findIndex(function(ch){return ch.num===curNum;})-18),items=ordered.slice(at,at+72).map(function(ch){return {num:ch.num,name:ch.nm,category:ch.cat,now:ch.num===curNum&&curItem?String(curItem.title||"ON AIR"):""};}),packet={type:"REALSIGNAL_GUIDE",open:!!open,items:items};return castReceiverFrame()?postToCastReceiver(packet):sendPacket(packet);}
-  function state(){return {type:"REALSIGNAL_STATE",appUrl:publicAppUrl(),channel:Number(curNum)||2,powered:!!powered,muted:!!muted,volume:Number(vol)||0.5,texture:(tube&&tube.dataset&&tube.dataset.glassScan)||"1",sentAt:Date.now()};}
-  function sync(){if(curItem)publishReceiverMedia(curItem,byNum(curNum));else {var packet=state();return castReceiverFrame()?postToCastReceiver(packet):sendPacket(packet);}}
-  function bindEndMessages(session){if(!session)return;var sid="";try{sid=String(session.getSessionId&&session.getSessionId()||"");}catch(e){}if(!sid||sid===castMessageSession)return;castMessageSession=sid;try{session.addMessageListener(NS,function(_,msg){if(!msg||Number(msg.channel)!==Number(curNum))return;if(msg.type==="REALSIGNAL_CAST_OK"){if(!castPendingAt||castPendingChannel!==Number(msg.channel))return;var ms=Math.max(0,Math.round(performance.now()-castPendingAt));castPendingAt=0;try{if(window.__rsRelease2Telemetry&&typeof window.__rsRelease2Telemetry.record==="function")window.__rsRelease2Telemetry.record({type:"first-visible-frame",channel:Number(msg.channel),media:"cast",ms:ms,source:"cast-receiver-ack",status:"receiver-playing"});}catch(e){}return;}if(msg.type==="REALSIGNAL_CAST_ERROR"){try{if(window.__rsRelease2Telemetry&&typeof window.__rsRelease2Telemetry.record==="function")window.__rsRelease2Telemetry.record({type:"media-error",channel:Number(msg.channel),media:"cast",source:"cast-receiver",status:String(msg.message||msg.error||"receiver-error")});}catch(e){}return;}if(msg.type==="REALSIGNAL_CAST_ENDED")setTimeout(function(){if(castSessionActive&&powered&&Number(curNum)===Number(msg.channel))skipOne();},0);});}catch(e){}}
-  function bindLifecycle(ctx){if(lifecycleWired)return;lifecycleWired=true;var et=cast.framework.CastContextEventType&&cast.framework.CastContextEventType.SESSION_STATE_CHANGED;if(!et)return;ctx.addEventListener(et,function(event){var ss=event&&event.sessionState;if(ss===cast.framework.SessionState.SESSION_ENDED){endRemoteMode();quickBanner("CAST ENDED · LOCAL PLAYBACK RESTORING");}else if(ss===cast.framework.SessionState.SESSION_STARTED||ss===cast.framework.SessionState.SESSION_RESUMED){beginRemoteMode();bindEndMessages(ctx.getCurrentSession&&ctx.getCurrentSession());sync();}});try{var current=ctx.getCurrentSession&&ctx.getCurrentSession(),state=current&&current.getSessionState&&current.getSessionState();if(state===cast.framework.SessionState.SESSION_STARTED||state===cast.framework.SessionState.SESSION_RESUMED){beginRemoteMode();bindEndMessages(current);setTimeout(sync,0);}}catch(e){}}
-  function init(force){var id=receiverId(),issue=platformIssue();if(issue){setCastState("UNSUPPORTED");return false;}if(!window.__rsCastSdkReady||!window.cast||!cast.framework||!id){refreshStatus();return false;}if(!force&&wired&&configuredId===id)return true;try{var ctx=cast.framework.CastContext.getInstance();ctx.setOptions({receiverApplicationId:id,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});if(!wired){wired=true;if(cast.framework.CastContextEventType.CAST_STATE_CHANGED)ctx.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED,function(event){setCastState(event.castState||"UNKNOWN");});ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED,function(event){var active=event.sessionState===cast.framework.SessionState.SESSION_STARTED||event.sessionState===cast.framework.SessionState.SESSION_RESUMED;if(active){clearTimeout(searchTimer);setCastState("CONNECTED");try{var s=ctx.getCurrentSession();if(s)s.addMessageListener(NS,function(_,msg){if(msg&&msg.type==="REALSIGNAL_CAST_ERROR"&&Number(msg.channel)===Number(curNum)){quickBanner("CAST SOURCE FAILED · MOVING TO NEXT PROGRAM");setTimeout(function(){if(powered&&Number(curNum)===Number(msg.channel))skipOne();},150);}});}catch(e){}sync();quickBanner("CAST CONNECTED");}else if(event.sessionState===cast.framework.SessionState.SESSION_START_FAILED){setCastState("NO_DEVICES_AVAILABLE");quickBanner("NO CAST DEVICES FOUND · CHECK WI-FI / LOCAL ACCESS");}});}configuredId=id;setCastState(ctx.getCastState?ctx.getCastState():"NOT_CONNECTED");return true;}catch(e){setCastState("ERROR");return false;}}
-  function request(){var id=receiverId(),issue=platformIssue();if(issue){quickBanner(issue);refreshStatus();return;}if(!id){quickBanner("CAST SETUP: MENU → SETTINGS → RECEIVER ID");return;}if(!init(true)){retrySdk();quickBanner(statusText());return;}try{setCastState("CONNECTING");clearTimeout(searchTimer);searchTimer=setTimeout(function(){if(castState==="CONNECTING"||castState==="NO_DEVICES_AVAILABLE"){setCastState("NO_DEVICES_AVAILABLE");quickBanner("NO CAST DEVICES FOUND · SAME WI-FI / LOCAL ACCESS");}},20000);cast.framework.CastContext.getInstance().requestSession().then(function(){clearTimeout(searchTimer);setCastState("CONNECTED");sync();}).catch(function(error){clearTimeout(searchTimer);if(castState!=="CONNECTED")setCastState("NO_DEVICES_AVAILABLE",error);quickBanner("CAST FAILED · "+(error&&error.code?error.code:"CHECK WI-FI / LOCAL ACCESS"));});}catch(e){setCastState("ERROR",e);quickBanner("CAST UNAVAILABLE IN THIS BROWSER");}}
+  function publishReceiverMedia(it,ch){
+    if(!it||!it.url||!powered||Number(ch?.num)!==Number(curNum))return false;
+    var num=Number(ch.num),session=castSessionFor(it,ch),media=nest?.mediaFor(it,ch,session);
+    if(!media)return false;
+    var directAlts=media.alts;
+    var fallbackAlts=transportMode!=="nest"&&media.type==="video"&&media.playback!=="embed"
+      ?[castSource(it.url,"video",session)].concat(directAlts.map(function(url,i){return castSource(url,"video",session+"_a"+i);}))
+      :[];
+    media.alts=directAlts.concat(fallbackAlts).filter(function(url,index,all){return url!==media.url&&all.indexOf(url)===index;});
+    var packet={type:"REALSIGNAL_TUNE",channel:num,state:state(),media:media};
+    var sent=castReceiverFrame()?postToCastReceiver(packet):sendPacket(packet);
+    if(sent&&castPending?.sessionId!==session){
+      castPending={channel:num,programId:media.programId,sessionId:session,title:media.title,generation:token,at:performance.now(),pauseOnStart:it.paused===true,
+        localItem:nest.keepMedia(it),seconds:media.currentTime,playback:media.playback,live:media.live};
+    }
+    return sent;
+  }
+  function guideSync(open){var ordered=publicLineupChannels().slice().sort(function(a,b){return a.num-b.num;}),at=Math.max(0,ordered.findIndex(function(ch){return ch.num===curNum;})-18),items=ordered.slice(at,at+72).map(function(ch){return {num:ch.num,name:ch.nm,category:ch.cat,now:ch.num===curNum&&curItem?.ch===curNum&&curItem.castTuneToken===token?String(curItem.title||"ON AIR"):""};}),packet={type:"REALSIGNAL_GUIDE",open:!!open,items:items};return castReceiverFrame()?postToCastReceiver(packet):sendPacket(packet);}
+  function state(){return {type:"REALSIGNAL_STATE",appUrl:publicAppUrl(),channel:Number(curNum)||2,channelName:byNum(curNum)?.nm||"",powered:!!powered,muted:!!muted,volume:Number.isFinite(vol)?vol:0.5,texture:(tube&&tube.dataset&&tube.dataset.glassScan)||"1",sentAt:Date.now()};}
+  function currentCastProgram(){
+    return nest?.captureProgram(curItem,curNum,token,curVideo)||nest?.captureProgram(castLiveSelection,curNum,token);
+  }
+  function sync(stateOnly){
+    if(stateOnly)castPending=null;
+    var item=!stateOnly&&powered&&currentCastProgram();
+    if(item)return publishReceiverMedia(item,byNum(curNum));
+    var packet=state();return castReceiverFrame()?postToCastReceiver(packet):sendPacket(packet);
+  }
+  function handleReceiverPacket(packet,strict){
+    if(typeof packet==="string"){try{packet=JSON.parse(packet);}catch(e){return;}}
+    if(!packet||!castSessionActive)return;
+    var pending=castPending;
+    if(packet.type==="REALSIGNAL_COMMAND"){
+      if(!strict)return;
+      if(packet.action!=="TUNE"&&Number(packet.channel)&&Number(packet.channel)!==Number(curNum))return;
+      if(packet.sessionId&&packet.sessionId!==pending?.sessionId)return;
+      if(packet.programId&&packet.programId!==pending?.programId)return;
+      applyReceiverCommand(packet);return;
+    }
+    if(!pending||pending.generation!==token||Number(packet.channel)!==pending.channel||pending.finished)return;
+    if(strict||packet.programId||packet.sessionId){if(!nest.matchesProgram(packet,pending))return;}
+    else if(packet.title&&packet.title!==pending.title)return;
+    if(packet.type==="REALSIGNAL_CAST_OK"&&!pending.acknowledged){
+      pending.acknowledged=true;
+      if(strict){
+        if(Number.isFinite(packet.currentTime)&&packet.currentTime>=0)pending.seconds=packet.currentTime;
+        var audio=pending.localItem?.type==="audio";setSig("live",audio?"ON AIR ♪":"ON AIR");
+      }
+      try{window.__rsRelease2Telemetry?.record?.({type:strict?"first-visible-frame":"cast-load-ack",channel:pending.channel,media:"cast",ms:Math.max(0,Math.round(performance.now()-pending.at)),source:"cast-receiver-ack",status:strict?"receiver-playing":"receiver-loaded"});}catch(e){}
+      if(pending.pauseOnStart){castPaused=true;command("PAUSE");}
+      return;
+    }
+    var failed=packet.type==="REALSIGNAL_CAST_ERROR";
+    if(!failed&&packet.type!=="REALSIGNAL_CAST_ENDED")return;
+    pending.finished=true;
+    if(failed){
+      try{window.__rsRelease2Telemetry?.record?.({type:"media-error",channel:pending.channel,media:"cast",source:"cast-receiver",status:String(packet.message||packet.error||packet.reason||"receiver-error")});}catch(e){}
+      quickBanner("CAST SOURCE FAILED · MOVING TO NEXT PROGRAM");
+    }
+    setTimeout(function(){if(castSessionActive&&powered&&castPending===pending&&token===pending.generation)skipOne();},failed?150:0);
+  }
+  function bindEndMessages(session){if(!session)return;var sid="";try{sid=String(session.getSessionId&&session.getSessionId()||"");}catch(e){}if(!sid||sid===castMessageSession)return;castMessageSession=sid;try{session.addMessageListener(NS,function(_,msg){if(transportMode==="browser"&&castMessageSession===sid)handleReceiverPacket(msg,false);});}catch(e){}}
+  function browserCastStarted(session){
+    if(transportMode)return;
+    var handoff=powered&&currentCastProgram();
+    transportMode="browser";
+    if(nestTransport?.active)nestTransport.disconnect();
+    bindEndMessages(session);
+    beginRemoteMode();
+    if(handoff)publishReceiverMedia(handoff,byNum(curNum));
+    else {sync(true);if(powered)tuneNum(curNum);}
+  }
+  function bindLifecycle(ctx){
+    if(lifecycleWired)return;lifecycleWired=true;
+    var events=cast.framework.CastContextEventType,states=cast.framework.SessionState;
+    if(!events?.SESSION_STATE_CHANGED)return;
+    ctx.addEventListener(events.SESSION_STATE_CHANGED,function(event){
+      var next=event?.sessionState;
+      if(next===states.SESSION_ENDED&&transportMode==="browser"){transportMode="";castMessageSession="";endRemoteMode();quickBanner("CAST ENDED · LOCAL PLAYBACK RESTORING");}
+      else if(next===states.SESSION_STARTED||next===states.SESSION_RESUMED){browserCastStarted(ctx.getCurrentSession?.());}
+    });
+    try{var current=ctx.getCurrentSession?.(),next=current?.getSessionState?.();if(next===states.SESSION_STARTED||next===states.SESSION_RESUMED)browserCastStarted(current);}catch(e){}
+  }
+  function init(force){var id=receiverId(),issue=platformIssue();if(issue){setCastState("UNSUPPORTED");return false;}if(!window.__rsCastSdkReady||!window.cast||!cast.framework||!id){refreshStatus();return false;}if(!force&&wired&&configuredId===id)return true;try{var ctx=cast.framework.CastContext.getInstance();ctx.setOptions({receiverApplicationId:id,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});if(!wired){wired=true;if(cast.framework.CastContextEventType.CAST_STATE_CHANGED)ctx.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED,function(event){setCastState(event.castState||"UNKNOWN");});ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED,function(event){var active=event.sessionState===cast.framework.SessionState.SESSION_STARTED||event.sessionState===cast.framework.SessionState.SESSION_RESUMED;if(active){clearTimeout(searchTimer);setCastState("CONNECTED");browserCastStarted(ctx.getCurrentSession?.());quickBanner("CAST CONNECTED");}else if(event.sessionState===cast.framework.SessionState.SESSION_START_FAILED){setCastState("NO_DEVICES_AVAILABLE");quickBanner("NO CAST DEVICES FOUND · CHECK WI-FI / LOCAL ACCESS");}});}configuredId=id;setCastState(ctx.getCastState?ctx.getCastState():"NOT_CONNECTED");return true;}catch(e){setCastState("ERROR");return false;}}
+  function request(){var id=receiverId(),issue=platformIssue();if(issue){quickBanner(issue);refreshStatus();return;}if(!id){quickBanner("CAST SETUP: MENU → SETTINGS → RECEIVER ID");return;}if(!init(true)){retrySdk();quickBanner(statusText());return;}try{setCastState("CONNECTING");clearTimeout(searchTimer);searchTimer=setTimeout(function(){if(castState==="CONNECTING"||castState==="NO_DEVICES_AVAILABLE"){setCastState("NO_DEVICES_AVAILABLE");quickBanner("NO CAST DEVICES FOUND · SAME WI-FI / LOCAL ACCESS");}},20000);cast.framework.CastContext.getInstance().requestSession().then(function(){clearTimeout(searchTimer);setCastState("CONNECTED");try{browserCastStarted(cast.framework.CastContext.getInstance().getCurrentSession?.());}catch(e){}}).catch(function(error){clearTimeout(searchTimer);if(castState!=="CONNECTED")setCastState("NO_DEVICES_AVAILABLE",error);quickBanner("CAST FAILED · "+(error&&error.code?error.code:"CHECK WI-FI / LOCAL ACCESS"));});}catch(e){setCastState("ERROR",e);quickBanner("CAST UNAVAILABLE IN THIS BROWSER");}}
   function applyReceiverState(next){if(!next||next.type!=="REALSIGNAL_STATE")return;if(next.powered&&!powered)powerOn();if(!next.powered&&powered){powerOff();return;}var n=Number(next.channel);if(next.powered&&n&&byNum(n)&&n!==curNum)tuneNum(n);}
+  var castGuideIndex=0;
+  function castGuideRows(){return Array.prototype.slice.call(document.querySelectorAll("#chList .chcell"));}
+  function castGuideFocus(index){var rows=castGuideRows();if(!rows.length)return;castGuideIndex=(index%rows.length+rows.length)%rows.length;rows.forEach(function(row,i){row.classList.toggle("cast-focus",i===castGuideIndex);});try{rows[castGuideIndex].scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}}
+  function castGuideMove(delta){var rows=castGuideRows();if(!rows.length){renderGuide();rows=castGuideRows();}if(rows.length)castGuideFocus(castGuideIndex+delta);}
+  function castGuideCategory(delta){var chips=Array.prototype.slice.call(document.querySelectorAll("#catNav .catchip"));if(!chips.length)return;var active=chips.findIndex(function(chip){return chip.classList.contains("act");});chips[(active+delta+chips.length)%chips.length].click();castGuideIndex=0;setTimeout(function(){castGuideFocus(0);},0);}
+  function castNavigate(action){var guideOpen=gwrap&&gwrap.classList.contains("show");if(action==="SELECT"){if(!guideOpen){openGuide();castGuideIndex=0;setTimeout(function(){castGuideFocus(0);},0);return;}var rows=castGuideRows();if(rows[castGuideIndex])rows[castGuideIndex].click();return;}if(action==="UP"){if(guideOpen)castGuideMove(-1);else step(1);return;}if(action==="DOWN"){if(guideOpen)castGuideMove(1);else step(-1);return;}if(action==="LEFT"){if(guideOpen)castGuideCategory(-1);else step(-1);return;}if(action==="RIGHT"){if(guideOpen)castGuideCategory(1);else step(1);}}
+  function applyReceiverCommand(next){if(!next||next.type!=="REALSIGNAL_COMMAND")return;var action=String(next.action||"").toUpperCase();if(action==="POWER"){if(typeof next.powered!=="boolean")togglePower();else if(next.powered!==powered)togglePower();}else if(action==="CHANNEL_UP")step(1);else if(action==="CHANNEL_DOWN")step(-1);else if(action==="TUNE"){var target=Number(next.targetChannel||next.channel);if(target&&byNum(target))tuneNum(target);}else if(action==="NEXT")skipOne();else if(action==="SURF")surf();else if(action==="LAST")goLast();else if(action==="GUIDE"){openGuide();castGuideIndex=0;setTimeout(function(){castGuideFocus(0);},0);}else if(action==="MENU")toggleOsd();else if(action==="BACK"){closeGuide();closeOsd();}else if(action==="MUTE")toggleMute();else if(action==="VOLUME_UP")setVol(.1);else if(action==="VOLUME_DOWN")setVol(-.1);else if(action.indexOf("NAV_")===0)castNavigate(action.slice(4));}
   function pollLifecycle(){try{if(!lifecycleWired&&window.cast&&cast.framework)bindLifecycle(cast.framework.CastContext.getInstance());}catch(e){}if(!lifecycleWired)setTimeout(pollLifecycle,750);}
   pollLifecycle();
-  window.__rsCastReceiverId=receiverId;window.__rsCastStatus=statusText;window.__rsCastInit=init;window.__rsCastRequest=request;window.__rsCastSync=sync;window.__rsCastPublishMedia=publishReceiverMedia;window.__rsCastGuideSync=guideSync;window.__rsCastIsConnected=isConnected;window.__rsCastCommand=command;window.__rsCastTogglePlayback=toggleRemotePlayback;
-  window.addEventListener("message",function(event){if(castReceiverFrame()?event.source!==window.parent:event.origin!==location.origin)return;applyReceiverState(event.data);});
+  window.__rsCastReceiverId=receiverId;window.__rsCastStatus=statusText;window.__rsCastInit=init;window.__rsCastRequest=showCastOptions;window.__rsCastSync=sync;window.__rsCastPublishMedia=publishReceiverMedia;window.__rsCastGuideSync=guideSync;window.__rsCastIsConnected=isConnected;window.__rsCastCommand=command;window.__rsCastTogglePlayback=toggleRemotePlayback;
+  window.__rsCastNestMode=function(){return transportMode==="nest";};
+  window.__rsCastCheckChannel=function(ch){if(transportMode==="nest"&&!canResolveForCast(ch))castChannelUnsupported();};
+  window.addEventListener("message",function(event){if(!castReceiverFrame()||event.source!==window.parent||event.origin!==directorOrigin())return;applyReceiverState(event.data);applyReceiverCommand(event.data);});
   var query=new URLSearchParams(location.search);if(query.get("castReceiver")==="1"){var initial={type:"REALSIGNAL_STATE",powered:query.get("powered")!=="0",channel:Number(query.get("channel"))||2};setTimeout(function(){applyReceiverState(initial);},120);}
   if(window.__rsCastSdkReady)init();else sdkRetryTimer=setTimeout(function(){if(!window.__rsCastSdkReady)retrySdk();},1800);
 })();

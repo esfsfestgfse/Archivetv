@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070c08">
+  <title>RealSignal on TV</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/hls.min.js" defer></script>
+  <script src="/screen.js" defer></script>
+</head>
+<body class="screen-page">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play-icon" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z" fill="currentColor"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3"/></symbol>
+    <symbol id="next-icon" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7z" fill="currentColor"/><path d="M19 5v14"/></symbol>
+    <symbol id="up-icon" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="down-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="guide-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14m-6-7h18"/></symbol>
+    <symbol id="back-icon" viewBox="0 0 24 24"><path d="M20 12H5m7-7-7 7 7 7"/></symbol>
+    <symbol id="signal-icon" viewBox="0 0 24 24"><path d="M3 15h4l3-9 4 13 3-8h4"/></symbol>
+  </svg>
+  <main class="tv" id="tv" data-controls="visible">
+    <video id="video" playsinline preload="auto" aria-label="RealSignal program"></video>
+    <div class="embed-layer" id="embed-layer" hidden></div>
+    <div class="tv-standby" id="standby">
+      <div class="standby-mark"><svg class="icon"><use href="#signal-icon"></use></svg></div>
+      <p class="wordmark">Real<span>Signal</span></p>
+      <p id="standby-copy" role="status">Connecting to RealSignal…</p>
+    </div>
+    <header class="tv-osd tv-controls">
+      <div class="tv-channel" id="tv-channel">—</div>
+      <div class="tv-titles">
+        <p id="tv-station">RealSignal</p>
+        <h1 id="tv-title">Waiting for a channel</h1>
+      </div>
+      <p class="tv-status" id="tv-status" role="status"><i></i><span>Connecting</span></p>
+    </header>
+    <p class="tv-message" id="tv-message" role="status" hidden></p>
+    <nav class="tv-remote tv-controls" aria-label="RealSignal display controls">
+      <button data-action="BACK"><svg class="icon"><use href="#back-icon"></use></svg><span>Back</span></button>
+      <button data-action="GUIDE"><svg class="icon"><use href="#guide-icon"></use></svg><span>Guide</span></button>
+      <button data-action="CHANNEL_DOWN"><svg class="icon"><use href="#down-icon"></use></svg><span>CH −</span></button>
+      <button data-action="PLAY" id="tv-toggle"><svg class="icon"><use href="#play-icon"></use></svg><span>Play</span></button>
+      <button data-action="CHANNEL_UP"><svg class="icon"><use href="#up-icon"></use></svg><span>CH +</span></button>
+      <button data-action="NEXT"><svg class="icon"><use href="#next-icon"></use></svg><span>Next</span></button>
+    </nav>
+    <button type="button" id="tv-reveal" class="tv-reveal" aria-label="Show TV controls" title="Show TV controls"><svg class="icon"><use href="#signal-icon"></use></svg></button>
+    <dialog class="tv-guide" id="tv-guide" aria-labelledby="guide-title">
+      <header><h2 id="guide-title">Channel guide</h2><button id="guide-close">Close</button></header>
+      <p id="guide-empty" role="status">Getting channels from RealSignal…</p>
+      <div class="guide-list" id="guide-list"></div>
+    </dialog>
+  </main>
+</body>
+</html>

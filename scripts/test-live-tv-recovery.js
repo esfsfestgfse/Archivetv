@@ -26,12 +26,14 @@ function playback(file){
   fire(name,data){this.events[name]?.(null,data);}
  }
  const pane=new Element('section'),elements={tvPane:pane};
- Object.assign(h.scope,{token:1,powered:true,tvPlaybackRun:0,$:id=>elements[id],document:{createElement:tag=>new Element(tag)},
+ const liveChannel={num:300,nm:'Live TV',source:'livetv'};
+ Object.assign(h.scope,{token:1,powered:true,curNum:liveChannel.num,byNum:num=>num===liveChannel.num?liveChannel:undefined,
+  castLiveSelection:null,tvPlaybackRun:0,$:id=>elements[id],document:{createElement:tag=>new Element(tag)},
   nlog(){},esch:String,noteLiveStreamGuide(){},markTvOk:(c)=>health.push(c.name),markTvFail(){},
   looksRadio:c=>/radio/i.test(c.name),isRedirectorUrl:u=>/jmp2\.uk/.test(u),loadHlsLib:async()=>Hls,
   tvHealthAll:()=>({}),tvHealthKey:c=>String(c.url||c.name).slice(0,180),
   setTimeout:(fn,ms)=>{const t={fn,ms,active:true};timers.push(t);return t;},clearTimeout:t=>{if(t)t.active=false;}});
- h.scope.window.__tvNoAdvance=true;
+ Object.assign(h.scope.window,{__tvNoAdvance:true,__rsCastIsConnected:()=>false});
  vm.runInContext(h.text.slice(h.text.indexOf('async function playTV('),h.text.indexOf('async function tuneLiveTV(')),h.scope);
  return {...h,instances,timers,health,pane,elements,Hls};
 }

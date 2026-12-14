@@ -16491,7 +16491,7 @@ function mountWeatherNetworks(ch,sl,my){
         var routes=tvPlaybackProxies(feed).map(function(p){return proxiedVia(p,feed.url);});if(!routes.length)routes=[feed.url];
         curItem={url:routes[0],alts:routes.slice(1),title:feed.name,type:"video",ch:ch.num,chName:ch.nm,isLive:true};
         showNow(ch,sl,feed.name,"LIVE WEATHER");setChanStatus(ch.num,feed.name);playTV(feed,my);
-      }else{curItem=null;startIAJazz("gmjazz");showNow(ch,sl,"Weather Watch","");var t=$("wxBugTemp"),p=$("wxBugPlace");setChanStatus(ch.num,((t&&t.textContent)||"")+" · "+((p&&p.textContent)||"LOCAL FORECAST"));}
+      }else{curItem=null;castLiveSelection=null;startIAJazz("gmjazz");showNow(ch,sl,"Weather Watch","");var t=$("wxBugTemp"),p=$("wxBugPlace");setChanStatus(ch.num,((t&&t.textContent)||"")+" · "+((p&&p.textContent)||"LOCAL FORECAST"));}
     }
   });
   chanRT.teardowns.push(controller.dispose);return controller;

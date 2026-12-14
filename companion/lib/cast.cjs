@@ -295,11 +295,12 @@ async function launchDashboard({ url, force = true, timeoutMs = 20000, ...option
 }
 
 async function openSignalReceiver({ launch, onMessage, onClose, timeoutMs = 20000, ...options }) {
-  let finish, resolveReady, rejectReady, opened = false, intentional = false;
+  let finish, resolveReady, rejectReady, receiver, opened = false, intentional = false;
   const done = new Promise(resolve => { finish = resolve; });
   const ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
   withReceiver({ ...options, timeoutMs }, async client => {
     const app = await launchApp(client, await client.receiver('GET_STATUS'), SIGNAL_APP, SIGNAL, true);
+    receiver = { appId: app.appId, sessionId: app.sessionId };
     client.subscribe(app, SIGNAL, data => onMessage?.(data));
     await client.custom(app, SIGNAL, { type: 'REALSIGNAL_COMPANION_HELLO', launch });
     client.keepAlive();
@@ -308,7 +309,7 @@ async function openSignalReceiver({ launch, onMessage, onClose, timeoutMs = 2000
       close() { intentional = true; finish(); },
     };
     opened = true; resolveReady(link); await done;
-  }).catch(error => { finish(); if (!opened) rejectReady(error); else if (!intentional) onClose?.(error); });
+  }).catch(error => { finish(); if (!opened) rejectReady(error); else if (!intentional) onClose?.(error, receiver); });
   return ready;
 }
 

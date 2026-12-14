@@ -11,6 +11,9 @@
   const toggle = byId("tv-toggle");
   const standby = byId("standby");
   const message = byId("tv-message");
+  const startupGrace = 60000;
+  const startupProgressGrace = 30000;
+  const startupLimit = 90000;
   const finite = value => typeof value === "number" && Number.isFinite(value);
   const clamp = value => Math.min(1, Math.max(0, value));
   let video = byId("video");
@@ -162,6 +165,7 @@
     if (load) {
       load.hls = null;
       load.provider = null;
+      load.startupWatchUntil = 0;
     }
     hls?.destroy();
     embedLayer.replaceChildren();
@@ -378,6 +382,7 @@
 
   function requireGesture(load) {
     clearTimeout(load.timer);
+    load.startupWatchUntil = 0;
     load.autoplayBlocked = true;
     load.notice = "Tap Play on the Nest Hub to allow playback.";
     setStatus("Ready to play");
@@ -398,10 +403,24 @@
 
   function tryAlternate(load, element, message) {
     if (load !== current || element !== video || load.error || load.ended) return;
-    if (!load.confirmed && load.nextSource < load.sources.length) {
+    if (!load.confirmed && load.nextSource < load.sources.length && performance.now() < load.startupDeadline) {
       clearSource(load);
       openDirect(load);
     } else fail(load, message);
+  }
+
+  function watchStartup(load, element, grace) {
+    if (load !== current || element !== video || load.confirmed || load.error || load.pauseRequested || load.autoplayBlocked) return;
+    const now = performance.now();
+    load.startupDeadline ??= now + startupLimit;
+    const deadline = Math.min(load.startupDeadline, now + grace);
+    if (deadline <= (load.startupWatchUntil || 0)) return;
+    clearTimeout(load.timer);
+    load.startupWatchUntil = deadline;
+    load.timer = setTimeout(() => {
+      load.startupWatchUntil = 0;
+      if (!load.pauseRequested && !load.autoplayBlocked && !load.confirmed) tryAlternate(load, element, "Playback did not start on this display.");
+    }, Math.max(0, deadline - now));
   }
 
   function seek(load, seconds) {
@@ -428,6 +447,8 @@
     load.presentedFrames = 0;
     let resumeApplied = false;
     let resumePending = false;
+    let bufferedEnd = 0;
+    const startupProgress = () => watchStartup(load, element, startupProgressGrace);
     function resumeAfterSeek() {
       if (!resumePending) return;
       resumePending = false;
@@ -435,6 +456,7 @@
     }
     const handle = (event, fn) => element.addEventListener(event, () => { if (load === current && video === element) fn(); });
     handle("loadedmetadata", () => {
+      startupProgress();
       if (load.resume && !resumeApplied) {
         resumeApplied = true;
         resumePending = true;
@@ -443,8 +465,18 @@
       }
       report("playback");
     });
+    handle("loadeddata", startupProgress);
+    handle("progress", () => {
+      const ranges = element.buffered;
+      if (!ranges?.length) return;
+      const end = ranges.end(ranges.length - 1);
+      if (end <= bufferedEnd) return;
+      bufferedEnd = end;
+      startupProgress();
+    });
     handle("playing", () => {
       if (load.notice) { delete load.notice; setMessage(); }
+      startupProgress();
       render();
       directOnAir(load, element);
       report("playback");
@@ -452,6 +484,7 @@
     handle("pause", () => { render(); report("playback"); showOsd(); });
     handle("seeked", () => {
       if (!load.confirmed) load.baseline = element.currentTime;
+      startupProgress();
       resumeAfterSeek();
       report("playback");
     });
@@ -473,6 +506,7 @@
     const playbackUrl = platformParent ? source : "/api/media?url=" + encodeURIComponent(source);
     const originalUrl = platformParent ? new URL(source).searchParams.get("url") || source : source;
     const hlsSource = /\.m3u8?(?:[?#]|$)/i.test(originalUrl) || (load.nextSource === 1 && /mpegurl/i.test(load.media.contentType || ""));
+    watchStartup(load, element, startupGrace);
     if (hlsSource && !element.canPlayType("application/vnd.apple.mpegurl") && window.Hls?.isSupported()) {
       const hls = new window.Hls({ enableWorker: false, maxBufferLength: 24, backBufferLength: 15 });
       load.hls = hls;
@@ -480,15 +514,17 @@
         if (data.fatal && load.hls === hls) tryAlternate(load, element, "The stream could not be loaded on this display.");
       });
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-        if (load === current && video === element && load.hls === hls && !load.pauseRequested) directPlay(load, element);
+        if (load !== current || video !== element || load.hls !== hls) return;
+        startupProgress();
+        if (!load.pauseRequested) directPlay(load, element);
       });
+      hls.on(window.Hls.Events.FRAG_BUFFERED, startupProgress);
       hls.loadSource(playbackUrl);
       hls.attachMedia(element);
     } else {
       element.src = playbackUrl;
       if (!load.pauseRequested) directPlay(load, element);
     }
-    load.timer = setTimeout(() => tryAlternate(load, element, "Playback did not start on this display."), 26000);
     render();
   }
 
@@ -581,13 +617,27 @@
     if (packet.programId && packet.programId !== load?.media.programId) return;
     switch (packet.action) {
       case "PAUSE":
-        if (load) load.pauseRequested = true;
+        if (load) {
+          load.pauseRequested = true;
+          if (!load.provider && !load.confirmed) {
+            clearTimeout(load.timer);
+            load.startupWatchUntil = 0;
+          }
+        }
         if (load?.provider) providerAction("PAUSE"); else video.pause();
         break;
       case "PLAY":
         if (!load) break;
+        if (!load.provider && !load.confirmed && (load.pauseRequested || load.autoplayBlocked)) {
+          load.startupDeadline = undefined;
+          load.autoplayBlocked = false;
+        }
         load.pauseRequested = false;
-        if (load.provider) providerAction("PLAY"); else directPlay(load);
+        if (load.provider) providerAction("PLAY");
+        else {
+          if (!load.startupWatchUntil) watchStartup(load, video, startupGrace);
+          directPlay(load);
+        }
         break;
       case "SEEK": seek(load, packet.currentTime); break;
       case "VOLUME":

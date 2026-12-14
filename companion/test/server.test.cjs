@@ -56,7 +56,17 @@ test('the custom receiver relays the same program, frames and complete guide wit
  options.onMessage({type:'REALSIGNAL_SCREEN_REPORT',launch:options.launch,event:'playback',playback:{programId:packet.media.programId,sessionId:packet.media.sessionId,paused:false,currentTime:47,videoWidth:854,videoHeight:480,decodedFrames:100}});
  options.onMessage({type:'REALSIGNAL_SCREEN_REPORT',launch:'older',event:'playback',playback:{currentTime:0}});
  const state=(await f.api('/api/state')).value;assert.equal(state.nativePlayer,false);assert.equal(state.connected,true);assert.equal(state.playback.currentTime,47);assert.equal(state.playback.decodedFrames,100);
+ await f.api('/api/signal/packet',{lease,packet:{...packet,media:{...packet.media,sessionId:'new-program'}}});
+ const count=sent.length;await f.api('/api/signal/packet',{lease,packet:{type:'REALSIGNAL_COMMAND',action:'PAUSE',programId:packet.media.programId,sessionId:packet.media.sessionId}});
+ assert.equal(sent.length,count,'a late pause must not be redirected to the next program');
  await f.api('/api/signal/disconnect',{lease});assert.equal(closed,true);
+});
+
+test('unexpected custom transport loss stops only its captured receiver session',async t=>{
+ let callbacks;const stops=[];
+ const f=await fixture(t,{cast:{openSignalReceiver:async options=>{callbacks=options;return {sessionId:'our-custom-session',send:async()=>{},close(){}};},stopReceiver:async p=>{stops.push(p);return {stopped:true};}}});
+ await f.api('/api/signal/connect',{clientId:'d'.repeat(32)});callbacks.onClose(Error('Network interrupted'));await nextTurn();
+ assert.equal((await f.api('/api/state')).value.connected,false);assert.equal(stops.length,1);assert.equal(stops[0].expectedSessionId,'our-custom-session');
 });
 
 const nativeStatus={

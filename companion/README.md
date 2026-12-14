@@ -16,7 +16,7 @@ Use **Browser Cast** in Signal for its original Chromecast connection instead. T
 
 Direct MP4/audio/HLS media uses the local streaming proxy. It preserves byte ranges and rewrites HLS playlists. Formats still depend on your display. Known public YouTube, Vimeo and OK embeds use the providers' own embedded players; a provider may restrict playback on Cast hardware, and embed runtimes without a clock cannot transfer a precise position. The companion does not download protected streams, bypass DRM, or replace subscription apps.
 
-Video stays inside the DashCast RealSignal layout, including its channel guide and on-screen controls. The full Signal lineup is scrollable on the display. If the Nest Hub browser blocks autoplay, tap **Play** on the display to allow it; the companion keeps the DashCast layout rather than switching players. Interactive channels without transferable media continue on the PC.
+Video keeps the same RealSignal display layout, full channel guide and on-screen controls. The companion launches Signal's registered Cast receiver so the Hub can start video with sound automatically. Signal remains the remote and owns program selection, Next and resume. Interactive channels without transferable media continue on the PC.
 
 The PC must stay awake, and the display must be reachable on the home network. The receiver acknowledges actual playback rather than treating a send or page load as success. Program/session IDs prevent old load/ended events from advancing the new channel.
 

@@ -549,7 +549,7 @@
   }
 
   function updateGuide(packet) {
-    entries = Array.isArray(packet.items) ? packet.items.slice(0, 72) : [];
+    entries = Array.isArray(packet.items) ? packet.items.slice() : [];
     const fragment = document.createDocumentFragment();
     for (const item of entries) {
       if (!Number(item.num)) continue;

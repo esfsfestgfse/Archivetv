@@ -1,1 +1,1 @@
-{"name":"realsignal-cast-companion","version":"1.0.0","private":true,"description":"Local RealSignal-only casting companion","scripts":{"start":"node server.cjs","test":"node --test"},"engines":{"node":">=22"},"license":"MIT"}
+{"name":"realsignal-cast-companion","version":"1.0.1","private":true,"description":"Local RealSignal-only casting companion","scripts":{"start":"node server.cjs","test":"node --test"},"engines":{"node":">=22"},"license":"MIT"}

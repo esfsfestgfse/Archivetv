@@ -227,6 +227,8 @@ test('both real sender blocks retain playback until ready and hand off the selec
       tuneNum(num, id, _, resume) { tunes.push({ num, id, resume }); },
       skipOne() { skipped++; }
     };
+    const lineup=Array.from({length:289},(_,i)=>({num:i===288?999:i+1,nm:'Channel '+(i+1),cat:'tv'}));
+    context.publicLineupChannels=()=>lineup;
     context.window = {
       RealSignalNestCast: require('../assets/nest-cast-sender.js'),
       __rsRelease2Telemetry: { record(value) { telemetry.push(value); } },
@@ -265,6 +267,12 @@ test('both real sender blocks retain playback until ready and hand off the selec
     receive('PACKET', { packet: { ...identity, type: 'REALSIGNAL_CAST_OK' } });
     assert.equal(telemetry.length, 1, surface);
     assert.equal(signals.at(-1).name, 'live', surface);
+    context.window.__rsCastGuideSync(true);
+    const guidePacket=sent.at(-1).packet;
+    assert.equal(guidePacket.type,'REALSIGNAL_GUIDE',surface);
+    assert.equal(guidePacket.items.length,lineup.length,surface+' sends every channel');
+    assert.equal(guidePacket.items[0].num,1,surface);
+    assert.equal(guidePacket.items.at(-1).num,999,surface+' includes the last channel');
     receive('STATE', { state: { connected: true, channel: 10, program: { id: identity.programId, sessionId: identity.sessionId }, playback: { paused: true } } });
     assert.equal(sent.filter(message => message.packet?.type === 'REALSIGNAL_TUNE').length, 1, surface);
     context.window.__rsCastTogglePlayback();

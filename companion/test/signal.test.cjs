@@ -9,3 +9,9 @@ test('receiver feedback is correlated by channel, program and session',()=>{cons
 test('guide selection can request a different channel without changing the program itself',()=>{const p=normalizePacket(tune());const command=receiverPacket({type:'REALSIGNAL_COMMAND',action:'TUNE',channel:2,sessionId:'t-1',programId:p.media.programId},p);assert.equal(command.channel,2);assert.equal(command.action,'TUNE');assert.equal(command.programId,p.media.programId);});
 test('stale or anonymous program touch controls cannot advance another program',()=>{const p=normalizePacket(tune());assert.equal(receiverPacket({type:'REALSIGNAL_COMMAND',action:'NEXT',sessionId:'old',programId:p.media.programId},null),null);assert.equal(receiverPacket({type:'REALSIGNAL_COMMAND',action:'NEXT'},p),null);});
 test('control values are bounded and only local receiver addresses are accepted',()=>{assert.throws(()=>normalizePacket({type:'REALSIGNAL_COMMAND',action:'SEEK',currentTime:-1}));assert.throws(()=>normalizePacket({type:'REALSIGNAL_COMMAND',action:'VOLUME',level:20}));assert.equal(localDevice('192.168.1.99'),'192.168.1.99');assert.throws(()=>localDevice('8.8.8.8'));});
+
+test('the guide preserves the entire Signal lineup through its last channel',()=>{
+ const items=Array.from({length:289},(_,i)=>({num:i+1,name:'Channel '+(i+1)}));items[288]={num:999,name:'Prevue Guide'};
+ const guide=normalizePacket({type:'REALSIGNAL_GUIDE',open:true,items});
+ assert.equal(guide.items.length,289);assert.equal(guide.items.at(-1).num,999);
+});

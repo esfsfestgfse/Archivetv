@@ -50,7 +50,7 @@ async function createCompanion(options={}){
   const route=url.pathname;
   if(route==='/api/media'&&req.method==='OPTIONS'){res.writeHead(204,{'access-control-allow-origin':'*','access-control-allow-methods':'GET,HEAD,OPTIONS','access-control-allow-headers':'Range'});return res.end();}
   if(route==='/api/media'&&['GET','HEAD'].includes(req.method))return await proxyMedia(req,res,url.searchParams.get('url'));
-  if(route==='/api/bootstrap'&&req.method==='GET')return json(res,{app:'RealSignal Cast',version:'1.0.0',settings:settings(),state:state()});
+  if(route==='/api/bootstrap'&&req.method==='GET')return json(res,{app:'RealSignal Cast',version:'1.0.1',settings:settings(),state:state()});
   if(route==='/api/state'&&req.method==='GET'){if(url.searchParams.has('lease'))checkLease(url.searchParams.get('lease'));return json(res,state());}
   if(route==='/api/devices'&&req.method==='GET')return json(res,{devices:await discover({localAddress,timeoutMs:2200}),current:deviceHost});
   if(route==='/api/signal/events'&&req.method==='GET'){
@@ -82,7 +82,7 @@ async function createCompanion(options={}){
     if(data.playback){const p=data.playback;const matches=tune?p.sessionId===tune.media.sessionId&&p.programId===tune.media.programId:!p.sessionId&&!p.programId;if(matches){const next={...playback};for(const key of ['currentTime','duration','volume','videoWidth','videoHeight','decodedFrames'])if(p[key]!==undefined&&p[key]!==null&&Number.isFinite(p[key]))next[key]=num(p[key],0,0,key==='volume'?1:key==='decodedFrames'?1e12:604800);if(typeof p.paused==='boolean')next.paused=p.paused;if(typeof p.muted==='boolean')next.muted=p.muted;if(p.error)next.error=String(p.error).slice(0,500);else delete next.error;playback=next;}}
     if(data.packet){const p=receiverPacket(data.packet,tune);if(!p)return json(res,{ok:true,isDevice:true,ignored:true});if(p.type==='REALSIGNAL_CAST_ERROR'){lastError=p.message||'This Signal program could not play on the display.';playback.error=lastError;}if(p.type==='REALSIGNAL_CAST_OK'){lastError=null;delete playback.error;}toController(p);}
     lastSeen=now();lastPeer=req.socket.remoteAddress;lastAgent=req.headers['user-agent'];pushState();
-    if(data.playback?.autoplayBlocked&&tune?.media.playback==='direct'&&data.playback.sessionId===tune.media.sessionId&&data.playback.programId===tune.media.programId&&typeof cast.playMedia==='function'){const selected=tune,position={...playback};setImmediate(()=>{if(lease&&tune===selected&&!native.active)native.start(selected,position).catch(e=>{lastError=e.message;pushState();});});}
+    if(options.nativeFallback===true&&data.playback?.autoplayBlocked&&tune?.media.playback==='direct'&&data.playback.sessionId===tune.media.sessionId&&data.playback.programId===tune.media.programId&&typeof cast.playMedia==='function'){const selected=tune,position={...playback};setImmediate(()=>{if(lease&&tune===selected&&!native.active)native.start(selected,position).catch(e=>{lastError=e.message;pushState();});});}
     return json(res,{ok:true,isDevice:true});
    }
    if(route==='/api/remote'){

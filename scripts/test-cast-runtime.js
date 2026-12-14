@@ -9,7 +9,7 @@ function setup() {
   const eventListeners = new Map();
   function element() {
     const classes = new Set();
-    const node = {style: {}, textContent: '', posts: [], listeners: {}, contentWindow: null, addEventListener(type, callback) {node.listeners[type] = callback;}, appendChild() {},
+    const node = {style: {}, textContent: '', children: [], posts: [], listeners: {}, contentWindow: null, addEventListener(type, callback) {node.listeners[type] = callback;}, appendChild(child) {node.children.push(child);},
       querySelector: element, classList: {remove: c => classes.delete(c),
         toggle(c, on) {if(on) classes.add(c); else classes.delete(c);}, contains: c => classes.has(c)}};
     node.contentWindow = {postMessage(packet, origin) {node.posts.push({packet, origin});}};
@@ -59,6 +59,9 @@ const flush = async () => {await Promise.resolve(); await Promise.resolve();};
   const r = setup(); r.state(3); r.media(3);
   r.send({type: 'REALSIGNAL_GUIDE', open: true, items: [{num: 3, name: 'Channel'}]});
   assert(r.nodes.get('guide').classList.contains('open'));
+  const fullGuide=setup();
+  fullGuide.send({type:'REALSIGNAL_GUIDE',open:true,items:Array.from({length:289},(_,i)=>({num:i===288?999:i+1,name:'Channel '+i}))});
+  assert.equal(fullGuide.nodes.get('guideList').children[0].children.length,289,'the CAF display must retain all guide channels');
   r.send({type: 'REALSIGNAL_COMMAND', action: 'BACK'});
   assert(!r.nodes.get('guide').classList.contains('open'));
   assert.equal(r.loads.length, 1); assert.equal(r.stops(), 0);

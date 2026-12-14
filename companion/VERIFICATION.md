@@ -16,3 +16,7 @@ Test device: Google Nest Hub, Texas Tea RGS display, Fuchsia Chrome 152. This is
 The companion, actual desktop/mobile sender IIFE, popup transport, guide, watching shell and YouTube/OK/Vimeo runtime suites pass. HTML syntax, the existing Cast protocol contract and simulated CAF runtime checks pass. The tests include resume metadata, native autoplay fallback, live-clock confirmation, stale reports, replacement media ownership and commands crossing channel changes.
 
 Provider fixture tests simulate documented player events; they do not establish that every provider video plays on this Nest Hub. Archive video and native playback were physically tested. HLS support is implemented with bundled HLS.js and proxy rewriting; hardware codec and provider restrictions still apply.
+
+## DashCast and complete-guide update
+
+Version 1.0.1 keeps the DashCast player when autoplay requires a physical tap. Automatic native fallback is disabled in normal operation. Sender, bridge and display preserve all 289 guide entries, including channel 999. In a browser using the real display script and styles, the guide rendered all 289 rows; scrolling reached the maximum offset and made the final channel visible. Regression tests cover the full guide, final-channel tuning and remaining in DashCast after an autoplay-block report.

@@ -192,12 +192,13 @@ input[type="range"] { min-width: 0; width: 100%; min-height: 1.7rem; margin: 0; 
 #tv-toggle:hover:not(:disabled) { background: #dffcbf; }
 .tv-reveal { display: none; position: absolute; z-index: 3; top: max(.65rem, env(safe-area-inset-top)); right: .65rem; min-width: 2.8rem; min-height: 2.8rem; padding: .5rem; background: #101b13bc; color: var(--phosphor); }
 .tv[data-controls="hidden"] .tv-reveal { display: inline-flex; }
-.tv-guide { width: min(45rem, calc(100vw - 1.6rem)); max-height: min(82vh, 39rem); padding: 0; border: 1px solid #49654b; border-radius: .9rem; background: #101a12; color: var(--text); }
+.tv-guide { width: min(45rem, calc(100vw - 1.6rem)); height: min(82vh, 39rem); height: min(82dvh, 39rem); max-height: 82vh; overflow: hidden; padding: 0; border: 1px solid #49654b; border-radius: .9rem; background: #101a12; color: var(--text); }
+.tv-guide[open] { display: flex; flex-direction: column; }
 .tv-guide::backdrop { background: #020704b5; }
-.tv-guide header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 1rem; border-bottom: 1px solid var(--line); background: #101a12; z-index: 1; }
+.tv-guide header { flex-shrink: 0; position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 1rem; border-bottom: 1px solid var(--line); background: #101a12; z-index: 1; }
 .tv-guide h2 { margin: 0; color: var(--phosphor); font-size: clamp(1.1rem, 3vw, 1.9rem); letter-spacing: -.025em; }
 #guide-empty { margin: 1rem; color: var(--muted); }
-.guide-list { display: grid; gap: .38rem; padding: .8rem; }
+.guide-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: grid; align-content: start; grid-auto-rows: minmax(3rem, auto); gap: .38rem; padding: .8rem; }
 .guide-row { display: grid; grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 1fr); justify-items: start; gap: .6rem; text-align: left; min-height: 3rem; }
 .guide-row[aria-current="true"] { border-color: #657c54; background: #263a23; }
 .guide-num { color: var(--phosphor); font-family: "Consolas", monospace; }

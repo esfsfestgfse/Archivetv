@@ -55,6 +55,14 @@ function blockedPlayback(launch,identity={}){
   };
 }
 
+test('DashCast remains the default player when autoplay requires a physical tap',async t=>{
+ const starts=[];const f=await fixture(t,{cast:{playMedia:async request=>{starts.push(request);return nativeStatus;},setReceiverVolume:async()=>{}}});
+ const c=await connect(f,t);await f.api('/api/signal/packet',{lease:c.lease,packet});
+ await f.api('/api/signal/report',blockedPlayback(c.launch));await nextTurn();
+ assert.deepEqual(starts,[]);const state=(await f.api('/api/state')).value;
+ assert.equal(state.nativePlayer,false);assert.equal(state.program.id,packet.media.programId);
+});
+
 test('a blocked report for the current program loads that URL and its reported offset in native Cast',
   {timeout:2000},async t=>{
     const starts=[];
@@ -65,6 +73,7 @@ test('a blocked report for the current program loads that URL and its reported o
         setReceiverVolume:async()=>{fallbackReady.resolve();},
       },
       nativePollMs:60000,
+      nativeFallback:true,
     });
     const c=await connect(f,t);
     assert.equal((await f.api('/api/signal/packet',{lease:c.lease,packet})).status,200);
@@ -121,6 +130,7 @@ test('disconnect does not stop another sender’s media in the same native app s
         },
       },
       nativePollMs:60000,
+      nativeFallback:true,
     });
     const c=await connect(f,t);
     await f.api('/api/signal/packet',{lease:c.lease,packet});

@@ -42,6 +42,23 @@ test('a replaced controller cannot poll another controller status',async t=>{con
 test('remote endpoint cannot be used to send a different protocol packet',async t=>{const f=await fixture(t);await connect(f,t);assert.equal((await f.api('/api/remote',{type:'REALSIGNAL_STATE',action:'NEXT',channel:2})).status,200);assert.equal((await f.api('/api/state')).value.program,null);});
 test('disconnect without an owned session cannot stop an unrelated display app',async t=>{const f=await fixture(t);assert.equal((await f.api('/api/signal/disconnect',{})).status,200);assert.equal((await f.api('/api/state')).value.connected,false);});
 
+test('the custom receiver relays the same program, frames and complete guide without native UI',async t=>{
+ let options,closed=false;const sent=[];
+ const f=await fixture(t,{cast:{openSignalReceiver:async input=>{options=input;return {appId:'A0A5CD01',sessionId:'custom-session',send:async p=>{sent.push(p);},close(){closed=true;}};}}});
+ const result=await f.api('/api/signal/connect',{clientId:'c'.repeat(32)});
+ assert.equal(f.launches.length,0);assert.ok(options);const lease=result.value.lease;
+ options.onMessage({type:'REALSIGNAL_SCREEN_REPORT',launch:options.launch,event:'ready'});
+ const abort=new AbortController();t.after(()=>abort.abort());const events=await fetch(f.base+'/api/signal/events?role=controller&lease='+lease,{signal:abort.signal});await events.body.getReader().read();
+ await f.api('/api/signal/packet',{lease,packet});
+ assert.equal(sent.at(-1).media.programId,packet.media.programId);assert.equal(sent.at(-1).media.currentTime,44);
+ assert.equal(new URL(sent.at(-1).media.url).searchParams.get('url'),packet.media.url);
+ const items=Array.from({length:289},(_,i)=>({num:i===288?999:i+1,name:'Channel '+i}));await f.api('/api/signal/packet',{lease,packet:{type:'REALSIGNAL_GUIDE',open:true,items}});assert.equal(sent.at(-1).items.length,289);
+ options.onMessage({type:'REALSIGNAL_SCREEN_REPORT',launch:options.launch,event:'playback',playback:{programId:packet.media.programId,sessionId:packet.media.sessionId,paused:false,currentTime:47,videoWidth:854,videoHeight:480,decodedFrames:100}});
+ options.onMessage({type:'REALSIGNAL_SCREEN_REPORT',launch:'older',event:'playback',playback:{currentTime:0}});
+ const state=(await f.api('/api/state')).value;assert.equal(state.nativePlayer,false);assert.equal(state.connected,true);assert.equal(state.playback.currentTime,47);assert.equal(state.playback.decodedFrames,100);
+ await f.api('/api/signal/disconnect',{lease});assert.equal(closed,true);
+});
+
 const nativeStatus={
   appId:'CC1AD845',sessionId:'native-session',mediaSessionId:61,playerState:'BUFFERING',
   currentTime:62.25,duration:900,

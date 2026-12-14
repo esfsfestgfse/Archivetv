@@ -23,14 +23,15 @@ function setup() {
     setSystemVolume(value) {systemVolume = value;},
     sendCustomMessage(ns, id, packet) {messages.push(packet);},
     addCustomMessageListener(ns, callback) {listener = callback;}};
-  const sandbox = {URL, document: {getElementById(id) {if(!nodes.has(id)) nodes.set(id, element()); return nodes.get(id);},
+  const sandbox = {URL, location: new URL('https://esfsfestgfse.github.io/Archivetv/realsignal_cast_receiver.html'),
+    document: {getElementById(id) {if(!nodes.has(id)) nodes.set(id, element()); return nodes.get(id);},
     createElement: element, createDocumentFragment: element}, window: {addEventListener(type, callback) {if(type === 'message') windowMessageListeners.push(callback);}},
     setTimeout(fn) {timers.set(++timerId, fn); return timerId;}, clearTimeout: id => timers.delete(id),
     cast: {framework: {CastReceiverContext: {getInstance: () => context}, CastReceiverOptions: function(){},
       messages: {MediaInformation: function(){}, GenericMediaMetadata: function(){}, LoadRequestData: function(){}, StreamType: {BUFFERED: 'BUFFERED'}},
       events: {EventType: {ERROR: 'ERROR', MEDIA_FINISHED: 'MEDIA_FINISHED'}}, system: {MessageType: {JSON: 'JSON'}}}}};
   vm.runInNewContext(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1], sandbox);
-  const send = data => listener({senderId: 'phone', data});
+  const send = (data, senderId = 'phone') => listener({senderId, data});
   return {loads, messages, timers, nodes, send, windowMessages: () => windowMessageListeners, stops: () => stops, pauses: () => pauses, plays: () => plays,
     systemVolume: () => systemVolume,
     error(info) {current = info; errorListener({});},
@@ -97,5 +98,40 @@ const flush = async () => {await Promise.resolve(); await Promise.resolve();};
   assert.equal(embed.messages.filter(m => m.type === 'REALSIGNAL_CAST_OK').length, 1, 'embed playing state must acknowledge receiver playback');
   embed.send({type: 'REALSIGNAL_COMMAND', action: 'PAUSE'});
   assert(embed.nodes.get('screen').contentWindow, 'embed receiver must retain a controllable director window');
+
+  const companion = setup();
+  companion.state(3); companion.media(3);
+  const launch = 'casting-fixture-0001';
+  const origin = 'https://esfsfestgfse.github.io';
+  companion.send({type: 'REALSIGNAL_COMPANION_HELLO', launch}, 'companion');
+  const frame = companion.nodes.get('companion-screen');
+  assert.ok(frame, 'companion opens the exact Signal screen in a separate frame');
+  assert.equal(new URL(frame.src).pathname, '/Archivetv/assets/signal-tv/screen.html');
+  assert.equal(new URL(frame.src).searchParams.get('launch'), launch);
+  assert.equal(new URL(frame.src).searchParams.get('castPlatform'), '1');
+  assert.equal(companion.stops(), 1, 'companion mode retires prior CAF playback');
+  assert(companion.nodes.get('app').classList.contains('companion-active'));
+  const queued = [
+    {type: 'REALSIGNAL_STATE', channel: 21, powered: true},
+    {type: 'REALSIGNAL_TUNE', channel: 21, media: {url: 'https://example.com/21.mp4'}},
+    {type: 'REALSIGNAL_GUIDE', open: true, items: Array.from({length: 289}, (_, i) => ({num: i + 1, name: 'Channel ' + i}))}
+  ];
+  for (const data of queued) companion.send(data, 'companion');
+  companion.send({type: 'REALSIGNAL_COMMAND', action: 'NEXT'}, 'other-sender');
+  const ready = {type: 'REALSIGNAL_SCREEN_REPORT', launch, event: 'ready', playback: {paused: true}};
+  const receive = (data, source = frame.contentWindow, frameOrigin = origin) => {
+    for (const fn of companion.windowMessages()) fn({data, source, origin: frameOrigin});
+  };
+  receive(ready, frame.contentWindow, 'https://elsewhere.example');
+  receive(ready, companion.nodes.get('director').contentWindow);
+  receive({...ready, launch: 'replaced-launch'});
+  assert.equal(frame.posts.length, 0, 'stale or foreign ready reports do not flush the queue');
+  assert.equal(companion.messages.filter(data => data.type === 'REALSIGNAL_SCREEN_REPORT').length, 0);
+  receive(ready);
+  assert.deepEqual(frame.posts.map(entry => entry.packet), queued, 'ready replays queued state, tune and complete guide in order');
+  assert(frame.posts.every(entry => entry.origin === origin));
+  receive({...ready, event: 'packet', packet: {type: 'REALSIGNAL_COMMAND', action: 'NEXT'}});
+  assert.equal(companion.messages.filter(data => data.type === 'REALSIGNAL_SCREEN_REPORT').length, 2);
+  assert.equal(companion.loads.length, 1, 'companion mode leaves playback to its own screen');
   console.log('Cast runtime: channel races, standby, guide, bounded recovery passed (mock CAF SDK).');
 })().catch(error => {console.error(error); process.exitCode = 1;});

@@ -15,6 +15,7 @@ on:
       - 'icon-192.png'
       - 'icon-512.png'
       - 'assets/**'
+      - 'companion/public/**'
       - 'scripts/retry-ia-failures.js'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -53,6 +54,10 @@ jobs:
           cp roku_remote.html _site/roku_remote.html
           cp sw.js manifest.json icon-192.png icon-512.png _site/
           cp assets/* _site/assets/
+          mkdir -p _site/assets/signal-tv/vendor
+          sed -e 's|href="/|href="|g' -e 's|src="/|src="|g' companion/public/screen.html > _site/assets/signal-tv/screen.html
+          cp companion/public/{screen.js,style.css} _site/assets/signal-tv/
+          cp companion/public/vendor/{hls.min.js,hls.LICENSE.txt} _site/assets/signal-tv/vendor/
           printf 'artifact_name=%s\n' "$PAGES_ARTIFACT" >> "$GITHUB_OUTPUT"
 
       - name: Configure GitHub Pages
@@ -71,7 +76,7 @@ jobs:
           package-manager-cache: false
 
       - name: Verify the guide, casting companion and active player integrations
-        run: node --test companion/test/*.test.cjs scripts/test-nest-cast-sender.cjs scripts/test-v6-guide.js scripts/test-v6-watching-shell.js scripts/test-youtube-embed-runtime.js scripts/test-ok-source-recovery.js scripts/test-vimeo-embed-runtime.js
+        run: node --test companion/test/*.test.cjs scripts/test-cast-runtime.js scripts/test-nest-cast-sender.cjs scripts/test-v6-guide.js scripts/test-v6-watching-shell.js scripts/test-youtube-embed-runtime.js scripts/test-ok-source-recovery.js scripts/test-vimeo-embed-runtime.js
 
       # A fast release gate for first-play availability across representative
       # eras, animation, sports, live-data, and long-tail IA lanes. The

@@ -4,7 +4,7 @@ const tls = require('node:tls');
 const { test } = require('node:test');
 const {
   getReceiverStatus, getMediaStatus, launchDashboard, setReceiverVolume, stopReceiver,
-  playMedia, mediaCommand,
+  playMedia, mediaCommand, openSignalReceiver,
 } = require('../lib/cast.cjs');
 
 const receiver = 'urn:x-cast:com.google.cast.receiver';
@@ -12,6 +12,7 @@ const heartbeat = 'urn:x-cast:com.google.cast.tp.heartbeat';
 const connection = 'urn:x-cast:com.google.cast.tp.connection';
 const dashboard = 'urn:x-cast:com.madmod.dashcast';
 const media = 'urn:x-cast:com.google.cast.media';
+const signal = 'urn:x-cast:com.realsignal.dial';
 const target = { host: '192.168.1.99', timeoutMs: 120 };
 const app = (appId, transportId, namespaces = []) => ({
   appId, transportId, displayName: appId, sessionId: transportId + '-session',
@@ -351,4 +352,22 @@ test('rejects non-local endpoints before opening a connection', async t => {
   const connect = t.mock.method(tls, 'connect', () => assert.fail('Network connection attempted'));
   await assert.rejects(getReceiverStatus({ host: '8.8.8.8' }), /local/i);
   assert.equal(connect.mock.callCount(), 0);
+});
+
+test('registered receiver keeps the custom channel open and rejects foreign reports',async t=>{
+ const reports=[];
+ const {sent,socket}=simulateReceiver(t,({namespace,data},reply)=>{
+  if(namespace===receiver&&data.type==='GET_STATUS')reply(receiver,status(data.requestId));
+  if(namespace===receiver&&data.type==='LAUNCH')reply(receiver,status(data.requestId,[app('A0A5CD01','signal',[signal])]));
+  if(namespace===signal&&data.type==='REALSIGNAL_COMPANION_HELLO'){
+   reply(signal,{type:'REALSIGNAL_SCREEN_REPORT',event:'ready'},'foreign');
+   reply(signal,{type:'REALSIGNAL_SCREEN_REPORT',event:'ready'},'signal');
+  }
+ });
+ const link=await openSignalReceiver({...target,launch:'launch-1',onMessage:p=>reports.push(p)});t.after(()=>link.close());
+ assert.equal(link.appId,'A0A5CD01');assert.equal(socket.destroyed,undefined);assert.equal(reports.length,1);
+ await link.send({type:'REALSIGNAL_GUIDE',open:true,items:[{num:999,name:'Last channel'}]});
+ assert.equal(sent.at(-1).namespace,signal);assert.equal(sent.at(-1).data.items[0].num,999);
+ assert.equal(sent.find(p=>p.data.type==='REALSIGNAL_COMPANION_HELLO').data.launch,'launch-1');
+ link.close();await new Promise(r=>setImmediate(r));assert.equal(socket.destroyed,true);
 });

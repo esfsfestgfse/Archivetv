@@ -50,6 +50,7 @@ on:
       - 'android-sender/**'
       - 'wrangler.jsonc'
       - 'ci/**'
+      - 'companion/**'
       - 'scripts/**'
       - '.github/workflows/ci.yml'
   workflow_dispatch:
@@ -76,6 +77,8 @@ jobs:
         run: node --test scripts/test-ia-audit-coverage.mjs
       - name: Validate Chromecast sender and receiver contract
         run: node scripts/check-cast-contract.js
+      - name: Test the custom display and local casting transport
+        run: node --test companion/test/*.test.cjs scripts/test-nest-cast-sender.cjs
       - name: Validate opt-in Roku preview contract
         run: node scripts/check-roku-contract.js
       - name: Test Cast channel changes, guide, and recovery

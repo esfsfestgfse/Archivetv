@@ -18,6 +18,8 @@
        audio alive but lose their video compositor after display:none. The
        director iframe simply covers it while the Guide is open. */
     #app.director-open #screen{left:0;top:0;width:100%;height:100%;opacity:1;pointer-events:auto;z-index:5;background:#030706}
+    #companion-screen{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:6;background:#030706}
+    #app.companion-active #player,#app.companion-active #screen,#app.companion-active #director,#app.companion-active #hud,#app.companion-active #guide,#app.companion-active #standby{visibility:hidden;pointer-events:none}
     #hud{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:end;justify-content:space-between;gap:24px;padding:26px 34px 22px;background:linear-gradient(transparent,rgba(1,8,5,.9));pointer-events:none;opacity:1;transition:opacity .45s ease,transform .45s ease}#app.hud-hidden #hud{opacity:0;transform:translateY(10px)}
     #channel{font-size:clamp(36px,5vw,72px);font-weight:900;letter-spacing:3px;color:#76ff9b;text-shadow:0 0 20px rgba(90,255,137,.75)}#program{font-size:clamp(14px,1.7vw,24px);font-weight:800;letter-spacing:1.5px;text-transform:uppercase}#status{margin-top:8px;color:#9ac9a8;font-size:12px;letter-spacing:2px}
     #guide{position:absolute;inset:0;z-index:5;display:none;grid-template-rows:auto minmax(0,1fr) auto;background:rgba(3,12,9,.97)}#guide.open{display:grid}#guideHead{display:flex;justify-content:space-between;align-items:center;padding:24px 32px;border-bottom:1px solid rgba(151,255,183,.25);background:linear-gradient(90deg,#123b29,#081711)}#guideHead b{font-size:22px;letter-spacing:4px;color:#a7ffbd}#guideHead span{font-size:13px;letter-spacing:2px;color:#b9d7c1}#guideList{overflow-x:hidden;overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;padding:12px 32px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(48px,auto);column-gap:24px;align-content:start}.row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;align-items:center;padding:9px 12px;border-bottom:1px solid rgba(176,244,199,.1)}.row.on{background:linear-gradient(90deg,rgba(80,255,127,.24),transparent)}.n{font-size:22px;font-weight:900;color:#82ffab;text-align:right}.name{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta{margin-top:4px;color:#9ab6a1;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#guideFoot{padding:15px 32px;border-top:1px solid rgba(151,255,183,.18);color:#a9cdb2;font-size:12px;letter-spacing:2px}
@@ -26,13 +28,16 @@
   </style>
 </head>
 <body>
-  <main id="app"><cast-media-player id="player"></cast-media-player><iframe id="screen" title="RealSignal playback surface"></iframe><iframe id="director" title="RealSignal channel director"></iframe><div id="hud"><div><div id="channel">--</div><div id="status">CONNECTING TO THE DIAL</div></div><div id="program">REALSIGNAL</div></div><section id="guide" aria-label="Program guide"><header id="guideHead"><b>REALSIGNAL · GUIDE</b><span id="guideNow">CHANNEL --</span></header><div id="guideList"></div><footer id="guideFoot">CONTROL REALSIGNAL FROM YOUR PHONE · SELECT A CHANNEL TO TUNE</footer></section><div id="standby"><div><strong>REALSIGNAL</strong><span>WAITING FOR THE DIAL</span></div></div></main>
+  <main id="app"><cast-media-player id="player"></cast-media-player><iframe id="screen" title="RealSignal playback surface"></iframe><iframe id="director" title="RealSignal channel director"></iframe><iframe id="companion-screen" title="RealSignal on TV" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" hidden></iframe><div id="hud"><div><div id="channel">--</div><div id="status">CONNECTING TO THE DIAL</div></div><div id="program">REALSIGNAL</div></div><section id="guide" aria-label="Program guide"><header id="guideHead"><b>REALSIGNAL · GUIDE</b><span id="guideNow">CHANNEL --</span></header><div id="guideList"></div><footer id="guideFoot">CONTROL REALSIGNAL FROM YOUR PHONE · SELECT A CHANNEL TO TUNE</footer></section><div id="standby"><div><strong>REALSIGNAL</strong><span>WAITING FOR THE DIAL</span></div></div></main>
   <script>
   (function(){
     const NS='urn:x-cast:com.realsignal.dial';
     const context=cast.framework.CastReceiverContext.getInstance();
     const app=document.getElementById('app'),screen=document.getElementById('screen'),director=document.getElementById('director'),standby=document.getElementById('standby'),guide=document.getElementById('guide'),guideList=document.getElementById('guideList'),channel=document.getElementById('channel'),program=document.getElementById('program'),status=document.getElementById('status'),guideNow=document.getElementById('guideNow');
     const playerManager=context.getPlayerManager();
+    const companionTypes=new Set(['REALSIGNAL_STATE','REALSIGNAL_TUNE','REALSIGNAL_GUIDE','REALSIGNAL_COMMAND']);
+    const reportEvents=new Set(['ready','heartbeat','playback','packet']);
+    let companionSender='',companionLaunch='',companionFrame=null,companionReady=null,companionQueue=[];
     let loadedOrigin='',loadedUrl='',appReady=false,pendingCommands=[],pendingState=null,directorUrl='',directorActive=false,loadedMediaUrl='',mediaAttempt=0,desiredChannel=0,senderId='',loadTimer=0,loadToken=0,loadedMode='direct',lastLoadAt=0,embedMessageHandler=null,hudTimer=0;
     let receiverPowered=true;
     function allowedUrl(value){try{const url=new URL(String(value||''));return url.protocol==='https:'?url:null;}catch(_){return null;}}
@@ -42,12 +47,52 @@
     function showDirector(open){app.classList.toggle('director-open',!!open);}
     function showHud(){clearTimeout(hudTimer);app.classList.remove('hud-hidden');}
     function hideHud(){clearTimeout(hudTimer);hudTimer=setTimeout(function(){app.classList.add('hud-hidden');},4600);}
-    function stopActiveMedia(){const hadMedia=!!(loadedMediaUrl||loadTimer||embedMessageHandler);clearTimeout(loadTimer);loadTimer=0;loadToken++;loadedMediaUrl='';mediaAttempt=0;if(embedMessageHandler){window.removeEventListener('message',embedMessageHandler);embedMessageHandler=null;}if(hadMedia)try{playerManager.stop();}catch(_){}try{screen.src='about:blank';}catch(_){}showHud();}
-    director.addEventListener('load',()=>{appReady=true;const state=pendingState;pendingState=null;if(state)postToApp(state);const queued=pendingCommands.splice(0);queued.forEach(postToApp);});
+    function stopActiveMedia(force=false){const hadMedia=!!(loadedMediaUrl||loadTimer||embedMessageHandler);clearTimeout(loadTimer);loadTimer=0;loadToken++;loadedMediaUrl='';mediaAttempt=0;if(embedMessageHandler){window.removeEventListener('message',embedMessageHandler);embedMessageHandler=null;}if(force||hadMedia)try{playerManager.stop();}catch(_){}try{screen.src='about:blank';}catch(_){}showHud();}
+    director.addEventListener('load',()=>{if(companionSender)return;appReady=true;const state=pendingState;pendingState=null;if(state)postToApp(state);const queued=pendingCommands.splice(0);queued.forEach(postToApp);});
     function ensureDirector(state){const url=receiverUrl(state),target=url.href;if(directorActive&&loadedOrigin===url.origin&&appReady){postToApp(state);return true;}if(directorActive&&loadedOrigin===url.origin&&!appReady){pendingState=state;return true;}directorActive=true;directorUrl=target;loadedOrigin=url.origin;appReady=false;pendingState=state;try{director.src=target;return true;}catch(_){directorActive=false;return false;}}
     function playableUrl(value){try{const url=new URL(String(value||''));const localHttp=url.protocol==='http:'&&(/^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(url.hostname)||url.hostname.endsWith('.local'));return url.protocol==='https:'||localHttp?url.href:'';}catch(_){return '';}}
     function playableEmbedUrl(value){try{const url=new URL(String(value||''));return url.protocol==='https:'&&/(?:youtube(?:-nocookie)?\.com\/(?:embed|live_stream)|youtu\.be\/)/i.test(url.href)?url.href:'';}catch(_){return '';}}
-    function notifySender(packet){if(!senderId||!context.sendCustomMessage)return;try{const sent=context.sendCustomMessage(NS,senderId,packet);if(sent&&sent.catch)sent.catch(function(){});}catch(_){}}
+    function notifySender(packet,target=senderId){if(!target||!context.sendCustomMessage)return;try{const sent=context.sendCustomMessage(NS,target,packet);if(sent&&sent.catch)sent.catch(function(){});}catch(_){}}
+    function startCompanion(owner,launch){
+      if(!owner||typeof launch!=='string'||!/^[\w-]{16,128}$/.test(launch))return;
+      if(owner===companionSender&&launch===companionLaunch){
+        if(companionReady)notifySender(companionReady,owner);
+        return;
+      }
+      companionSender=owner;
+      companionLaunch=launch;
+      companionReady=null;
+      companionQueue=[];
+      companionFrame=document.getElementById('companion-screen');
+      stopActiveMedia(true);
+      loadedOrigin='';pendingState=null;pendingCommands=[];director.src='about:blank';
+      app.classList.toggle('companion-active',true);
+      context.setApplicationState('RealSignal on TV');
+      const url=new URL('assets/signal-tv/screen.html',location.href);
+      url.searchParams.set('castPlatform','1');
+      url.searchParams.set('launch',launch);
+      companionFrame.src=url.href;
+      companionFrame.hidden=false;
+    }
+    function postToCompanion(packet){
+      if(companionReady)companionFrame.contentWindow.postMessage(packet,location.origin);
+      else{
+        if(companionQueue.length===128)companionQueue.shift();
+        companionQueue.push(packet);
+      }
+    }
+    window.addEventListener('message',event=>{
+      if(!companionSender||event.origin!==location.origin||event.source!==companionFrame.contentWindow)return;
+      const data=decode(event.data);
+      if(data?.type!=='REALSIGNAL_SCREEN_REPORT'||data.launch!==companionLaunch||!reportEvents.has(data.event))return;
+      if(data.event==='ready'){
+        companionReady=data;
+        const pending=companionQueue;
+        companionQueue=[];
+        pending.forEach(postToCompanion);
+      }
+      if(companionReady)notifySender(data,companionSender);
+    });
     function mediaContentType(media,url){
       if(media&&media.contentType)return String(media.contentType);
       if(/\.m3u8(?:[?#]|$)/i.test(url))return 'application/x-mpegurl';
@@ -103,8 +148,8 @@
       status.textContent=/\/live\.m3u8(?:[?#]|$)/i.test(next)?'CONVERTING SOURCE · PLEASE STAND BY':'TRYING BACKUP SOURCE';
       loadedMediaUrl=''; loadMedia({force:true,media:{url:next,type:info.contentType.indexOf('audio/')===0?'audio':'video',contentType:mediaContentType({type:info.contentType.indexOf('audio/')===0?'audio':'video'},next),title:info.metadata&&info.metadata.title,alts:alts.slice(mediaAttempt)}});
     }
-    playerManager.addEventListener(cast.framework.events.EventType.ERROR,event=>{const info=playerManager.getMediaInformation&&playerManager.getMediaInformation();if(info)tryAlternate(info);});
-    if(cast.framework.events.EventType.MEDIA_FINISHED)playerManager.addEventListener(cast.framework.events.EventType.MEDIA_FINISHED,event=>{if(loadedMode==='direct'&&Date.now()-lastLoadAt>900)notifySender({type:'REALSIGNAL_CAST_ENDED',channel:desiredChannel,reason:event&&event.endedReason||'media-finished'});});
+    playerManager.addEventListener(cast.framework.events.EventType.ERROR,event=>{if(companionSender)return;const info=playerManager.getMediaInformation&&playerManager.getMediaInformation();if(info)tryAlternate(info);});
+    if(cast.framework.events.EventType.MEDIA_FINISHED)playerManager.addEventListener(cast.framework.events.EventType.MEDIA_FINISHED,event=>{if(!companionSender&&loadedMode==='direct'&&Date.now()-lastLoadAt>900)notifySender({type:'REALSIGNAL_CAST_ENDED',channel:desiredChannel,reason:event&&event.endedReason||'media-finished'});});
     window.addEventListener('message',event=>{
       if(!loadedOrigin||event.origin!==loadedOrigin||event.source!==director.contentWindow)return;
       const data=decode(event.data);
@@ -146,7 +191,17 @@
       else if(action==='BACK')postToApp(data);
       if(action==='CHANNEL_UP'||action==='CHANNEL_DOWN'||action==='TUNE'||action==='NEXT')status.textContent='TUNING · CONTROL FROM PHONE';
     }
-    context.addCustomMessageListener(NS,event=>{senderId=event.senderId||senderId;const data=decode(event.data);if(!data)return;if(data.type==='REALSIGNAL_TUNE'){apply(data.state);loadMedia({channel:data.channel,media:data.media});}else if(data.type==='REALSIGNAL_STATE'){apply(data);ensureDirector(data);notifySender({type:'REALSIGNAL_CAST_READY',channel:desiredChannel});}else if(data.type==='REALSIGNAL_MEDIA')loadMedia(data);else if(data.type==='REALSIGNAL_GUIDE')applyGuide(data);else command(data);});
+    context.addCustomMessageListener(NS,event=>{
+      const data=decode(event.data);if(!data)return;
+      if(data.type==='REALSIGNAL_COMPANION_HELLO'){startCompanion(event.senderId,data.launch);return;}
+      if(companionSender){if(event.senderId===companionSender&&companionTypes.has(data.type))postToCompanion(data);return;}
+      senderId=event.senderId||senderId;
+      if(data.type==='REALSIGNAL_TUNE'){apply(data.state);loadMedia({channel:data.channel,media:data.media});}
+      else if(data.type==='REALSIGNAL_STATE'){apply(data);ensureDirector(data);notifySender({type:'REALSIGNAL_CAST_READY',channel:desiredChannel});}
+      else if(data.type==='REALSIGNAL_MEDIA')loadMedia(data);
+      else if(data.type==='REALSIGNAL_GUIDE')applyGuide(data);
+      else command(data);
+    });
     /* Keep the interactive receiver session alive while the director is
        finding the next item; actual audio/video is loaded through CAF above. */
     const options=new cast.framework.CastReceiverOptions();

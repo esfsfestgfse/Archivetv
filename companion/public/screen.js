@@ -2,7 +2,9 @@
 
 (() => {
   const byId = id => document.getElementById(id);
-  const launch = new URLSearchParams(location.search).get("launch");
+  const parameters = new URLSearchParams(location.search);
+  const launch = parameters.get("launch");
+  const platformParent = parameters.get("castPlatform") === "1" && window.parent !== window ? window.parent : null;
   const tv = byId("tv");
   const guide = byId("tv-guide");
   const embedLayer = byId("embed-layer");
@@ -56,6 +58,7 @@
     const body = { launch, event, playback: snapshot(), ...(packet ? { packet } : {}) };
     reportQueue = reportQueue.then(() => {
       if (!connection || (load && current !== load)) return;
+      if (platformParent) return platformParent.postMessage({ type: "REALSIGNAL_SCREEN_REPORT", ...body }, location.origin);
       return fetch("/api/signal/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     }).catch(() => {});
   }
@@ -467,8 +470,9 @@
 
     setStatus(load.nextSource === 1 ? "Tuning" : "Trying another source", "pending");
     setMessage();
-    const proxied = "/api/media?url=" + encodeURIComponent(source);
-    const hlsSource = /\.m3u8?(?:[?#]|$)/i.test(source) || (load.nextSource === 1 && /mpegurl/i.test(load.media.contentType || ""));
+    const playbackUrl = platformParent ? source : "/api/media?url=" + encodeURIComponent(source);
+    const originalUrl = platformParent ? new URL(source).searchParams.get("url") || source : source;
+    const hlsSource = /\.m3u8?(?:[?#]|$)/i.test(originalUrl) || (load.nextSource === 1 && /mpegurl/i.test(load.media.contentType || ""));
     if (hlsSource && !element.canPlayType("application/vnd.apple.mpegurl") && window.Hls?.isSupported()) {
       const hls = new window.Hls({ enableWorker: false, maxBufferLength: 24, backBufferLength: 15 });
       load.hls = hls;
@@ -478,10 +482,10 @@
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
         if (load === current && video === element && load.hls === hls && !load.pauseRequested) directPlay(load, element);
       });
-      hls.loadSource(proxied);
+      hls.loadSource(playbackUrl);
       hls.attachMedia(element);
     } else {
-      element.src = proxied;
+      element.src = playbackUrl;
       if (!load.pauseRequested) directPlay(load, element);
     }
     load.timer = setTimeout(() => tryAlternate(load, element, "Playback did not start on this display."), 26000);
@@ -630,7 +634,16 @@
   });
   window.addEventListener("message", receiveProvider);
 
-  if (launch) {
+  if (launch && platformParent) {
+    window.addEventListener("message", event => {
+      if (event.source !== platformParent || event.origin !== location.origin) return;
+      try { applyPacket(event.data); } catch { setStatus("Channel update unavailable", "error"); }
+    });
+    connection = true;
+    setStatus("Ready");
+    report("ready");
+    setInterval(() => report("heartbeat"), 2800);
+  } else if (launch) {
     events = new EventSource("/api/signal/events?role=screen&launch=" + encodeURIComponent(launch));
     events.addEventListener("open", () => {
       connection = true;

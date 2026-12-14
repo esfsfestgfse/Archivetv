@@ -9,6 +9,8 @@ const RECEIVER = 'urn:x-cast:com.google.cast.receiver';
 const MEDIA = 'urn:x-cast:com.google.cast.media';
 const DASHCAST = 'urn:x-cast:com.madmod.dashcast';
 const DASHCAST_APP = '84912283';
+const SIGNAL_APP = 'A0A5CD01';
+const SIGNAL = 'urn:x-cast:com.realsignal.dial';
 const MEDIA_APP = 'CC1AD845';
 const MAX_FRAME_SIZE = 1024 * 1024;
 
@@ -139,6 +141,7 @@ async function withReceiver({ host, port = 8009, timeoutMs = 10000 }, operation)
   let buffer = Buffer.alloc(0);
   let requestId = 0;
   let pending;
+  const listeners = new Map();
   const channels = new Set();
 
   function send(destination, namespace, data) {
@@ -163,13 +166,15 @@ async function withReceiver({ host, port = 8009, timeoutMs = 10000 }, operation)
   function onMessage(message) {
     if (!message?.data || ![SENDER, '*'].includes(message.destination)) return;
     const { source, namespace, data } = message;
+    const listener = listeners.get(source + '\n' + namespace);
+    if (listener) { try { listener(data); } catch (_) {} }
     if (namespace === HEARTBEAT && data.type === 'PING') {
       send(source, HEARTBEAT, { type: 'PONG' });
       return;
     }
     if (namespace === CONNECTION && data.type === 'CLOSE') {
       channels.delete(source);
-      if (pending?.destination === source) fail(new Error('Cast receiver closed the application channel'));
+      if (pending?.destination === source || [...listeners.keys()].some(key => key.startsWith(source + '\n'))) fail(new Error('Cast receiver closed the application channel'));
       return;
     }
     if (!pending || pending.id !== data.requestId || pending.namespace !== namespace ||
@@ -211,6 +216,12 @@ async function withReceiver({ host, port = 8009, timeoutMs = 10000 }, operation)
 
   const connected = new Promise(resolve => socket.once('secureConnect', resolve));
   const client = {
+    keepAlive() { clearTimeout(timeout); },
+    subscribe(app, namespace, callback) { listeners.set(app.transportId + '\n' + namespace, callback); connect(app.transportId); },
+    custom(app, namespace, data) {
+      connect(app.transportId);
+      return new Promise((resolve, reject) => socket.write(encodeFrame(app.transportId, namespace, data), error => error ? reject(error) : resolve()));
+    },
     receiver(type, fields = {}) {
       return request(PLATFORM, RECEIVER, { type, ...fields }, 'RECEIVER_STATUS');
     },
@@ -283,6 +294,24 @@ async function launchDashboard({ url, force = true, timeoutMs = 20000, ...option
   });
 }
 
+async function openSignalReceiver({ launch, onMessage, onClose, timeoutMs = 20000, ...options }) {
+  let finish, resolveReady, rejectReady, opened = false, intentional = false;
+  const done = new Promise(resolve => { finish = resolve; });
+  const ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
+  withReceiver({ ...options, timeoutMs }, async client => {
+    const app = await launchApp(client, await client.receiver('GET_STATUS'), SIGNAL_APP, SIGNAL, true);
+    client.subscribe(app, SIGNAL, data => onMessage?.(data));
+    await client.custom(app, SIGNAL, { type: 'REALSIGNAL_COMPANION_HELLO', launch });
+    client.keepAlive();
+    const link = { appId: app.appId, sessionId: app.sessionId,
+      send: packet => client.custom(app, SIGNAL, packet),
+      close() { intentional = true; finish(); },
+    };
+    opened = true; resolveReady(link); await done;
+  }).catch(error => { finish(); if (!opened) rejectReady(error); else if (!intentional) onClose?.(error); });
+  return ready;
+}
+
 async function setReceiverVolume({ level, muted, ...options }) {
   if (level === undefined && muted === undefined) throw new Error('Provide a volume level or mute setting');
   if (level !== undefined && (!Number.isFinite(level) || level < 0 || level > 1)) {
@@ -353,4 +382,4 @@ async function mediaCommand({ action, value, expectedSessionId, expectedMediaSes
   });
 }
 
-module.exports = { getReceiverStatus, getMediaStatus, launchDashboard, setReceiverVolume, stopReceiver, playMedia, mediaCommand };
+module.exports = { getReceiverStatus, getMediaStatus, launchDashboard, openSignalReceiver, setReceiverVolume, stopReceiver, playMedia, mediaCommand };

@@ -68,7 +68,7 @@
       loadedOrigin='';pendingState=null;pendingCommands=[];director.src='about:blank';
       app.classList.toggle('companion-active',true);
       context.setApplicationState('RealSignal on TV');
-      const url=new URL('assets/signal-tv/screen.html',location.href);
+      const url=new URL('companion/public/screen.html',location.href);
       url.searchParams.set('castPlatform','1');
       url.searchParams.set('launch',launch);
       companionFrame.src=url.href;

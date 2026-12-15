@@ -54,13 +54,9 @@ jobs:
           cp roku_remote.html _site/roku_remote.html
           cp sw.js manifest.json icon-192.png icon-512.png _site/
           cp assets/* _site/assets/
-          mkdir -p _site/assets/signal-tv/vendor
-          sed -e 's|href="/|href="|g' -e 's|src="/|src="|g' \
-            -e "s|href=\"style.css\"|href=\"style.css?v=$GITHUB_SHA\"|" \
-            -e "s|src=\"screen.js\"|src=\"screen.js?v=$GITHUB_SHA\"|" \
-            companion/public/screen.html > _site/assets/signal-tv/screen.html
-          cp companion/public/{screen.js,style.css} _site/assets/signal-tv/
-          cp companion/public/vendor/{hls.min.js,hls.LICENSE.txt} _site/assets/signal-tv/vendor/
+          mkdir -p _site/companion/public/vendor
+          cp companion/public/{screen.html,screen.js,style.css} _site/companion/public/
+          cp companion/public/vendor/{hls.min.js,hls.LICENSE.txt} _site/companion/public/vendor/
           printf 'artifact_name=%s\n' "$PAGES_ARTIFACT" >> "$GITHUB_OUTPUT"
 
       - name: Configure GitHub Pages

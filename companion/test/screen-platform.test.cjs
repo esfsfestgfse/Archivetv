@@ -5,6 +5,8 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../public/screen.js'), 'utf8');
+const markup = fs.readFileSync(path.join(__dirname, '../public/screen.html'), 'utf8');
+const hostedScreen = 'https://esfsfestgfse.github.io/Archivetv/companion/public/screen.html';
 
 function display() {
   const posts = [];
@@ -15,7 +17,7 @@ function display() {
   let now = 0;
   let nextTimer = 0;
   const parent = { postMessage(packet, origin) { posts.push({ packet, origin }); } };
-  const location = new URL('https://esfsfestgfse.github.io/Archivetv/assets/signal-tv/screen.html?castPlatform=1&launch=receiver-bridge-fixture');
+  const location = new URL(hostedScreen + '?castPlatform=1&launch=receiver-bridge-fixture');
   class Element {
     constructor() {
       this.dataset = {};
@@ -76,6 +78,14 @@ function display() {
   }
   return { posts, nodes, send, parent, location, intervals, advance };
 }
+
+test('the same screen asset URLs resolve in the local companion and on Pages', () => {
+  const assets = [...markup.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => match[1]).filter(url => !url.startsWith('#'));
+  assert.deepEqual(assets, ['style.css?v=1.1.0', 'vendor/hls.min.js', 'screen.js?v=1.1.0']);
+  const expected = ['style.css', 'vendor/hls.min.js', 'screen.js'];
+  assert.deepEqual(assets.map(url => new URL(url, hostedScreen).pathname), expected.map(file => '/Archivetv/companion/public/' + file));
+  assert.deepEqual(assets.map(url => new URL(url, 'http://localhost:8787/screen?launch=fixture').pathname), expected.map(file => '/' + file));
+});
 
 test('hosted RealSignal screen accepts only its parent and reports its complete guide', async () => {
   const tv = display();

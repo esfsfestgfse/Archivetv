@@ -106,7 +106,7 @@ const flush = async () => {await Promise.resolve(); await Promise.resolve();};
   companion.send({type: 'REALSIGNAL_COMPANION_HELLO', launch}, 'companion');
   const frame = companion.nodes.get('companion-screen');
   assert.ok(frame, 'companion opens the exact Signal screen in a separate frame');
-  assert.equal(new URL(frame.src).pathname, '/Archivetv/assets/signal-tv/screen.html');
+  assert.equal(new URL(frame.src).pathname, '/Archivetv/companion/public/screen.html');
   assert.equal(new URL(frame.src).searchParams.get('launch'), launch);
   assert.equal(new URL(frame.src).searchParams.get('castPlatform'), '1');
   assert.equal(companion.stops(), 1, 'companion mode retires prior CAF playback');

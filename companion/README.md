@@ -1,16 +1,16 @@
 # RealSignal Cast
 
-A local casting companion exclusively for [RealSignal](https://esfsfestgfse.github.io/Archivetv/the_dial_desktop.html). Signal owns the channels, guide, program selection and Next behavior. The companion connects the selected display and plays the actual program Signal sends, including its current position when available.
+An optional local casting companion exclusively for [RealSignal](https://esfsfestgfse.github.io/Archivetv/the_dial_desktop.html). Signal's main **Cast** button now connects directly in desktop or Android Chrome and loads the same hosted custom screen; no companion download is required for that route. Signal owns the channels, guide, program selection and Next behavior. This helper remains available for local device control and media proxying.
 
 ## Start and connect
 
 1. Install Node.js 22+ if needed, or use the existing Codex runtime on this PC. No package install or build is needed.
 2. Double-click **Start RealSignal Cast.cmd**. Choose your Nest Hub or another Cast display from the device list.
-3. Open RealSignal, press its **Cast** button, and choose **Connect to Nest Hub**. The companion defaults to `http://127.0.0.1:8787` when it runs on the same PC. If needed, enter the LAN address printed by the start script.
+3. Open RealSignal and choose **Settings → Advanced → Open Cast settings → Optional local companion → Connect to Nest Hub**. The companion defaults to `http://127.0.0.1:8787` when it runs on the same PC. If needed, enter the LAN address printed by the start script.
 4. Keep the small casting window open while watching. Signal becomes the remote after the display reports ready. Browse/tune/Next in Signal; playback controls are also available on the display and companion.
 5. Choose **End casting** to return to local playback. Closing the casting window also ends its connection.
 
-Use **Browser Cast** in Signal for its original Chromecast connection instead. The local companion doesn't require Chrome's Cast discovery or an Android app. All standard Signal content discovery still happens inside Signal.
+For built-in casting, open Signal in desktop or Android Chrome, play a program, press **Cast**, then choose your display. Use **Settings → Advanced → Open Cast settings → End casting** to return to local playback. The local companion does not require Chrome's Cast discovery. All standard Signal content discovery still happens inside Signal.
 
 ## Playback
 

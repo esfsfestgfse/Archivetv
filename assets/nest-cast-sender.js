@@ -153,6 +153,117 @@
     };
   }
 
+  function createBrowser(host, callbacks = {}) {
+    const namespace = "urn:x-cast:com.realsignal.dial";
+    const reportEvents = new Set(["ready", "heartbeat", "playback", "packet"]);
+    let session = null;
+
+    function status(connected, message, bridgeState, normal = false) {
+      callbacks.onState?.({ connected, active: Boolean(session), message, bridgeState, normal });
+    }
+
+    function release(current) {
+      if (current.timer !== null) host.clearTimeout(current.timer);
+      current.timer = null;
+      try { current.castSession.removeMessageListener(namespace, current.listener); } catch (_) {}
+    }
+
+    function finish(current, message, stop = false, normal = false) {
+      if (current !== session) return;
+      session = null;
+      release(current);
+      if (stop) {
+        try {
+          const ended = current.castSession.endSession(true);
+          if (ended?.catch) ended.catch(() => {});
+        } catch (_) {}
+      }
+      status(false, message, undefined, normal);
+    }
+
+    function post(current, packet, message) {
+      try {
+        const sent = current.castSession.sendMessage(namespace, packet);
+        Promise.resolve(sent).catch(() => finish(current, message, true));
+        return true;
+      } catch (_) {
+        finish(current, message, true);
+        return false;
+      }
+    }
+
+    function receive(current, receivedNamespace, value) {
+      if (current !== session || receivedNamespace !== namespace) return;
+      let data = value;
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch (_) { return; }
+      }
+      if (data?.type !== "REALSIGNAL_SCREEN_REPORT" || data.launch !== current.launch || !reportEvents.has(data.event)) return;
+      if (data.event === "ready") {
+        if (current.ready) return;
+        current.ready = true;
+        host.clearTimeout(current.timer);
+        current.timer = null;
+      } else if (!current.ready) return;
+      if (data.playback && typeof data.playback === "object" && !Array.isArray(data.playback)) current.playback = data.playback;
+      const playback = current.playback;
+      status(true, "Nest Hub connected.", {
+        channel: playback.channel,
+        program: { id: playback.programId, sessionId: playback.sessionId },
+        playback,
+        nativePlayer: false
+      });
+      if (current === session && data.event === "packet" && typeof data.packet?.type === "string") callbacks.onPacket?.(data.packet);
+    }
+
+    function connect(castSession) {
+      let id, launch;
+      try {
+        for (const method of ["getSessionId", "addMessageListener", "removeMessageListener", "sendMessage", "endSession"]) {
+          if (typeof castSession?.[method] !== "function") throw new Error("Invalid Cast session");
+        }
+        id = castSession.getSessionId();
+        if (typeof id !== "string" || !id) throw new Error("Invalid Cast session identity");
+        if (session?.id === id) return true;
+        const bytes = new Uint8Array(32);
+        host.crypto.getRandomValues(bytes);
+        launch = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+      } catch (_) {
+        status(Boolean(session?.ready), "Could not open a secure Cast session. Try Cast again.");
+        return false;
+      }
+      if (session) release(session);
+      const current = { castSession, id, launch, listener: null, timer: null, ready: false, playback: {} };
+      session = current;
+      current.listener = (receivedNamespace, value) => receive(current, receivedNamespace, value);
+      try {
+        castSession.addMessageListener(namespace, current.listener);
+        // A ready screen has no heartbeat deadline: background browser tabs can
+        // delay receiver messages while the display continues playing normally.
+        current.timer = host.setTimeout(() => {
+          if (!current.ready) finish(current, "The Nest Hub screen did not become ready. Try Cast again.", true);
+        }, initialWaitMs);
+      } catch (_) {
+        finish(current, "Could not connect to the Nest Hub screen. Try Cast again.", true);
+        return false;
+      }
+      status(false, "Opening the Nest Hub screen…");
+      return post(current, { type: "REALSIGNAL_COMPANION_HELLO", launch }, "Could not open the Nest Hub screen. Try Cast again.");
+    }
+
+    return {
+      connect,
+      send(packet) {
+        if (!session?.ready) return false;
+        return post(session, packet, "The Nest Hub connection was lost. Try Cast again.");
+      },
+      disconnect(message = "Nest Hub casting ended.") { if (session) finish(session, message, true, true); },
+      ended(message = "Nest Hub casting ended.") { if (session) finish(session, message, false, true); },
+      get active() { return Boolean(session); },
+      get connected() { return Boolean(session?.ready); }
+    };
+  }
+
   function finiteSeconds(value) {
     const number = Number(value);
     return Number.isFinite(number) && number > 0 ? Math.min(number, 604800) : 0;
@@ -221,5 +332,5 @@
       && reply.programId === current.programId && reply.sessionId === current.sessionId);
   }
 
-  return { create, companionOrigin, defaultOrigin, initialCompanionAddress, keepMedia, captureProgram, mediaFor, matchesProgram };
+  return { create, createBrowser, companionOrigin, defaultOrigin, initialCompanionAddress, keepMedia, captureProgram, mediaFor, matchesProgram };
 });

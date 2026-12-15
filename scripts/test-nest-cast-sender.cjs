@@ -246,7 +246,7 @@ test('both real sender blocks retain playback until ready and hand off the selec
         source: popup, origin: localOrigin, data: { protocol, nonce, type, ...data }
       });
     };
-    context.window.__rsCastRequest();
+    context.window.__rsCastConnectionSettings();
     assert.equal(get('nestCastDialog').open, true, surface);
     events.nestCastFormsubmit({ preventDefault() {} });
     receive('READY');
@@ -305,7 +305,7 @@ test('both real sender blocks retain playback until ready and hand off the selec
     assert.equal(tunes.at(-1).resume.item.url, movie.url, surface + ' must reuse its original resolved media');
     assert.equal(tunes.at(-1).resume.seconds, 324, surface + ' must restore the measured playhead');
     context.curNum = 401;
-    context.window.__rsCastRequest();
+    context.window.__rsCastConnectionSettings();
     events.nestCastFormsubmit({ preventDefault() {} });
     receive('READY');
     receive('STATE', { state: { connected: true } });

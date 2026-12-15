@@ -42,6 +42,7 @@ on:
       - 'assets/fast-catalog.js'
       - 'assets/weather-networks.*'
       - 'assets/weather-local.*'
+      - 'assets/nest-cast-sender.js'
       - 'assets/commercial-scheduler.js'
       - 'assets/release2-runtime.js'
       - 'assets/release31-runtime.js'
@@ -78,7 +79,7 @@ jobs:
       - name: Validate Chromecast sender and receiver contract
         run: node scripts/check-cast-contract.js
       - name: Test the custom display and local casting transport
-        run: node --test companion/test/*.test.cjs scripts/test-nest-cast-sender.cjs
+        run: node --test companion/test/*.test.cjs scripts/test-nest-cast-sender.cjs scripts/test-browser-cast-sender.cjs scripts/test-built-in-cast.cjs
       - name: Validate opt-in Roku preview contract
         run: node scripts/check-roku-contract.js
       - name: Test Cast channel changes, guide, and recovery

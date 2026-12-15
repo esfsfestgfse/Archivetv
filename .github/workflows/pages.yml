@@ -75,7 +75,7 @@ jobs:
           package-manager-cache: false
 
       - name: Verify the guide, casting companion and active player integrations
-        run: node --test companion/test/*.test.cjs scripts/test-cast-runtime.js scripts/test-nest-cast-sender.cjs scripts/test-v6-guide.js scripts/test-v6-watching-shell.js scripts/test-youtube-embed-runtime.js scripts/test-ok-source-recovery.js scripts/test-vimeo-embed-runtime.js
+        run: node --test companion/test/*.test.cjs scripts/test-cast-runtime.js scripts/test-nest-cast-sender.cjs scripts/test-browser-cast-sender.cjs scripts/test-built-in-cast.cjs scripts/test-v6-guide.js scripts/test-v6-watching-shell.js scripts/test-youtube-embed-runtime.js scripts/test-ok-source-recovery.js scripts/test-vimeo-embed-runtime.js
 
       # A fast release gate for first-play availability across representative
       # eras, animation, sports, live-data, and long-tail IA lanes. The

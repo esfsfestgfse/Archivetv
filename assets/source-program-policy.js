@@ -441,6 +441,73 @@
       || /^sita sings the blues\b/i.test(title);
   }
 
+  // Reviewed full-length specials often carry only their release title.
+  // Multiple transfers of the same production share a rotation key.
+  var christmasEditions = [
+    { key:'source:special:1979:rudolph and frostys christmas in july', minimum:5400,
+      ids:['yt:04vOiOgbnjo','yt:gYJLCX087mw','yt:om6OYVm3CJk'] },
+    { key:'source:special:1998:rudolph the red nosed reindeer', minimum:4500,
+      ids:['yt:6BgmlAoAd7M','yt:SqQeHVpx08w','yt:WxB4ufNf2yg'] },
+    { key:'source:special:1976:frostys winter wonderland', minimum:1320,
+      ids:['yt:DbD1jPxV0PA'] },
+    { key:'source:special:1968:the little drummer boy', minimum:1440,
+      ids:['yt:RpltAtG6DHQ'] },
+    { key:'source:special:2001:rudolph and the island of misfit toys', minimum:4200,
+      ids:['yt:TMnk3WEzK48'] },
+    { key:'source:special:collection:christmas cartoons from the 1980s', minimum:10800,
+      ids:['yt:ixCCEp2wr0o'] },
+  ];
+  function christmasEdition(item) {
+    return item?.provider === 'YouTube' && christmasEditions.find(function(edition) {
+      return edition.ids.includes(item.id) && Number(item.duration) >= edition.minimum;
+    });
+  }
+  function completeCartoonCatalog(profileKey, payload, recent) {
+    if (profileKey !== 'animation-desk' && profileKey !== 'christmas-cartoon-club') return false;
+    if (payload?.source !== 'd1-source-catalog' || payload.hydrating || !(payload.unseenCatalogItems > 0)) return false;
+    var seen = new Set(recent), supplied = new Set();
+    for (var row of payload.candidateItems || []) {
+      if (!row?.id || seen.has(row.id)) continue;
+      var key = sourceProgram(profileKey, row).sourceProgramKey || row.id;
+      if (!seen.has(key)) supplied.add(key);
+    }
+    return supplied.size >= payload.unseenCatalogItems;
+  }
+
+  // Browser first-picture samples are a tie-breaker within the unseen pool.
+  // They never grant admission or displace a title from the catalog.
+  var fastCartoons = new Set([
+    'yt:8mQk4dtQx8w','yt:__HCP6g4woU','yt:DY2gyADL2Eg','yt:e8TcXaOxHwk','yt:xCyuRH6VKMM',
+    'yt:gYJLCX087mw','yt:om6OYVm3CJk','yt:6BgmlAoAd7M','yt:SqQeHVpx08w','yt:WxB4ufNf2yg',
+    'yt:DbD1jPxV0PA','yt:TMnk3WEzK48',
+  ]);
+  function cartoonNext(state, currentId, recent) {
+    var items = state.items, pending = state.pendingId;
+    var current = items.find(function(item) { return item.id === currentId; });
+    var skipped = state.nextSkipped || [];
+    // Tuning back while an opening was still pending is a pass, never a play.
+    if (!currentId && pending) skipped = [pending].concat(skipped);
+    var seen = sourceProgramAges(items, recent), passed = sourceProgramAges(items, skipped);
+    var first = -1, retry = -1, oldest = -1, retryAge = -1, oldestAge = -1;
+    var start = (Number(state.cursor) || 0) + (currentId ? 1 : 0);
+    for (var step = 0; step < items.length; step++) {
+      var index = (start + step) % items.length, item = items[index];
+      if (!item.id || item.id === currentId || item.sourceProgramKey && item.sourceProgramKey === current?.sourceProgramKey) continue;
+      var key = item.sourceProgramKey || item.id;
+      if (seen.has(key)) {
+        if (seen.get(key) > oldestAge) { oldest = index; oldestAge = seen.get(key); }
+      } else if (passed.has(key)) {
+        if (passed.get(key) > retryAge) { retry = index; retryAge = passed.get(key); }
+      } else {
+        if (fastCartoons.has(item.id)) return index;
+        if (first < 0) first = index;
+      }
+    }
+    if (first >= 0) return first;
+    if (retry >= 0) return retry;
+    return state.catalogExhausted === true ? oldest : -1;
+  }
+
   function sourceProgramRotation(profileKey) {
     return /^(?:movie-house|modern-free-cinema|indie-feature-house|horror-house|western-screen|black-stage|(?:holiday|christmas|halloween)-(?:movie-house|cartoon-club))$/.test(profileKey);
   }
@@ -454,6 +521,10 @@
 
   function sourceProgram(profileKey, item) {
     if (!item || !sourceProgramRotation(profileKey)) return item;
+    if (profileKey === 'christmas-cartoon-club') {
+      var edition = christmasEdition(item);
+      if (edition) return { ...item, sourceProgramKey: edition.key };
+    }
     var title = clean(item.title).trim();
     if (profileKey === 'black-stage') {
       // Both uploads are the Bill Duke television production. Other companies
@@ -575,6 +646,7 @@
     var title=String(item&&item.title||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(Object.prototype.hasOwnProperty.call(topicConflicts,profileKey)&&topicConflicts[profileKey].test(title))return false;
     if(profileKey==='animation-desk')return animationDeskProgram(item);
+    if(profileKey==='christmas-cartoon-club' && /\b(?:movie roast|hungarian full movie|instrumental track|strangest secrets|lost media)\b/i.test(title))return false;
     if(/^(?:holiday|christmas|halloween)-(?:movie-house|cartoon-club)$/.test(profileKey)
       &&/\b(?:full|complete)\s+(?:album|soundtrack)\b/i.test(title))return false;
     if(/^(?:documentary-desk|rail-archive|ocean-desk|blueprint|food-lab)$/.test(profileKey)
@@ -646,5 +718,6 @@
   }
   return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveJazzMaster:archiveJazzMaster, archiveMusicProgramKey:archiveMusicProgramKey, archiveProgramOpening:archiveProgramOpening, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     sourceProgram:sourceProgram, sourceProgramRotation:sourceProgramRotation, sourceProgramAges:sourceProgramAges, sourceProgramSeats:sourceProgramSeats, sourceProgramNext:sourceProgramNext,
+    christmasEdition:christmasEdition, cartoonNext:cartoonNext, completeCartoonCatalog:completeCartoonCatalog,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

@@ -111,6 +111,38 @@ const path = require('node:path');
     await playerCtx.playV2Embed(other,comedy,null,4,true);
     playerOptions.onStartupFailure({code:'startup-inactive',ready:true});
     assert.equal(recovered.length,2,'recovery cannot become a chain of automatic retunes');
+    for (const [num, previewKey] of [[561,'animation-desk'],[579,'christmas-cartoon-club']]) {
+      const profile = {name:previewKey, profileKey:previewKey};
+      const ch = {num,previewKey,source:'v2preview'};
+      const first = {...items[0], id:'yt:starting'};
+      const fast = {...items[1], id:num === 561 ? 'yt:8mQk4dtQx8w' : 'yt:DbD1jPxV0PA'};
+      const queue = {items:[first,items[2],fast,items[3]], cursor:0, pendingId:first.id};
+      const policy = require('../assets/source-program-policy.js');
+      const chosen = [];
+      Object.assign(playerCtx, {
+        curNum:num, byNum:()=>ch, v2PreviewState:{[num]:queue}, V2_PREVIEW_PROFILES:{[previewKey]:profile},
+        v2Recent:()=>[], V2_SOURCE_READY_BUFFER:2, v2PruneSourcePrograms(){},
+        tuneNum:(channel,id)=>chosen.push(id)
+      });
+      playerCtx.window.RealSignalSourcePrograms=policy;
+      for (const prefix of ['function v2NextFreshIndex(', 'window.__v2PreviewNext=function']) {
+        vm.runInNewContext(html.split(/\r?\n/).find(line=>line.startsWith(prefix)),playerCtx);
+      }
+      const startToken=playerCtx.token;
+      await playerCtx.playV2Embed(first,ch,null,startToken);
+      assert.equal(playerOptions.startupBudgetMs,8000);
+      playerOptions.onPending({code:'startup-timeout',ready:true});
+      assert.deepEqual(chosen,[], 'a moving pre-roll keeps its player');
+      assert.equal(playerCtx.v2NextFreshIndex(profile,queue,first.id),2);
+      playerOptions.onStartupFailure({code:'startup-inactive',ready:true});
+      assert.deepEqual(chosen,[fast.id],'recovery honors the same unseen choice as the guide');
+      assert.equal(queue.pendingId,fast.id);
+      playerCtx.window.__v2PreviewNext(true);
+      playerCtx.window.__v2PreviewNext(true);
+      assert.deepEqual(chosen,[fast.id,items[3].id,items[2].id],'rapid presses reserve different programs before playback');
+      assert.equal(queue.pendingId,items[2].id);
+      assert.equal(queue.items.length,3,'only the stalled file is cooling');
+    }
     playerCtx.curNum=555;playerCtx.token=1;
     playerCtx.location.search='?youtubeSDK=0';
     assert.equal(await playerCtx.playV2Embed(items[0],{num:555},null,1),true);assert.equal(legacyCalls,1);

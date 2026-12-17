@@ -13,6 +13,9 @@ const bad="15 Dark & Amazing Facts About Thundercats (1980's) Animated Series - 
 const item=(title,id='yt:fixture')=>({id,title,provider:'YouTube',type:'embed',url:'https://www.youtube.com/embed/abcdefghijk',duration:1800,aspectRatio:16/9,language:'en',description:'Classic animated series full episode.',account:'Cartoon Television',embedAllowed:true,query:'classic cartoons full episodes'});
 
 const observedFormatErrors=[
+ ['christmas-cartoon-club',item('Frosty The Snowman Movie Roast - He Should Have Stayed Dead')],
+ ['christmas-cartoon-club',item('Rudolph The Red-Nosed Reindeer Hungarian Full Movie')],
+ ['christmas-cartoon-club',item('Frosty the Snowman (1969) - Full DIY Instrumental Track')],
  ['cartoon-time-machine',{...item('Black Ants vs Red Ants | The Final Battle | Full Animated Movie','yt:Sx05wFa494k'),containsSyntheticMedia:false}],
  ['cartoon-time-machine',{...item('Original Animated Full Episode'),channelId:'UCa56NpS_ul3xsCBatFQ7kgA'}],
  ['cartoon-time-machine',{...item('Original Animated Full Episode'),account:'Ai Clash Zone'}],
@@ -30,6 +33,76 @@ const observedFormatErrors=[
  ['cartoon-time-machine',{...item('EPIC: The Musical - FULL MOVIE (with Canon Animations and Subtitles)'),description:'I edited my favourite animations together. This is not an official movie.'}],
  ['cartoon-time-machine',{...item('It Came From Public Domain! Episode 12: Space Thunder Kids'),description:'An old episode with a handful of funny commentators.'}],
 ];
+test('Christmas specials survive fresh and cached admission with one history per production',()=>{
+ const profileKey='christmas-cartoon-club';
+ const rows=[
+  ['04vOiOgbnjo',5781,"Rudolph & Frosty's Christmas in July (1979) 4K Restoration"],
+  ['gYJLCX087mw',5840,"Rudolph and Frosty's Christmas in July (1979)"],
+  ['6BgmlAoAd7M',4801,'Rudolph the Red Nosed Reindeer - The Movie 1998 (GoodTimes Pictures) English Dub'],
+  ['SqQeHVpx08w',5005,'Rudolph the Red-Nosed Reindeer - The Movie (1998)'],
+  ['DbD1jPxV0PA',1398,'Frosty winter wonderland full movie'],
+  ['TMnk3WEzK48',4528,'Rudolph The Red-Nosed Reindeer And The Island of Misfit Toys (2001, Widescreen)'],
+  ['ixCCEp2wr0o',11000,"Christmas Cartoons From The 1980's!!"]
+ ].map(([id,duration,title])=>({...item(title,'yt:'+id),duration,description:'',account:'',query:'',url:'https://www.youtube.com/embed/'+id}));
+ for(const file of ['the_dial_desktop.html','the_dial_mobile.html']){
+  const lines=fs.readFileSync(new URL('../'+file,import.meta.url),'utf8').split(/\r?\n/);
+  const scope=vm.createContext({window:{RealSignalSourcePrograms:policy},v2Relevant:()=>false,
+   v2ProgramTitleDeny:()=>[],v2ProgramFormats:()=>['episode'],v2Text:String});
+  for(const name of ['v2SourceProgramAllowed','v2CandidateRelevant','v2TermHit']){
+   vm.runInContext(lines.find(line=>line.startsWith('function '+name+'(')),scope);
+  }
+  const accepted=row=>scope.v2CandidateRelevant({profileKey,intent:'television'},row);
+  for(const row of rows)assert.ok(accepted(row),file+' '+row.title);
+  for(const change of [{duration:1200},{language:'fr'},{containsSyntheticMedia:true},{id:'yt:unreviewed'}]){
+   assert.equal(accepted({...rows[0],...change}),false);
+  }
+ }
+ const catalog=rows.map(row=>policy.sourceProgram(profileKey,row));
+ assert.equal(policy.sourceProgramSeats(catalog).length,5);
+ const state={items:catalog,cursor:0};
+ assert.equal(policy.cartoonNext(state,rows[0].id,[]),2,'skip the alternate upload of the same program');
+ state.nextSkipped=[rows[0].id];
+ assert.equal(policy.cartoonNext(state,rows[2].id,[]),4,'skipping a work also skips its other copies');
+ const history=[];
+ for(let n=0;n<5;n++){
+  const index=policy.cartoonNext(state,'',history);
+  const row=catalog[index];
+  assert.ok(row&&!history.includes(row.sourceProgramKey),'unseen programs include previously passed titles');
+  history.unshift(row.id,row.sourceProgramKey);
+ }
+ assert.equal(policy.cartoonNext(state,'',history),-1);
+ state.catalogExhausted=true;
+ assert.equal(catalog[policy.cartoonNext(state,'',history)].sourceProgramKey,history.at(-1));
+});
+test('quick openings yield to every unseen title and a full set of skips still advances',()=>{
+ const items=['yt:ordinary','yt:DY2gyADL2Eg','yt:another'].map(id=>({id}));
+ const state={items,cursor:0};
+ assert.equal(policy.cartoonNext(state,'',[]),1);
+ assert.equal(policy.cartoonNext(state,'',items.slice(1).map(i=>i.id)),0);
+ state.pendingId=items[1].id;
+ assert.equal(policy.cartoonNext(state,'',[]),0,'a return visit moves past an unfinished opening');
+ state.nextSkipped=items.map(i=>i.id);
+ assert.equal(policy.cartoonNext(state,items[0].id,[]),2,'oldest abandoned program wins after a full loop');
+});
+test('complete cartoon inventory requires every unseen work and a finished server read',()=>{
+ const payload={source:'d1-source-catalog',unseenCatalogItems:2,candidateItems:[
+  {id:'one',sourceProgramKey:'special'}, {id:'copy',sourceProgramKey:'special'}, {id:'old'}
+ ]};
+ const complete=()=>policy.completeCartoonCatalog('christmas-cartoon-club',payload,['old']);
+ assert.equal(complete(),false);
+ payload.candidateItems.push({id:'two'});
+ assert.equal(complete(),true);
+ assert.equal(policy.completeCartoonCatalog('movie-house',payload,['old']),false);
+ payload.hydrating=true;
+ assert.equal(complete(),false);
+});
+test('mixed-speed copies stay available while a faster transfer wins within the same work',()=>{
+ const items=[{id:'yt:ixCCEp2wr0o'},{id:'yt:DbD1jPxV0PA'},{id:'yt:04vOiOgbnjo',sourceProgramKey:'july'},{id:'yt:om6OYVm3CJk',sourceProgramKey:'july'}];
+ const state={items,cursor:0};
+ assert.equal(policy.cartoonNext(state,'',[]),1);
+ assert.equal(policy.cartoonNext(state,items[1].id,[items[1].id]),3);
+ assert.equal(policy.cartoonNext(state,items[3].id,[items[3].id,items[1].id]),0);
+});
 test('observed wrong-format source programs cannot enter fresh or stored catalogs',()=>{
  for(const [profileKey,row] of observedFormatErrors){
   assert.equal(policy.allow(profileKey,row),false,profileKey+': '+row.title);
@@ -226,6 +299,24 @@ function client(file,programs,options={}){
  v2Unique:xs=>[...new Map(xs.map(x=>[x.id,x])).values()],v2MergeCatalog:(_p,a,b)=>[...new Map(a.concat(b).map(x=>[x.id,x])).values()],v2CatalogOrder:(_k,x)=>x,v2Landscape:()=>true,v2ProfileRuntimeOkay:()=>true,v2SourceHealth:()=>({}),refreshGuideData(){},nlog(){},setTimeout:()=>0,Date,Promise};
  vm.createContext(scope);legacyRelevance(source,scope,profile,options.initialized);const prune=source.match(/^function v2PruneSourcePrograms\([^\n]+/m);if(prune)vm.runInContext(prune[0],scope);const pilot=source.match(/^function v2DocumentaryPilot\([^\n]+/m);if(pilot)vm.runInContext(pilot[0],scope);vm.runInContext(source.slice(start,end),scope);
  return {state,saved,get providerCalls(){return providerCalls;},start(){lane={provider:'Server Catalog',items:programs||[item(bad,'bad'),item('Classic Cartoon Full Episode','good')]};return scope.v2LoadProfile({num:555},profile,1);},async load(){await this.start();await new Promise(r=>setImmediate(r));}};
+}
+for (const file of ['the_dial_desktop.html','the_dial_mobile.html']) {
+ test(file+': a full refresh with only ineligible leftovers releases the oldest qualified cartoon',async()=>{
+  const profile={profileKey:'christmas-cartoon-club',intent:'television'};
+  const active=[item('Christmas Cartoon Full Episode','one'),item('Christmas Special Full Episode','two')];
+  for(const complete of [false,true]){
+   const session=client(file,[],{profile,active,recent:['two','one'],
+    serverPending:Promise.resolve({items:[],health:{server:true,complete}})});
+   await session.load();
+   assert.equal(session.state.catalogExhausted,complete);
+   assert.equal(policy.cartoonNext(session.state,'two',['two','one']),complete?0:-1);
+  }
+  const fresh=client(file,[],{profile,active,recent:['two','one'],
+   serverPending:Promise.resolve({items:[item('Santa Christmas Special Full Episode','fresh')],health:{server:true,complete:true}})});
+  await fresh.load();
+  assert.equal(fresh.state.catalogExhausted,false);
+  assert.equal(policy.cartoonNext(fresh.state,'two',['two','one']),2);
+ });
 }
 for(const file of ['the_dial_desktop.html','the_dial_mobile.html'])test(file+': AI rows are removed from fresh server replies, saved caches and active shelves',async()=>{
  const good=item('Classic Cartoon Full Episode','good'),badRow={...synthetic[5],id:'ai'};

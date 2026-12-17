@@ -913,3 +913,80 @@ test('source movie identity preserves multipart distinctions and verified releas
   const film = part => policy.sourceProgram('modern-free-cinema',program('Meteor | Part '+part+' of 2 | FULL MOVIE | 2009'));
   assert.notEqual(film(1).sourceProgramKey,film(2).sourceProgramKey);
 });
+
+for (const [key, minimum] of [['animation-desk',130],['christmas-cartoon-club',50]]) {
+ test(key+': complete cartoons expand the existing catalog and rotate without repeats',async()=>{
+  const profile=sourceProfile({profileKey:key});
+  const records=policy.cartoonCatalog(key);
+  const items=records.map(i=>qualifySourceItem(profile,i));
+  assert.ok(items.length>=minimum);
+  assert.deepEqual(records.filter((_,i)=>!items[i]).map(r=>r.title),[]);
+  assert.equal(new Set(items.map(i=>i.sourceProgramKey)).size,items.length);
+  assert.ok(new Set(items.map(i=>i.channelId)).size>=10);
+  const state={items,cursor:0}, seen=[];
+  let current;
+  while(seen.length<items.length) {
+   const idx=policy.cartoonNext(state,current?.id,seen);
+   assert.ok(idx>=0,seen.length+' titles');
+   const next=items[idx];
+   assert.ok(!seen.includes(next.id),next.title);
+   if(next.seriesTitle && next.seriesTitle===current?.seriesTitle)
+    assert.equal(items.some(i=>!seen.includes(i.id)&&i.seriesTitle!==next.seriesTitle),false);
+   state.cursor=idx;
+   current=next;
+   seen.unshift(next.id);
+  }
+  assert.equal(policy.cartoonNext(state,current.id,seen),-1);
+  state.catalogExhausted=true;
+  assert.ok(policy.cartoonNext(state,current.id,seen)>=0);
+  const item=records[0];
+  for(const bad of [{duration:140},{aspectRatio:0.6},{language:'es'},{containsSyntheticMedia:true}]){
+   assert.equal(qualifySourceItem(profile,{...item,...bad}),null);
+  }
+  const env={realsignal_catalog:db([row(item)])};
+  const load=async(recentIds=[])=>{
+   const res=await worker.fetch(new Request('https://api.example/api/v3/source/catalog',{method:'POST',headers:{'content-type':'application/json','x-realsignal-client':'realsignal-web'},body:JSON.stringify({profileKey:key,count:5,recentIds,rotation:1})}),env,{waitUntil(){}});
+   assert.equal(res.status,200);
+   return res.json();
+  };
+  const catalog=await load();
+  assert.equal(catalog.items.length,5);
+  assert.equal(catalog.playableCatalogDepth,items.length);
+  assert.equal(catalog.candidateItems.length,items.length);
+  const returned=await load(catalog.items.map(i=>i.id));
+  assert.equal(returned.unseenCatalogItems,items.length-5);
+  assert.ok(!returned.items.some(i=>catalog.items.find(r=>r.id===i.id)));
+  const guide=await (await worker.fetch(new Request('https://api.example/api/v3/guide?channel='+key+'&limit=5'),env,{waitUntil(){}})).json();
+  assert.equal(guide.catalogDepth,items.length);
+  assert.ok(guide.next?.title);
+ });
+}
+
+test('cartoon discovery can add new episodes without accepting unrelated publisher uploads',()=>{
+ const series=sourceProfile({profileKey:'animation-desk'});
+ const holidays=sourceProfile({profileKey:'christmas-cartoon-club'});
+ const item={...policy.cartoonCatalog('animation-desk')[0],id:'yt:NewEpisode1',url:'https://www.youtube-nocookie.com/embed/NewEpisode1',embedUrl:'https://www.youtube-nocookie.com/embed/NewEpisode1',duration:1450};
+ const episode={...item,channelId:'UCTJVG4j7embib_4K4vm-iIw',title:'Episode 57 - 6Teen |FULL EPISODE| RETRO RERUN'};
+ const special={...item,channelId:'UCrNnk0wFBnCS1awGjq_ijGQ',title:'Arthur FULL EPISODE | A Christmas Visit | PBS KIDS'};
+ for (const [station,row] of [[series,episode],[holidays,special]]) {
+  assert.ok(station.youtubeChannelHandles.includes(row.channelId));
+  assert.ok(qualifySourceItem(station,row));
+  assert.equal(qualifySourceItem(station,{...row,title:row.title+' | Behind the Scenes'}),null);
+  assert.equal(qualifySourceItem(station,{...row,title:'Our channel lineup! | FULL EPISODE'}),null);
+  assert.equal(qualifySourceItem(station,{...row,channelId:'not-the-publisher'}),null);
+  assert.equal(qualifySourceItem(station,{...row,duration:300}),null);
+  assert.equal(qualifySourceItem(station,{...row,defaultAudioLanguage:'fr'}),null);
+ }
+ assert.equal(qualifySourceItem(series,special),null);
+ assert.equal(qualifySourceItem(holidays,episode),null);
+ assert.equal(qualifySourceItem(series,{...episode,title:'Episode 1 - 6Teen |FULL EPISODE| RETRO RERUN'}).sourceProgramKey,
+   policy.sourceProgram(series.profileKey,policy.cartoonCatalog(series.profileKey).find(i=>i.title==='6teen: Episode 1')).sourceProgramKey);
+});
+
+test('Christmas return visits space out separate Rudolph productions, even across publishers',()=>{
+ const key='christmas-cartoon-club';
+ const specials=['yt:gYJLCX087mw','yt:6BgmlAoAd7M'].map(id=>policy.sourceProgram(key,program("Rudolph",{provider:'YouTube',id,duration:5840})));
+ const other=policy.cartoonCatalog(key).find(i=>i.title.startsWith('Peg + Cat'));
+ assert.equal(policy.cartoonNext({items:[...specials,other],cursor:0},null,['yt:previous',specials[0].id]),2);
+ assert.equal(policy.cartoonNext({items:[...specials,other],cursor:0},null,[other.id,specials[0].id]),1);
+});

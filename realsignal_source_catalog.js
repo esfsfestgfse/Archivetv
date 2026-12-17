@@ -819,7 +819,7 @@ function accepted(profile, item, provider, checkAspect = true) {
   const admissionProfileKey = profile.parentProfileKey || profile.profileKey;
   const minimumRuntime = Math.max(SOURCE_MIN_RUNTIME, Number(profile.minRuntimeSeconds) || 0);
   if (!item || !(item.id || item.uuid || item.rawId) || !title || duration < minimumRuntime || (checkAspect && ratio < SOURCE_MIN_ASPECT_RATIO)) return false;
-  if (profile.profileKey === "film-noir-desk" || profile.profileKey === "animation-desk") return rightsOkay(item, source) && (source !== "YouTube" || englishOkay(item, true));
+  if (profile.profileKey === "film-noir-desk" || profile.profileKey === "animation-desk" || SourcePrograms.reviewedCartoon(profile.profileKey,item) || SourcePrograms.cartoonEpisode(profile.profileKey,item)) return rightsOkay(item, source) && (source !== "YouTube" || englishOkay(item, true));
   if (profile.titleRequiredTerms.length && !termsMatch(titleHaystack, profile.titleRequiredTerms)) return false;
   const qualityMovieTitle = okMovieTitleQualified(profile, item);
   const okEpisode = source === "OK.ru" && admissionProfileKey === "ok-tv-channel" && /\b(?:s\d{1,2}[ ._-]*e\d{1,3}|\d{1,2}x\d{1,3})\b/i.test(title);
@@ -1107,7 +1107,7 @@ async function youtubeChannelUploads(profile, rotation, env, options = {}) {
     catch (error) { return { seed: "", resolved: false, pages: 0, items: [], error: text(error && (error.providerDetail || error.message), 180) || "channel upload request failed" }; }
   })).filter(Boolean);
   return {
-    items: unique(profile.profileKey === "garden-ledger"
+    items: unique(["garden-ledger", "animation-desk", "christmas-cartoon-club"].includes(profile.profileKey)
       ? Array.from({length: Math.max(0, ...lanes.map(lane => (lane.items || []).length))}, (_, index) => lanes.map(lane => (lane.items || [])[index]).filter(Boolean)).flat()
       : lanes.flatMap((lane) => lane.items || [])),
     health: {

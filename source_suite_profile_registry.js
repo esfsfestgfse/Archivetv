@@ -2916,6 +2916,11 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
   },
   "animation-desk": {
     "name": "Animation Desk",
+    "deepCatalog": true,
+    "youtubeSearchOnViewer": false,
+    "youtubeChannelWindow": 2,
+    "youtubeChannelPageWindow": 2,
+    "youtubeChannelHandles": ["UCTJVG4j7embib_4K4vm-iIw","UCVPQQtEV26rzNdNlMbXE-Qw","UCcJT_hEkkQ03NAzp_6NEBiw","UCG6RbiJb4kgJnb7RKMYXhfg","UCw7SNYrYei7F5ttQO3o-rpA"],
     "queryLimit": 12,
     "queryWindow": 6,
     "providers": [
@@ -3668,6 +3673,11 @@ export const SOURCE_PROFILE_REGISTRY = Object.freeze({
   },
   "christmas-cartoon-club": {
     "name": "Christmas Cartoon & TV",
+    "deepCatalog": true,
+    "youtubeSearchOnViewer": false,
+    "youtubeChannelWindow": 2,
+    "youtubeChannelPageWindow": 2,
+    "youtubeChannelHandles": ["UCrNnk0wFBnCS1awGjq_ijGQ","UCNcdbMyA59zE-Vk668bKWOg","UCw7SNYrYei7F5ttQO3o-rpA","UCcJT_hEkkQ03NAzp_6NEBiw","UCeY4C8Sbx8B4bIyREPSvORQ"],
     "queryLimit": 16,
     "queryWindow": 6,
     "peerTubeQueryWindow": 6,

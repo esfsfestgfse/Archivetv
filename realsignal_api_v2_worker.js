@@ -937,7 +937,7 @@ function catalogFallbackAllowed(item, body) {
   if (!iaGameShowEraAllowed(item, body && body.channel)) return false;
   if (body && body.iaRepair === true && body.sourceCatalog !== true && !qualifyIaFileRecord(item, body).accepted) return false;
   const catalogProfile = body && body.sourceCatalog === true ? sourceProfile({ profileKey: body.channel }) : null;
-  if (body && body.sourceCatalog === true && (reviewedWarFilms(catalogProfile?.profileKey) || isOKSourceProfile(catalogProfile) || /^vimeo-(?:movie|tv)-channel$/.test(String(body.channel || "")) || catalogProfile && /^(?:cartoon-time-machine|garden-ledger|nascar-classics|film-noir-desk|animation-desk)$/.test(catalogProfile.profileKey))) {
+  if (body && body.sourceCatalog === true && (reviewedWarFilms(catalogProfile?.profileKey) || SourcePrograms.reviewedCartoon(body.channel,item) || SourcePrograms.cartoonEpisode(body.channel,item) || isOKSourceProfile(catalogProfile) || /^vimeo-(?:movie|tv)-channel$/.test(String(body.channel || "")) || catalogProfile && /^(?:cartoon-time-machine|garden-ledger|nascar-classics|film-noir-desk|animation-desk)$/.test(catalogProfile.profileKey))) {
     return !!qualifySourceItem(catalogProfile, item);
   }
   const title = String(item && item.title || "").toLowerCase();
@@ -1743,6 +1743,14 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
     items.push(...okVerifiedSeed(catalogProfile));
   }
   let catalogReadRows = items.length, catalogReadPages = 1;
+  // Keep the full rotating D1 window. Fold in tested publisher editions before
+  // cooldown, admission, history and selection, without a tune-time fetch.
+  const cartoons = catalogProfile ? SourcePrograms.cartoonCatalog(channel) : [];
+  if (cartoons.length) {
+    // A newer D1 record takes precedence, including a newly reported exclusion.
+    const known = new Set(items.map(queueItemKey));
+    for (const item of cartoons) if (!known.has(item.id)) items.push(item);
+  }
   // SQL can prioritize transport facts, but editorial rules remain the same
   // shared JS gate. Rejected records must not silently use up the entire
   // playback window. Refill only from D1, never from synchronous discovery.
@@ -1760,7 +1768,7 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
      that just timed out. Filter it before requalification and rotation. */
   const eligibleItems = items.filter((item) => !blockedProviders.has(sourceProviderKey(item && item.provider)));
   // Let OK TV balance by series before cutting to the playback window.
-  const qualificationLimit = channel === "ok-tv-channel" ? eligibleItems.length : limit;
+  const qualificationLimit = channel === "ok-tv-channel" || cartoons.length ? eligibleItems.length : limit;
   const noirDesk = effectiveBody.sourceCatalog === true && channel === "film-noir-desk";
   const qualified = stableCatalogItems(derivedMusicYears ? okMusicBalanceDecades(eligibleItems) : eligibleItems, effectiveBody, qualificationLimit);
   const filtered = noirDesk ? qualified.map(SourcePrograms.withNoirFilmYear) : effectiveBody.sourceCatalog === true
@@ -1847,9 +1855,9 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
   const freshSeriesOrdered = warFilms ? SourcePrograms.balanceWarFilmEras(freshOrdered) : okCatalog && okKind === "tv"
     ? okBalancedCandidates([okPreferUnseenSeries(freshOrdered, recentSeries)], "tv", limit)
     : derivedMusicYears ? okMusicBalanceDecades(freshOrdered) : freshOrdered;
-  const shelfOrder = noirDesk ? SourcePrograms.noirFilmSeats(seriesOrdered) : canonicalSource ? SourcePrograms.sourceProgramSeats(seriesOrdered) : seriesOrdered;
+  const shelfOrder = cartoons.length ? SourcePrograms.cartoonShelf(SourcePrograms.sourceProgramSeats(seriesOrdered)) : noirDesk ? SourcePrograms.noirFilmSeats(seriesOrdered) : canonicalSource ? SourcePrograms.sourceProgramSeats(seriesOrdered) : seriesOrdered;
   // The guide can display more titles from the same qualified catalog.
-  const listingCount = noirDesk && options.guide === true
+  const listingCount = (noirDesk || cartoons.length) && options.guide === true
     ? Math.min(20, Number(effectiveBody.count) || requestedCount) : requestedCount;
   const shelf = Sports.enabled(channel) ? Sports.select(seriesOrdered,{channel,count:requestedCount,
     history:Sports.history(playableCatalog,[...recentIDs].reverse()),seenKeys:[...sportsPlayed]}) : shelfOrder.slice(0, listingCount);
@@ -2644,7 +2652,7 @@ async function handleGuide(request, env) {
   const guideBody = sourceProfileForGuide ? sourceCatalogReadBody(sourceProfileForGuide) : { channel };
   const requalifySource = sourceProfileForGuide && !isOKSourceProfile(sourceProfileForGuide) && !/^vimeo-/.test(channel);
   const warFilmGuide = SourcePrograms.warFilmProfile(sourceProfileForGuide?.profileKey);
-  if (sourceProfileForGuide && (warFilmGuide || okCuratedChannel(sourceProfileForGuide) || sourceProfileForGuide.profileKey === "film-noir-desk")) {
+  if (sourceProfileForGuide && (warFilmGuide || /^(?:animation-desk|christmas-cartoon-club)$/.test(channel) || okCuratedChannel(sourceProfileForGuide) || sourceProfileForGuide.profileKey === "film-noir-desk")) {
     const catalog = await catalogFallback(env, { ...guideBody, count: limit }, SOURCE_LIMITS.SOURCE_MAX_ITEMS,
       { blockedProviders: blockedProvidersForGuide, ignoreFreshness: warFilmGuide, guide: true });
     const items = catalog?.items || [];

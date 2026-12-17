@@ -60,7 +60,8 @@ test('Christmas specials survive fresh and cached admission with one history per
  const catalog=rows.map(row=>policy.sourceProgram(profileKey,row));
  assert.equal(policy.sourceProgramSeats(catalog).length,5);
  const state={items:catalog,cursor:0};
- assert.equal(policy.cartoonNext(state,rows[0].id,[]),2,'skip the alternate upload of the same program');
+ assert.equal(policy.cartoonNext({items:catalog.slice(0,4),cursor:0},rows[0].id,[]),2,'skip the alternate upload of the same program');
+ assert.equal(policy.cartoonNext(state,rows[0].id,[]),4,'prefer Frosty over a second Rudolph film when both are unseen');
  state.nextSkipped=[rows[0].id];
  assert.equal(policy.cartoonNext(state,rows[2].id,[]),4,'skipping a work also skips its other copies');
  const history=[];

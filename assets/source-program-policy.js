@@ -425,6 +425,400 @@
     if (/\b(?:charlie brown|this is america)\b.*\bthe mayflower voyagers\b/.test(title)) return 'archive:tv:peanuts:mayflower-voyagers';
     return '';
   }
+  // Reviewed publisher editions. Each row is the YouTube ID, runtime in seconds,
+  // measured aspect ratio and guide title.
+  var cartoonPublishers = {
+    'animation-desk': [
+      ["UCIfjjMYDs98SfjJv-MTa4LA", "Anne of Green Gables Kids", [
+        ["HYr3j8Emy4s",4845,1.779,"Anne: Journey to Green Gables"],
+      ]],
+      ["UCFe57hUldf3jWklSRCuztgg", "Babar - Official", [
+        ["oZhNEaKeI4U",1341,1.333,"Babar: Witch's Potion"],
+      ]],
+      ["UCE_0zvmu1pMYZAgqyjW6qsQ", "Bigtime - Free Movies", [
+        ["wbF2TgQqsAw",4561,1.779,"The Adventures of Peanut and Pig"],
+      ]],
+      ["UCG6RbiJb4kgJnb7RKMYXhfg", "Boxoffice | ANIMATION | Full Movies", [
+        ["bVhnyjXEza0",5589,1.779,"Bao's Adventures"],
+      ]],
+      ["UC-DdSQXU9tHT4TKQTEznO-g", "Boxoffice | FAMILY | Full Movies", [
+        ["gLBPW0sBB6k",5363,1.779,"Run, Tiger Run!"],
+        ["yc6qh4QfbV4",4562,1.779,"Frutopia"],
+        ["DZo-8yMaEiA",6406,1.779,"Dalia and the Red Book"],
+        ["AYS8-NmHcCI",5050,1.779,"Rise of the Little Insect"],
+      ]],
+      ["UCw7SNYrYei7F5ttQO3o-rpA", "Disney Channel Animation", [
+        ["9_BC9KMNkV8",1761,1.779,"Amphibia: The Hardest Thing"],
+        ["sHc_V5ZBY-g",1324,1.779,"DuckTales: Daytrip of Doom!"],
+        ["o2E2wLm_LlY",1263,1.779,"Gravity Falls: Tourist Trapped"],
+        ["Jt4CsE-gmyQ",1293,1.779,"Gravity Falls: The Deep End"],
+      ]],
+      ["UCBdEoMbVbs-ZhCgSF_0WXqA", "Enchanted Tales™", [
+        ["xIGEh71Zq7M",2912,1.779,"Beauty and the Beast"],
+      ]],
+      ["UC_0MvcH2bm30rYZGuknfAvA", "Evolutionary Films", [
+        ["_6T-xl5Mi7w",5306,1.779,"Riki Rhino"],
+      ]],
+      ["UC8QHP53g0hSaxJkjI-BV5fg", "Exploration Films", [
+        ["BeW0L3qJhvI",5392,1.779,"North: Hans Christian Andersen's The Snow Queen"],
+      ]],
+      ["UCvRI1Nyvj9pAyHPzX7AviWQ", "Family Central", [
+        ["NLfEVPutquk",2790,1.779,"Cinderella"],
+        ["Ydk-EnUbpIQ",4703,1.779,"Izzie's Way Home"],
+      ]],
+      ["UCZyANF9Qqf8bec1HcrNRrvw", "FFF Wholesome | Uplifting & Positive Free Films", [
+        ["jnI7m3V0oms",4705,1.779,"Sir Billi, Guardian of the Highlands"],
+      ]],
+      ["UCoTKGA3yCCAo-CR1Llz3esg", "FilmRise Kids", [
+        ["2e7t_jUt8sY",3413,1.333,"The Secret of Anastasia"],
+        ["M2qh_snZ7lk",2980,1.333,"The Secret of Mulan"],
+      ]],
+      ["UC8IHAQMuiJdY6ALuhG7iU8Q", "FilmRise Movies", [
+        ["tf7sVfOjWYU",5130,1.779,"Khumba"],
+      ]],
+      ["UCBmgiPm4j50Z9zNTsUmb9Xw", "Garfield & Friends", [
+        ["E8rxENJE5xU",1433,1.333,"Garfield & Friends: Peace and Quiet"],
+        ["3xjxD5AqIxg",1425,1.333,"Garfield & Friends: The Great Getaway"],
+        ["IKCI14npw6U",1432,1.333,"Garfield & Friends: Box O' Fun"],
+        ["WyYxfxEM7Tc",1433,1.333,"Garfield & Friends: Fraidy Cat"],
+        ["bHDt5lb1cUU",1389,1.333,"Garfield & Friends: Lemon Aid"],
+      ]],
+      ["UCm5WcNWIrPNAkcWfVhOtE_A", "Golden Classics by EverGlow Entertainment", [
+        ["Z0hNBJlVvXI",4106,1.333,"The Snow Queen"],
+      ]],
+      ["UCI-lg_sDdzBtYKVpebqasIA", "Inspector Gadget - WildBrain", [
+        ["rJKht7IY-Xg",1349,1.779,"Inspector Gadget: The Infiltration"],
+        ["euWrpl2y3Mo",1328,1.779,"Inspector Gadget: Monster Lake"],
+        ["UqTzJpTwFFc",1349,1.779,"Inspector Gadget: Funny Money"],
+        ["vOz3FwTTHfQ",1348,1.778,"Inspector Gadget: Movie Set"],
+        ["2ybOh_bpVZ4",1350,1.778,"Inspector Gadget: Smeldorado"],
+      ]],
+      ["UCRSjrFCIdhEv_5Sz-h2mUEA", "MovieSphere Family - Full Movies", [
+        ["x3L3akHhkRA",5672,1.779,"Tarzan"],
+      ]],
+      ["UCrNnk0wFBnCS1awGjq_ijGQ", "PBS KIDS", [
+        ["6DHRzt48mmg",1608,1.778,"Arthur: Mr. Ratburn and the Special Someone / The Feud"],
+        ["gYn1Em-4CQ4",1609,1.778,"Arthur: Blabbermouth / All Grown Up"],
+        ["4ETDmav5CmQ",908,1.779,"Arthur: Muffy Misses Out"],
+        ["ZwO5_ZnqXxY",913,1.778,"Arthur: Arthur's Numbers Nightmare"],
+        ["L--qJaTUBzA",1432,1.778,"Clifford the Big Red Dog: Towel Team Go! / Puppy Preschool"],
+        ["Mt4srJxjMsw",1432,1.775,"Clifford the Big Red Dog: Walkin' In a Clifford Wonderland / Bye Bye, Big Bluey!"],
+        ["YiUPaJiI1BY",1432,1.778,"Clifford the Big Red Dog: Things That Go Bump / Sherlock Bones"],
+        ["J6NCneLtMgg",1432,1.775,"Clifford the Big Red Dog: The Halloween Costume Crisis / Clifford's Howl-o-ween!"],
+        ["XSrxAlngLGs",1610,1.778,"Cyberchase: Sustainable by Design"],
+        ["SAiBCFAKY-o",1585,1.778,"Cyberchase: Living in Disharmony"],
+        ["VVJlBsZbeE8",1538,1.778,"Cyberchase: Trees, Please"],
+        ["AHlgFH1QO68",1611,1.778,"Cyberchase: A Berry Special Mother's Day"],
+        ["SXdUCQ10mRE",1568,1.778,"Cyberchase: Clean-Up on Isle 8"],
+        ["Tfsj20nS-GU",1519,1.778,"Let's Go Luna!: Old School / Yankee Doodle Andy"],
+        ["lbSxz3B4ypo",1519,1.778,"Let's Go Luna!: She is the Moon of Moons / Beats of Beijing"],
+        ["OPfr2cGGAHU",1518,1.778,"Let's Go Luna!: You Can't Move The Moon / Lizardzilla!"],
+        ["wbLRQVEwVaY",1520,1.778,"Let's Go Luna!: Elementary My Dear Watsons / Way Down In London Town"],
+        ["nlxQTHwSakM",1519,1.778,"Let's Go Luna!: D’Orsay Day / Honey in Paris"],
+        ["q5VXb9oeXK4",1429,1.778,"Let's Go Luna!: Blue Orleans / Bonjour, Au Revoir, Adios"],
+        ["O6bqD9fHBSM",1519,1.778,"Let's Go Luna!: Guitar to Sitar / Spring has Sprung"],
+        ["D6Y8FNsvwf0",3411,1.778,"Curious George: A Halloween Boo Fest"],
+        ["Xp3H_erhPMU",1457,1.778,"Nature Cat: Nature Dance Party / Bad Dog Bart Junior"],
+        ["9XyaqwFyeek",1446,1.778,"Nature Cat: Spring Hunter 3000/The Case of the Missing Moon"],
+        ["eJ6hS2OB1w0",3210,1.778,"Nature Cat: The Nature-tastic Four Movie!"],
+        ["Vz-_yROohPI",1447,1.778,"Nature Cat: Happy Halentine’s Day / The Groundhog Way"],
+        ["N4OhLZ_pTag",1537,1.778,"Nature Cat: The Bumblebee Queen/Tree Love"],
+        ["Y3QrtPhNcyo",1447,1.778,"Nature Cat: Tally Ho! A Volcano! / No Rest For The Squeeky"],
+        ["8AwZgAZqNag",3212,1.778,"Nature Cat MOVIE: Nature Cat’s Nature Movie Special Extraordinaire"],
+        ["hb8G7Um9prM",1591,1.778,"Ready Jet Go!: Jet's First Halloween Parts 1 & 2"],
+        ["0i_FGHo6jt4",3425,1.778,"Elinor Wonders Why: A Wonderful Journey"],
+        ["FR8l_CkKAgc",1534,1.778,"Elinor Wonders Why: The Science of Staying Warm / The Seed of an Idea"],
+        ["knpbWLIgHaU",1431,1.778,"Elinor Wonders Why: Adventure in Moose Mountain"],
+        ["aPphdm_i00A",1496,1.778,"Elinor Wonders Why: Bird Song / No Need to Shout"],
+        ["vpP_LsaEYpo",1534,1.775,"Elinor Wonders Why: The Town Picnic / The Amazing Expandable Clubhouse"],
+        ["Rq0V-E2C3-8",1430,1.778,"Elinor Wonders Why: Mother's Day/Tricks of the Jade"],
+        ["7SNAEQVbnPM",1431,1.778,"Elinor Wonders Why: The Festival of the Moon"],
+        ["MJvGkX7rR1o",3049,1.778,"Molly of Denali: Wise Raven and Old Crow"],
+        ["VOAtLR3d8RE",1553,1.778,"Molly of Denali: Seal Dance/Snowboarding Qyah Style"],
+        ["58mEKQkc93c",1565,1.778,"Molly of Denali: Puppy Palooza Part 1 & 2"],
+        ["XWDHBrkYsgA",1567,1.778,"Molly of Denali: Berry Itchy Day/Herring Eggs or Bust"],
+      ]],
+      ["UCTJVG4j7embib_4K4vm-iIw", "Retro Rerun", [
+        ["owPKQ3-o0ko",1262,1.779,"6teen: Episode 1"],
+        ["2XXdKVtTEYI",1262,1.779,"6teen: Episode 43"],
+        ["Bqd88avWKv8",1261,1.779,"6teen: Episode 18"],
+        ["Qbb-019gK80",1262,1.779,"6teen: Episode 85"],
+        ["fS5f0fbgdvc",1306,1.779,"Tales from the Cryptkeeper: Episode 1"],
+        ["NoteFXaMLlU",1307,1.779,"Tales from the Cryptkeeper: Episode 3"],
+        ["MSmiyVH_j9Q",1306,1.779,"Tales from the Cryptkeeper: Episode 2"],
+        ["QxEMhZ5tUlQ",1305,1.778,"Tales from the Cryptkeeper: Episode 13"],
+        ["3xCYiQXBm2Q",1305,1.778,"Tales from the Cryptkeeper: Episode 20"],
+        ["rDFnLzvtXVQ",1305,1.778,"Tales from the Cryptkeeper: Episode 19"],
+        ["6BQX67Yof5w",1304,1.779,"Tales from the Cryptkeeper: Episode 26"],
+        ["gctCU8Tbrv4",1306,1.778,"Tales from the Cryptkeeper: Episode 8"],
+      ]],
+      ["UCpHaAKu74UHvcYCi2g_PvBQ", "Shout! Studios", [
+        ["MdMhe5BEw_w",5392,1.779,"A Monster in Paris"],
+        ["QrnXZgFYMbk",5445,1.779,"Cats"],
+        ["-N_OsCn4lww",5328,1.779,"Swift"],
+        ["K_H5APFGGvM",5527,1.779,"Ginger's Tale"],
+        ["01Yb_kC4Glg",4919,1.779,"Quackerz"],
+        ["jmb4R2F-6UI",4923,1.779,"Vic the Viking and the Magic Sword"],
+        ["h7Piwq21Yoc",5509,1.779,"Spark: A Space Tail"],
+        ["Awsn9yLF6ic",5064,1.779,"AINBO: Spirit of the Amazon"],
+        ["e3EtgCCBjJ8",4838,1.779,"The Little Alien"],
+        ["sXuXuVoQrJ0",4829,1.779,"Dreambuilders"],
+        ["ginVeOgYhF0",5840,1.779,"The Jungle Bunch"],
+      ]],
+      ["UCQeaaygt1I71F15PMa4QTZA", "Sonic The Hedgehog - WildBrain", [
+        ["1M7QU3Pw2AY",1269,1.779,"Adventures of Sonic the Hedgehog: Pseudo Sonic"],
+        ["Hodl39duLN8",1313,1.779,"Sonic the Hedgehog: Sonic and Sally"],
+        ["x-Z_q-yZ7Ko",1269,1.779,"Adventures of Sonic the Hedgehog: Lovesick Sonic"],
+        ["VuXL96q2Tkk",1273,1.779,"Adventures of Sonic the Hedgehog: Super Special Sonic Search and Smash Squad"],
+        ["sVt3Z1Rx2eU",1268,1.778,"Adventures of Sonic the Hedgehog: Spaceman Sonic"],
+        ["StEbugAQgIA",1271,1.779,"Adventures of Sonic the Hedgehog: Magnificent Sonic"],
+      ]],
+      ["UCURCSaXYhIsnsiK-jFFZg3w", "Strawberry Shortcake - WildBrain", [
+        ["1f4nhhq4VOU",2580,1.778,"Meet Strawberry Shortcake"],
+      ]],
+      ["UCDMaQBqZgKqzSmdBzORas3w", "Studio100 GIRLS", [
+        ["Wbcnfdt74ks",4602,1.778,"Heidi"],
+      ]],
+      ["UCi7STzPDqcOvmjm7-bEsvDg", "The Magic School Bus", [
+        ["dBgW3totsIQ",1496,1.779,"The Magic School Bus: Getting Energized"],
+        ["mCBNFuWgwU0",1497,1.779,"The Magic School Bus: Works Out"],
+        ["XueopDICfKA",1497,1.779,"The Magic School Bus: Sees Stars"],
+        ["eET9BNpTmWk",1495,1.779,"The Magic School Bus: Shows and Tells"],
+      ]],
+      ["UCcJT_hEkkQ03NAzp_6NEBiw", "Treehouse Direct", [
+        ["2ynbC24fUB0",1400,1.333,"Babar: School Days"],
+        ["yiM8Xlu8cDc",1396,1.333,"Babar: All Player Out"],
+        ["84ixynI8njU",1400,1.333,"Babar: The Intruder"],
+        ["pfRK8Vn-XuI",1394,1.333,"Babar's First Step"],
+        ["CKG8KXSiehs",1398,1.333,"Babar: The Elephant Express"],
+        ["MzXV0avlgOQ",1397,1.333,"Babar's Triumph"],
+      ]],
+      ["UCVPQQtEV26rzNdNlMbXE-Qw", "Viva Kids Films", [
+        ["XFDVlJ2cvs4",5112,1.779,"Harvie & the Magic Museum"],
+        ["PW-gKFGQgNY",4531,1.857,"Rabbit School: Guardians of the Golden Egg"],
+        ["g54pInKVfsg",5165,1.779,"My Freaky Family"],
+        ["hsHGpEhYOE4",5527,1.779,"Back to the Sea"],
+        ["LEf82C-WWr0",5090,1.779,"Hitpig!"],
+        ["QRxgJ2G78aY",5183,1.779,"Elli & Her Monster Team"],
+        ["Hx93Q_BJyEg",5062,1.779,"Alien High"],
+        ["shCEDXlqe2w",5467,1.779,"Night of the Zoopocalypse"],
+        ["E7sUYWVD8Fw",5432,1.779,"Epic Tales"],
+        ["60an7LVUQY0",5562,1.779,"Monster Family"],
+        ["4S0slvwwFmw",4715,1.779,"Luis & the Aliens"],
+        ["tzX3PaupM7Y",6154,1.779,"Monster Family 2"],
+        ["4thRvGyZGk8",5696,1.779,"100% Wolf"],
+        ["xnxWGVYVbwc",4493,1.779,"The Princess and the Dragon"],
+        ["w-M9skumzfw",4481,1.779,"Two Tails"],
+        ["2kIODRt_UA0",4736,1.779,"Turu the Wacky Hen"],
+        ["UpUs0G3Ct8w",5055,1.779,"The Ogglies: Welcome to Smelliville"],
+      ]],
+      ["UCnfXrqwaKL1swpwLcyrObcQ", "WildBrain Family Cinema", [
+        ["duFsNHWuQI8",4668,1.778,"Spookiz: The Movie"],
+        ["81SbCR6p3Z0",4121,1.333,"The Secret Garden (1994)"],
+      ]],
+      ["UCUVnfQaEmCIhFZC5d_JniyQ", "WildBrain Hero Tower", [
+        ["35oGfiMCSIU",1321,1.779,"Adventures of Sonic the Hedgehog: Musta Been a Beautiful Baby"],
+        ["VRRNzWyRNVw",1271,1.779,"Adventures of Sonic the Hedgehog: Untouchable Sonic"],
+        ["wJKNaPYdiAs",1327,1.363,"Adventures of Sonic the Hedgehog: Subterranean Sonic"],
+        ["f1W6XzbsIW4",1320,1.361,"Adventures of Sonic the Hedgehog: Grounder the Genius"],
+      ]],
+      ["UCrHPqtgUlQo15ReAe-dzJwQ", "WildBrain North Pole", [
+        ["bImglNhqjCA",1273,1.778,"Adventures of Sonic the Hedgehog: Sonic Breakout"],
+      ]],
+    ],
+    'christmas-cartoon-club': [
+      ["UCG6RbiJb4kgJnb7RKMYXhfg", "Boxoffice | ANIMATION | Full Movies", [
+        ["wkjy5zC_JJU",5749,1.779,"Crazy Pets"],
+      ]],
+      ["UC4yQCVlLhTmOqX5kUkAGr0g", "Caillou - WildBrain", [
+        ["Re0m4vI92T8",4364,1.779,"Caillou's Holiday Movie"],
+      ]],
+      ["UCw7SNYrYei7F5ttQO3o-rpA", "Disney Channel Animation", [
+        ["v0NfMEPsgM8",1381,1.778,"Phineas and Ferb: Holiday Special"],
+        ["qAmijhkUUwo",1398,1.779,"Big City Greens: Forever Christmas / Skate Expectations"],
+        ["F49JQPo5W7A",1413,1.775,"Big City Greens: Green Christmas"],
+        ["WBoWBI_sYvc",1475,1.779,"Prep & Landing: The Snowball Protocol"],
+      ]],
+      ["UCNcdbMyA59zE-Vk668bKWOg", "Disney Jr.", [
+        ["6Qb2ooHQFB0",1442,1.779,"Little Einsteins: The Christmas Wish"],
+        ["cC03A0OgMuA",1485,1.779,"Mickey Mouse Clubhouse: Mickey Saves Santa"],
+        ["_pCkDjU5hbU",1414,1.779,"SuperKitties: Merry Mousemas"],
+      ]],
+      ["UC7Gf2tZ8coTX2ckTPgn62iQ", "Disney Kids", [
+        ["yGuQLvdzRiE",3952,1.779,"Mickey's Once Upon a Christmas"],
+        ["dTM-eT5HICI",1542,1.779,"Mickey's Christmas Carol"],
+      ]],
+      ["UCSAi9j3EHr0kAeFEAPGTjiQ", "DLT Entertainment LTD", [
+        ["UW1zl46gGJg",2812,1.333,"Animated Classics: A Christmas Carol"],
+      ]],
+      ["UCBdEoMbVbs-ZhCgSF_0WXqA", "Enchanted Tales™", [
+        ["PTYOkmeiRj0",3083,1.779,"The Christmas Elves"],
+      ]],
+      ["UC8QHP53g0hSaxJkjI-BV5fg", "Exploration Films", [
+        ["s51ne_Pis-I",1389,1.779,"Christopher the Christmas Tree"],
+        ["RKiVq-rb9QY",2099,1.779,"Hermie: A Fruitcake Christmas"],
+      ]],
+      ["UCvRI1Nyvj9pAyHPzX7AviWQ", "Family Central", [
+        ["7yQVCdIFICk",1691,1.779,"On Angel Wings"],
+        ["OHLXw7OyvF4",4815,1.779,"The Nutcracker Sweet"],
+        ["dPR0uaRZhBw",4862,1.778,"Finding Santa: A Christmas Adventure"],
+      ]],
+      ["UCi_iKv5NXxFbplYn6KXiXRw", "FamilyTime", [
+        ["5jeoTsltwNE",2565,1.363,"The Christmas Tree"],
+      ]],
+      ["UC8IHAQMuiJdY6ALuhG7iU8Q", "FilmRise Movies", [
+        ["OakUVmbZdnM",2750,1.333,"Santa and the Three Bears"],
+      ]],
+      ["UCBmgiPm4j50Z9zNTsUmb9Xw", "Garfield & Friends", [
+        ["TbL-uxd4ZVw",1415,1.5,"A Garfield Christmas Special"],
+      ]],
+      ["UCI-lg_sDdzBtYKVpebqasIA", "Inspector Gadget - WildBrain", [
+        ["jcyAd9dphE4",1391,1.778,"Inspector Gadget Saves Christmas"],
+      ]],
+      ["UCWV0Qgo4Yz7E5_oNF4VJ6Rg", "Masters of the Universe: He-Man & She-Ra", [
+        ["pJgeO2wL8zE",2665,1.25,"He-Man & She-Ra: A Christmas Special"],
+      ]],
+      ["UCrNnk0wFBnCS1awGjq_ijGQ", "PBS KIDS", [
+        ["KjQ_u2T7-CE",3294,1.779,"Arthur's Perfect Christmas"],
+        ["4dWkU1v1jR4",2869,1.779,"Wild Kratts: A Creature Christmas"],
+        ["DVA4rAD52i0",3438,1.779,"Curious George: A Very Monkey Christmas"],
+        ["rS6EjuG6gTY",3236,1.779,"Nature Cat: A Nature Carol"],
+        ["H2avDFWhV9o",1548,1.779,"Super Why!: 'Twas the Night Before Christmas"],
+        ["38YPODkV3ck",1520,1.779,"Rosie's Rules: Rosie's Christmas in Mexico"],
+        ["5fJDUViNvcM",1646,1.779,"WordWorld: The Christmas Star / A Christmas Present for Dog"],
+        ["uzCNiIv9ouI",2749,1.779,"Let's Go Luna!: Luna's Christmas Around the World"],
+        ["TtoYbMahhag",1405,1.779,"Weather Hunters: Christmas in Africa"],
+        ["NI5RQSwxxyA",1519,1.778,"Pinkalicious & Peterrific: Gingerbread House / Christmas Tree Trouble"],
+        ["xzmVaDZpi3Y",1639,1.778,"Peg + Cat: The Christmas Problem"],
+        ["skT2XXn9sXs",1596,1.778,"Ready Jet Go!: Holidays in Boxwood Terrace"],
+      ]],
+      ["UCTJVG4j7embib_4K4vm-iIw", "Retro Rerun", [
+        ["cghPiXQr434",1295,1.779,"6teen: Deck the Mall"],
+        ["pn4UHlZ-mR0",1295,1.778,"6teen: In a Retail Wonderland"],
+        ["ihit8VQn9D0",1295,1.779,"6teen: How the Rent-a-Cop Stole Christmas"],
+        ["og2TaEOAYp0",1422,1.779,"A Cosmic Christmas"],
+      ]],
+      ["UCpHaAKu74UHvcYCi2g_PvBQ", "Shout! Studios", [
+        ["R1ECB6I_Orc",4575,1.779,"Niko 2: Little Brother, Big Trouble"],
+      ]],
+      ["UCQeaaygt1I71F15PMa4QTZA", "Sonic The Hedgehog - WildBrain", [
+        ["K11Ie81myMQ",1240,1.333,"Sonic Christmas Blast"],
+      ]],
+      ["UCgDFVgTnw_W5DftgN2NQApQ", "THE GARFIELD SHOW OFFICIAL 🇺🇸", [
+        ["-1BKIEhr4jo",1397,1.779,"The Garfield Show: Garfield Wishes You a Merry Christmas"],
+      ]],
+      ["UCi7STzPDqcOvmjm7-bEsvDg", "The Magic School Bus", [
+        ["ZVwhNEufR3s",1497,1.778,"The Magic School Bus: Holiday Special"],
+      ]],
+      ["UCO7rp36D0HAMq8BkxEzsuWQ", "The Raccoons", [
+        ["ErqTowlNDtI",1428,1.779,"The Christmas Raccoons"],
+      ]],
+      ["UCeY4C8Sbx8B4bIyREPSvORQ", "The Smurfs • Official Channel!", [
+        ["8cZzK28LSig",1269,1.779,"The Smurfs: Baby's First Christmas"],
+        ["iDYXVPVvcFY",1386,1.779,"The Smurfs' Christmas"],
+      ]],
+      ["UCcJT_hEkkQ03NAzp_6NEBiw", "Treehouse Direct", [
+        ["iEEwyS71vJY",1476,1.333,"Babar and Father Christmas"],
+        ["lLuZXsLSpIU",3167,1.333,"Franklin's Magic Christmas"],
+        ["MRpg3Y-NS_8",1415,1.333,"Max & Ruby: Grandma's Present"],
+        ["IYiBocle7Ug",1416,1.772,"Max & Ruby: Ruby's Perfect Christmas Tree"],
+        ["PEoMIKd7M48",1415,1.333,"Max & Ruby: Max's Christmas"],
+        ["HIFvsM7anmE",1449,1.333,"Rolie Polie Olie: Snowie / Jingle Jangle Day's Eve"],
+        ["2A503X99v68",1384,1.333,"The Backyardigans: The Action Elves Save Christmas Eve"],
+        ["_Q7blaNJ2BQ",1411,1.779,"Little Charmers: A Charming Christmas"],
+      ]],
+      ["UC9X5Cb72t8fQuUPl8RnMAsA", "WildBrain Family Fun House", [
+        ["bw8lpXfgh8Q",4016,1.333,"Charles Dickens' A Christmas Carol (1997)"],
+      ]],
+    ],
+  };
+
+  // The browser and Worker use the same edition identity, including when D1
+  // has an older title for an upload. The table adds to normal discovery.
+  var cartoonEditions = new Map();
+  for (var [station, publishers] of Object.entries(cartoonPublishers)) {
+    for (var [channelId, account, works] of publishers) {
+      for (var [videoId, seconds, ratio, label] of works) {
+        var series = label.match(/^(?:Arthur|Clifford the Big Red Dog|Cyberchase|Let's Go Luna|Nature Cat|Elinor Wonders Why|Molly of Denali|6teen|Babar|The Smurfs|Max & Ruby|Inspector Gadget|Garfield & Friends|Big City Greens|Gravity Falls|The Magic School Bus|Tales from the Cryptkeeper|Monster Family|(?:Adventures of )?Sonic the Hedgehog)\b/i);
+        cartoonEditions.set('yt:' + videoId, {
+          station, videoId, channelId, account, seconds, ratio, label,
+          seriesTitle:series ? series[0].replace(/^Adventures of /,'') : '',
+          key:cartoonKey(label)
+        });
+      }
+    }
+  }
+
+  function reviewedCartoon(profileKey, item) {
+    var edition = cartoonEditions.get(item?.id);
+    if (!edition || edition.station !== profileKey || item.provider !== 'YouTube') return null;
+    var url = 'https://www.youtube-nocookie.com/embed/' + edition.videoId;
+    if (item.embedAllowed === false || item.channelId && item.channelId !== edition.channelId
+      || (item.embedUrl || item.url) !== url || item.url && item.url !== url
+      || !(Math.abs(Number(item.duration) - edition.seconds) <= 3)) return null;
+    return edition;
+  }
+
+  // A publisher is a discovery anchor, never sufficient evidence on its own.
+  // Recognize the episode numbers used by Retro Rerun across title changes.
+  function cartoonEpisode(profileKey, item) {
+    if (item?.provider !== 'YouTube' || !item.channelId || !item.title || item.duration < 900
+        || !Object.prototype.hasOwnProperty.call(cartoonPublishers,profileKey)
+        || !cartoonPublishers[profileKey].some(function(row){ return row[0] === item.channelId; })) return null;
+    var title = clean(item.title).trim();
+    if (/\b(?:promo|shorts?|trailer|preview|parody|audio only|clip|reaction|review|tutorial|fan[ -]?(?:made|film|edit)|behind the scenes|podcast|explained|compilation|marathon|recap|interview|commentary|songs?|sing[ -]?along|music video|how[ -]to|making of|live[ -]?action)\b/i.test(title)) return null;
+    if (profileKey === 'christmas-cartoon-club') {
+      if (!/\b(?:christmas|santa claus|santa's|santa’s|merry mousemas)\b/i.test(title)
+          || !/\b(?:full (?:episode|special|movie)|christmas special)\b/i.test(title)) return null;
+      if (!/^(?:UCrNnk0wFBnCS1awGjq_ijGQ|UCNcdbMyA59zE-Vk668bKWOg|UCw7SNYrYei7F5ttQO3o-rpA|UCcJT_hEkkQ03NAzp_6NEBiw|UCeY4C8Sbx8B4bIyREPSvORQ)$/.test(item.channelId)) return null;
+      return {label:title};
+    }
+    if (item.duration > 3600 || /\b(?:christmas|santa claus|halloween special)\b/i.test(title)) return null;
+    var numbered = title.match(/^(?:#TBT:\s*)?Episode\s+(\d+)\s*-\s*(6teen|Tales from the Cryptkeeper)\b/i);
+    if (numbered && item.channelId === 'UCTJVG4j7embib_4K4vm-iIw') {
+      var series = /^6/i.test(numbered[2]) ? '6teen' : 'Tales from the Cryptkeeper';
+      return {label:series + ': Episode ' + Number(numbered[1]), seriesTitle:series};
+    }
+    if (item.channelId === 'UCcJT_hEkkQ03NAzp_6NEBiw' && /^Babar[: -].+\bEp\.\s*\d+\b/i.test(title)) {
+      return {label:title.replace(/\s*-\s*Ep\.\s*\d+.*$/i,'').replace(/^Babar - /i,'Babar: '),seriesTitle:'Babar'};
+    }
+    if (item.channelId === 'UCw7SNYrYei7F5ttQO3o-rpA' && /\bfull episode\b/i.test(title) && /\bS\d+\s*E\d+\b/i.test(title)) {
+      var show = title.match(/\b(?:DuckTales|Gravity Falls|Big City Greens|Amphibia|Phineas and Ferb|The Owl House|Kim Possible|Recess|The Proud Family|Darkwing Duck|Gargoyles|Wander Over Yonder)\b/i);
+      if (show) return {label:title,seriesTitle:show[0]};
+    }
+    return null;
+  }
+
+  function cartoonKey(label) {
+    return 'source:cartoon:' + label.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+  }
+
+  function cartoonCatalog(profileKey) {
+    if (!Object.prototype.hasOwnProperty.call(cartoonPublishers,profileKey)) return [];
+    var items = [];
+    for (var [id, edition] of cartoonEditions) {
+      if (edition.station !== profileKey) continue;
+      var url = 'https://www.youtube-nocookie.com/embed/' + edition.videoId;
+      items.push({
+        id, title:edition.label, account:edition.account, channelId:edition.channelId,
+        duration:edition.seconds, aspectRatio:edition.ratio, language:'en',
+        provider:'YouTube', type:'embed', rights:'Standard YouTube license', embedAllowed:true,
+        url, embedUrl:url, sourceUrl:'https://www.youtube.com/watch?v=' + edition.videoId
+      });
+    }
+    return items;
+  }
+
+  function cartoonShelf(rows) {
+    var represented = new Set(), opening = [], rest = [];
+    for (var item of rows) {
+      var series = item.seriesTitle || item.account;
+      if (series && represented.has(series)) rest.push(item);
+      else { opening.push(item); represented.add(series); }
+    }
+    return opening.concat(rest);
+  }
+
   function animationDeskProgram(item) {
     var title = clean(item?.title).trim();
     var description = clean(item?.description).trim();
@@ -445,11 +839,11 @@
   // Multiple transfers of the same production share a rotation key.
   var christmasEditions = [
     { key:'source:special:1979:rudolph and frostys christmas in july', minimum:5400,
-      ids:['yt:04vOiOgbnjo','yt:gYJLCX087mw','yt:om6OYVm3CJk'] },
+      ids:['yt:04vOiOgbnjo','yt:gYJLCX087mw','yt:om6OYVm3CJk','yt:1Iml9-T00bI','yt:jokm0jtFhDc'] },
     { key:'source:special:1998:rudolph the red nosed reindeer', minimum:4500,
       ids:['yt:6BgmlAoAd7M','yt:SqQeHVpx08w','yt:WxB4ufNf2yg'] },
     { key:'source:special:1976:frostys winter wonderland', minimum:1320,
-      ids:['yt:DbD1jPxV0PA'] },
+      ids:['yt:DbD1jPxV0PA','yt:HfYTfTKYVsY'] },
     { key:'source:special:1968:the little drummer boy', minimum:1440,
       ids:['yt:RpltAtG6DHQ'] },
     { key:'source:special:2001:rudolph and the island of misfit toys', minimum:4200,
@@ -480,7 +874,13 @@
     'yt:8mQk4dtQx8w','yt:__HCP6g4woU','yt:DY2gyADL2Eg','yt:e8TcXaOxHwk','yt:xCyuRH6VKMM',
     'yt:gYJLCX087mw','yt:om6OYVm3CJk','yt:6BgmlAoAd7M','yt:SqQeHVpx08w','yt:WxB4ufNf2yg',
     'yt:DbD1jPxV0PA','yt:TMnk3WEzK48',
+    'yt:x-Z_q-yZ7Ko','yt:tf7sVfOjWYU',
+    'yt:2A503X99v68','yt:UW1zl46gGJg',
   ]);
+  // All PBS entries in this batch passed the in-app frame test.
+  for (var [reviewedId, entry] of cartoonEditions) {
+    if (entry.channelId === 'UCrNnk0wFBnCS1awGjq_ijGQ') fastCartoons.add(reviewedId);
+  }
   function cartoonNext(state, currentId, recent) {
     var items = state.items, pending = state.pendingId;
     var current = items.find(function(item) { return item.id === currentId; });
@@ -488,7 +888,15 @@
     // Tuning back while an opening was still pending is a pass, never a play.
     if (!currentId && pending) skipped = [pending].concat(skipped);
     var seen = sourceProgramAges(items, recent), passed = sourceProgramAges(items, skipped);
-    var first = -1, retry = -1, oldest = -1, retryAge = -1, oldestAge = -1;
+    // Series and publisher are tie-breakers only among new, unpassed programs.
+    // Include return visits, when there is no current player yet.
+    var lastIds = new Set(recent.filter(function(id){ return /^yt:/.test(id); }).slice(0,4));
+    var recentShows = new Set(), previous = current;
+    for (var row of items) {
+      if (!previous && row.id === recent[0]) previous = row;
+      if (row.seriesTitle && lastIds.has(row.id)) recentShows.add(row.seriesTitle);
+    }
+    var first = -1, best = -1, retry = -1, oldest = -1, retryAge = -1, oldestAge = -1;
     var start = (Number(state.cursor) || 0) + (currentId ? 1 : 0);
     for (var step = 0; step < items.length; step++) {
       var index = (start + step) % items.length, item = items[index];
@@ -499,8 +907,13 @@
       } else if (passed.has(key)) {
         if (passed.get(key) > retryAge) { retry = index; retryAge = passed.get(key); }
       } else {
-        if (fastCartoons.has(item.id)) return index;
-        if (first < 0) first = index;
+        var sameSeries = previous?.seriesTitle && previous.seriesTitle === item.seriesTitle;
+        var samePublisher = previous?.channelId && previous.channelId === item.channelId;
+        var quick = fastCartoons.has(item.id);
+        var score = (sameSeries ? 0 : 8) + (quick ? 4 : 0)
+          + (recentShows.has(item.seriesTitle) ? 0 : 2) + (samePublisher ? 0 : 1);
+        if (score === 15) return index;
+        if (score > best) { best = score; first = index; }
       }
     }
     if (first >= 0) return first;
@@ -509,7 +922,7 @@
   }
 
   function sourceProgramRotation(profileKey) {
-    return /^(?:movie-house|modern-free-cinema|indie-feature-house|horror-house|western-screen|black-stage|(?:holiday|christmas|halloween)-(?:movie-house|cartoon-club))$/.test(profileKey);
+    return /^(?:animation-desk|movie-house|modern-free-cinema|indie-feature-house|horror-house|western-screen|black-stage|(?:holiday|christmas|halloween)-(?:movie-house|cartoon-club))$/.test(profileKey);
   }
 
   // Release credits checked against the distributor or the festival program.
@@ -521,9 +934,15 @@
 
   function sourceProgram(profileKey, item) {
     if (!item || !sourceProgramRotation(profileKey)) return item;
+    var reviewed = reviewedCartoon(profileKey,item);
+    if (reviewed) return { ...item, title:reviewed.label, seriesTitle:reviewed.seriesTitle, sourceProgramKey:reviewed.key };
+    if (profileKey === 'animation-desk') {
+      var episode = cartoonEpisode(profileKey,item);
+      return episode ? { ...item, seriesTitle:episode.seriesTitle, sourceProgramKey:cartoonKey(episode.label) } : item;
+    }
     if (profileKey === 'christmas-cartoon-club') {
       var edition = christmasEdition(item);
-      if (edition) return { ...item, sourceProgramKey: edition.key };
+      if (edition) return { ...item, sourceProgramKey: edition.key, seriesTitle: edition.key.includes('rudolph') ? 'Rudolph' : item.seriesTitle };
     }
     var title = clean(item.title).trim();
     if (profileKey === 'black-stage') {
@@ -645,7 +1064,11 @@
     }
     var title=String(item&&item.title||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(Object.prototype.hasOwnProperty.call(topicConflicts,profileKey)&&topicConflicts[profileKey].test(title))return false;
-    if(profileKey==='animation-desk')return animationDeskProgram(item);
+    if(cartoonEditions.has(item?.id) && (profileKey==='animation-desk'||profileKey==='christmas-cartoon-club'))return !!reviewedCartoon(profileKey,item);
+    if(profileKey==='animation-desk')return !!cartoonEpisode(profileKey,item) || animationDeskProgram(item);
+    // Playing a challenge with a Grinch costume or a "frosty" morning
+    // isn't a Christmas special, even if discovery used those search terms.
+    if(profileKey==='christmas-cartoon-club' && /\b(?:floor is lava|brain break|frosty frenzy|frosty morning|frosty fun|supermarket adventure|finally (?:caught|put a[n]?\s+end to) the grinch|grinch cancels christmas|grinch reads|grinch grinches the cat|eva niksen hides)\b/i.test(title))return false;
     if(profileKey==='christmas-cartoon-club' && /\b(?:movie roast|hungarian full movie|instrumental track|strangest secrets|lost media)\b/i.test(title))return false;
     if(/^(?:holiday|christmas|halloween)-(?:movie-house|cartoon-club)$/.test(profileKey)
       &&/\b(?:full|complete)\s+(?:album|soundtrack)\b/i.test(title))return false;
@@ -718,6 +1141,7 @@
   }
   return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveJazzMaster:archiveJazzMaster, archiveMusicProgramKey:archiveMusicProgramKey, archiveProgramOpening:archiveProgramOpening, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     sourceProgram:sourceProgram, sourceProgramRotation:sourceProgramRotation, sourceProgramAges:sourceProgramAges, sourceProgramSeats:sourceProgramSeats, sourceProgramNext:sourceProgramNext,
+    cartoonEpisode:cartoonEpisode, reviewedCartoon:reviewedCartoon, cartoonCatalog:cartoonCatalog, cartoonShelf:cartoonShelf,
     christmasEdition:christmasEdition, cartoonNext:cartoonNext, completeCartoonCatalog:completeCartoonCatalog,
     noirFilmKey:noirFilmKey, noirFilmSeats:noirFilmSeats, noirFilmRecent:noirFilmRecent, withNoirFilmYear:withNoirFilmYear};
 });

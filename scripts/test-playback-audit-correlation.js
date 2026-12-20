@@ -93,3 +93,15 @@ test("rapidly superseding an obscured tune of the same station keeps its late si
   assert.equal(current.id, "current");
   assert.equal(current.firstFrameMs, 70);
 });
+
+test('inventory separates uploads, programs, unseen and actual playback',()=>{
+ const output={},scope={URLSearchParams,location:{search:'?playbackAudit=1'},performance:{now:()=>0},document:{createElement:()=>output,body:{appendChild(){}}},window:{},setInterval(){},clearInterval(){},addEventListener(){}};
+ vm.runInNewContext(fs.readFileSync('assets/playback-audit.js','utf8'),scope);
+ const audit=scope.window.__rsPlaybackAudit;
+ audit.begin(579);
+ audit.inventory(579,[{id:'1',sourceProgramKey:'a',account:'channel'},{id:'2',sourceProgramKey:'a',account:'channel'},{id:'3',sourceProgramKey:'b',account:'channel'}],['2'],{offered:4});
+ audit.inventory(561,[],[],{});
+ const tune=JSON.parse(output.textContent).tunes[0];
+ assert.deepEqual(tune.inventory,{offered:4,eligible:3,unique:2,unseen:1,publishers:1,largestPublisher:2});
+ assert.equal(tune.firstFrameMs,null);
+});

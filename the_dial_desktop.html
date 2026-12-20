@@ -9,7 +9,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.6.88</title>
+<title>REALSIGNAL · Retro Cable 7.7.0</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
@@ -1682,8 +1682,8 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
 @media(prefers-reduced-motion:reduce){.sports-screen *,.wx-screen *,.wr-cabinet *{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 </style>
 <link rel="stylesheet" href="assets/guide-overhaul.css">
-<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.2.5">
-<link rel="stylesheet" href="assets/v6-guide.css?v=7.2.19">
+<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.7.0">
+<link rel="stylesheet" href="assets/v6-guide.css?v=7.7.0">
 <script src="assets/commercial-scheduler.js?v=7.0.0"></script>
 <script src="assets/fast-catalog.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-networks.css?v=7.0.0">
@@ -1703,7 +1703,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.6.88-desktop-retro-cable";
+window.__ATV_BUILD="7.7.0-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -8532,7 +8532,11 @@ function iaFinalSportsAllowed(item = {}, channel = '') {
     // only the reviewed media file; unrelated siblings still pass every veto above.
     const poolBroadcasts=['AH-show_offs_strickland_v_reyes_8_ball','AH-the_show_offs_us_amateur_women_3-2016','AH-the_show_offs_apa_pro_women','AH-the_show_offs_massey_vs_morris_3-2017'];
     if(poolBroadcasts.includes(source)&&(index||file===source+'.mp4'))return true;
-    return /\b(?:bowling|candlepin|billiards?|snooker|darts?|power pool|(?:9|8|nine|eight) ball (?:tournament|championship|match)|pool (?:tournament|championship|match|competition)|(?:exhibition )?pool tournament)\b/.test(selected);
+    // A sport in a filename alone also matches sitcoms, songs and team names.
+    if (/\b(?:elf bowling|on the buses|bowling green (?:falcons|state|vs?|basketball|football)|bowling (?:balls|pin|party)|snooker balls ups|temper tantrum|slinky bowling|insane clown posse|jim davidson|full movie|let s watch|lets watch|reaction|prank)\b/.test(selected)) return false;
+    const sport = /\b(?:bowling|candlepin|billiards?|snooker|darts?|power pool|pocket pool|(?:9|8|nine|eight) ball|pool (?:tournament|championship|match|competition|exhibition))\b/;
+    const evidence = /\b(?:match(?:es|[0-9]+)?|vs?|versus|(?:semi |quarter )?finals?|championships?|champion|tournament|open|league|qualifiers?|competition|round \d+|exhibition|candlepin|power pool|pocket billiards|learn|lessons?|instruction|how to play|play better|standard vid(?:eo)?|techniques?|pro|wpa|wst|pba|usbc|wtba|pdc|wsdt|gods of snooker)\b/;
+    return sport.test(selected) && evidence.test(selected);
   }
   return true;
 }
@@ -9309,7 +9313,7 @@ function guidePlaybackSnapshot(ch,viewing){
         queue=iaPilotBuffered(ch,slotFor(ch,0,{preview:true}));
         var handoff=tuneIARepair.guideHandoff;
         if(handoff?.token===token&&handoff.channel===ch.num)queue.unshift(handoff.item);
-        if(!queue.length&&current&&ch.num===10&&window.RealSignalIAShelf.readyBackup?.(ch.num)){
+        if(!queue.length&&current&&(ch.num===10||ch.num===79)&&window.RealSignalIAShelf.readyBackup?.(ch.num)){
           var waiting=iaRepairSpare(ch,current.id);
           if(waiting)queue.push({...waiting,preparing:true});
         }
@@ -9797,15 +9801,20 @@ async function v2ServerSourceCatalog(profile,rotation,force){
       if(!response.ok)throw new Error("source catalog http "+response.status);
       return response.json();
     }),7500);
+    var rejected={},reject=function(reason){rejected[reason]=(rejected[reason]||0)+1;return null;};
     var raw=Array.isArray(payload&&payload.candidateItems)?(payload.items||[]).concat(payload.candidateItems):(Array.isArray(payload&&payload.items)?payload.items:[]),items=v2Unique(raw.map(function(item){
       var provider=v2Text(item&&item.provider)||"Source Catalog",isEmbed=String(item&&item.type||"").toLowerCase()==="embed"||!!item&&!!item.embedUrl||provider==="OK.ru"&&/^https:\/\/ok\.ru\/videoembed\//i.test(String(item&&item.url||"")),url=isEmbed?(item&&item.embedUrl||item&&item.url||""):(item&&item.url||"");
       var normalized=Object.assign({},item,{id:String(item&&item.id||item&&item.identifier||item&&item.sourceIdentifier||""),provider:provider,type:isEmbed?"embed":"video",url:String(url||""),embedUrl:isEmbed?String(item&&item.embedUrl||url||""):"",embedAllowed:provider==="Vimeo"?item&&item.embedAllowed===true:isEmbed||item&&item.embedAllowed===true,duration:Number(item&&item.duration||item&&item.runtime||0),aspectRatio:v2AspectRatio(item)||16/9});
       var serverVerified=(item&&item.genreVerified===true&&item.recoveryVerified===true)||(provider==="OK.ru"&&isEmbed)||(provider==="Vimeo"&&v2VimeoVerified(profile,normalized));
-      if((provider==="Vimeo"&&!v2VimeoVerified(profile,normalized))||(provider==="OK.ru"&&!window.RealSignalOKEmbed.qualify(profile,normalized))||!normalized.id||!normalized.url||!v2ProfileRuntimeOkay(normalized,profile)||!v2Landscape(normalized)||((!serverVerified||profile.profileKey==="film-noir-desk")&&!v2CandidateRelevant(profile,normalized)))return null;
+      if((provider==="Vimeo"&&!v2VimeoVerified(profile,normalized))||(provider==="OK.ru"&&!window.RealSignalOKEmbed.qualify(profile,normalized)))return reject("provider");
+      if(!normalized.id||!normalized.url)return reject("missingMedia");
+      if(!v2ProfileRuntimeOkay(normalized,profile))return reject("runtime");
+      if(!v2Landscape(normalized))return reject("orientation");
+      if((!serverVerified||profile.profileKey==="film-noir-desk")&&!v2CandidateRelevant(profile,normalized))return reject("editorial");
       return v2Verified(normalized,provider,normalized.query||"server catalog","server-verified",profile);
     }).filter(Boolean));
     var complete=window.RealSignalSourcePrograms?.completeCartoonCatalog?.(profile.profileKey,payload,recent);
-    return {provider:"Server Catalog",items:items,health:{server:true,ready:items.length,candidates:raw.length,complete:complete,catalogExhausted:payload&&payload.catalogExhausted===true,catalogDepth:Number(payload&&payload.catalogDepth||raw.length),source:payload&&payload.source||"server-source-catalog"}};
+    return {provider:"Server Catalog",items:items,health:{server:true,ready:items.length,candidates:raw.length,rejected:rejected,supply:payload.supply,complete:complete,catalogExhausted:payload&&payload.catalogExhausted===true,catalogDepth:Number(payload&&payload.catalogDepth||raw.length),source:payload&&payload.source||"server-source-catalog"}};
   }catch(error){return {provider:"Server Catalog",items:[],health:{server:true,error:String(error&&error.message||error).slice(0,180)}};}
 }
 
@@ -9911,6 +9920,9 @@ async function v2LoadProfile(ch,profile,my,force=false){
       install(items);
       if(discovered.length)store.set(catalogKey,{version:V2_SOURCE_CACHE_VERSION,at:Date.now(),items:cooling.length?state.items.slice(0,readyLimit).concat(cooling):state.items,health:state.health});
       refreshGuideData();
+      if(sourceAudit)window.__rsPlaybackAudit.inventory?.(ch.num,state.items,v2Recent(key),{
+        offered:result.health?.candidates,server:result.health?.supply,excluded:result.health?.rejected,
+        profileRejected:result.items.length-discovered.length,retained:prior.length,merged:merged.length});
       if(sourceAudit)sourceAudit("catalog-published",{count:state.items.length,provider:result.provider});
     }
     return state.items;
@@ -10473,7 +10485,7 @@ async function tuneIARepair(ch,sl,my){
       }
       if(!item||!buffered&&startDeadline&&Date.now()>=startDeadline)break;
       var media={...(window.RealSignalIAShelf.rankedMedia?.(ch.num,item)||item.media),id:item.identifier,title:iaDisplayTitle(item,ch),year:item.year,subject:item.subject||item.subjects,meta:item};
-      var provisional=!buffered&&ch.num===10&&readyBackup&&typeof curItem!=="undefined"&&
+      var provisional=!buffered&&(ch.num===10||ch.num===79)&&readyBackup&&typeof curItem!=="undefined"&&
         Number(curItem?.ch)===ch.num&&iaRepairSpare(ch,curItem.id)?.identifier===item.identifier;
       var handoff={allowBuffered:!buffered&&!provisional,listed:!!buffered||provisional,provisional:provisional,preparedStart:shelf.hasPreparedStart?.(key),startDeadline:buffered?0:startDeadline};
       if(buffered||provisional){
@@ -17001,14 +17013,14 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
   };
 })();
 </script>
-<script src="assets/verified-guide-client.js"></script>
+<script src="assets/verified-guide-client.js?v=7.7.0"></script>
 <script src="assets/guide-overhaul.js"></script>
-<script src="assets/playback-audit.js?v=7.5.0"></script>
+<script src="assets/playback-audit.js?v=7.7.0"></script>
 <script src="assets/release2-runtime.js?v=7.2.3"></script>
 <script src="assets/release31-runtime.js?v=7.2.3"></script>
 <script src="assets/guide-contract.js?v=7.6.82"></script>
 <script src="assets/guide-contract-client.js?v=7.6.0"></script>
-<script src="assets/v6-watching-shell.js?v=7.5.0"></script>
-<script src="assets/v6-guide.js?v=7.6.82"></script>
+<script src="assets/v6-watching-shell.js?v=7.7.0"></script>
+<script src="assets/v6-guide.js?v=7.7.0"></script>
 </body>
 </html>

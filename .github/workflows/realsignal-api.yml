@@ -65,6 +65,11 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Check shared selection, source replenishment and visible listings
+        run: |
+          node scripts/check-release-pair.mjs
+          node scripts/sync-playback-contracts.mjs
+          node --test scripts/test-visible-guide.cjs scripts/test-playback-audit-correlation.js scripts/test-catalog-replenishment.mjs scripts/test-recreation-admission.cjs scripts/test-recreation-match-depth.cjs
       - name: Validate V3 API boundary
         run: |
           node scripts/check-v2-api-contract.js

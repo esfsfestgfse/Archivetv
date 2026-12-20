@@ -25,6 +25,7 @@ import { IA_CANONICAL_PILOT_MANIFESTS } from "./ia_canonical_pilot_manifest.js";
 
 const API_PREFIX = "/api/v2";
 const V3_PREFIX = "/api/v3";
+const PLAYER_BUILD = "7.7.0";
 const V3_RELEASE = "7.0.0";
 const IA_PREPARED_START_CHANNELS = new Map(CH.filter(ch => !ch.source).map(ch => [String(ch.num), ch.audio ? "audio" : "movies"]));
 const IA_PREPARED_START_MAX_ITEMS = 96;
@@ -1865,6 +1866,15 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
   const playableDepth = countPrograms(playableCatalog);
   const unseenDepth = countPrograms(fresh);
   const seenCount = Math.max(0, playableDepth - unseenDepth);
+  let supply;
+  if (effectiveBody.sourceCatalog && Array.isArray(options.viewerRecent)) {
+    const viewerFresh = applyFreshness(playableCatalog, { ...effectiveBody, recentIds: options.viewerRecent }, noirHistory);
+    const ids = new Set(playableCatalog.map(item => item.id));
+    const newestProgramAt = (result.results || []).reduce((at, row) =>
+      ids.has(row.id) ? Math.max(at, Number(row.first_seen_at) || 0) : at, 0);
+    supply = { eligible: playableCatalog.length, unique: playableDepth, viewerUnseen: countPrograms(viewerFresh),
+      newestProgramAt: newestProgramAt || null };
+  }
   return shelf.length ? {
     /* Keep the public contract consistent with the live relay: `items` is the
        immediately playable shelf, while `candidateItems` is the larger
@@ -1878,6 +1888,7 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
     candidates: filtered.length,
     catalogDepth: noirDesk || canonicalSource ? playableDepth : filtered.length,
     playableCatalogDepth: playableDepth,
+    ...(supply ? {supply} : {}),
     ...(repairCatalog ? { catalogWindow: limit, catalogReadRows, catalogReadPages,
       catalogReadTruncated: catalogReadPages === 4 && (result.results || []).length === limit } : {}),
     ...(okCatalog ? { distinctPrograms: new Set(playableCatalog.map(item => item.seriesId || item.identityReference || item.id)).size, catalogWindow: limit } : {}),
@@ -2570,7 +2581,7 @@ async function handleHealthSummary(request, env) {
   GROUP BY a.channel_key
   ORDER BY a.failures DESC, a.stalls DESC, a.repeats DESC, a.last_seen_at DESC
   LIMIT ?`).bind(since, limit).all();
-  const sourceQuery = env.realsignal_catalog.prepare(`SELECT source_key, successes, failures, cooldown_until, last_error, updated_at FROM source_health WHERE updated_at>=? ORDER BY failures DESC, successes DESC, updated_at DESC LIMIT 100`).bind(since).all();
+  const sourceQuery = env.realsignal_catalog.prepare(`SELECT source_key, successes, failures, cooldown_until, last_error, updated_at FROM source_health WHERE updated_at>=? AND source_key NOT LIKE 'refill:%' ORDER BY failures DESC, successes DESC, updated_at DESC LIMIT 100`).bind(since).all();
   const surfaceQuery = env.realsignal_catalog.prepare(`SELECT surface, cast_connected, COUNT(*) AS events, SUM(CASE WHEN event_type='first-visible-frame' THEN 1 ELSE 0 END) AS frames, SUM(CASE WHEN event_type IN ('media-error','tune-failed','startup-timeout','source-recovery-failed') THEN 1 ELSE 0 END) AS failures FROM playback_events WHERE created_at>=? GROUP BY surface, cast_connected ORDER BY events DESC`).bind(since).all();
   const totalsQuery = env.realsignal_catalog.prepare(`SELECT COUNT(*) AS events, SUM(CASE WHEN event_type='first-visible-frame' THEN 1 ELSE 0 END) AS frames, SUM(CASE WHEN event_type IN ('media-error','tune-failed','startup-timeout','source-recovery-failed') THEN 1 ELSE 0 END) AS failures, SUM(CASE WHEN event_type='repeat' THEN 1 ELSE 0 END) AS repeats, SUM(CASE WHEN event_type='stall' THEN 1 ELSE 0 END) AS stalls, SUM(CASE WHEN event_type='source-recovery' THEN 1 ELSE 0 END) AS recoveries FROM playback_events WHERE created_at>=?`).bind(since).first();
   const [channels, sources, surfaces, totals] = await Promise.all([channelQuery, sourceQuery, surfaceQuery, totalsQuery]);
@@ -2666,7 +2677,7 @@ async function handleGuide(request, env) {
       generatedAt: new Date().toISOString(), source: "d1-requalified-source-catalog",
     }, 200, { "Cache-Control": "public, max-age=10, stale-while-revalidate=30", "X-RealSignal-Release": V3_RELEASE });
   }
-  const guideLimit = ["908", "909", "912", "913", "920"].includes(channel) ? 96 : Math.min(96, Math.max(32, limit * Math.max(1, blockedProvidersForGuide.size + 1)));
+  const guideLimit = ["79", "908", "909", "912", "913", "920"].includes(channel) ? 96 : Math.min(96, Math.max(32, limit * Math.max(1, blockedProvidersForGuide.size + 1)));
   const items = [];
   const holidayFilmGuide = channel === "700" || channel === "701";
   const canonicalSourceGuide = SourcePrograms.sourceProgramRotation(sourceProfileForGuide?.profileKey);
@@ -2720,7 +2731,10 @@ async function handleGuide(request, env) {
         runtime: Number(row.duration_seconds) || null, provider: row.provider || "verified catalog" });
     }
     complete = readRows >= storedCatalogDepth;
-    if (complete || rows.length < guideLimit || items.length >= limit) break;
+    const enoughCues = channel !== "79" || items.filter(item =>
+      ["recreation-pool","recreation-snooker"].includes(Sports.describe(item,79).competition)
+    ).length >= Math.ceil(limit * .8);
+    if (complete || rows.length < guideLimit || (items.length >= limit && enoughCues)) break;
   }
   if (!items.length && sourceProfileForGuide?.profileKey === "movie-house") {
     // Movie House can tune from its approved feature-film shelves even when
@@ -2750,7 +2764,7 @@ async function handleGuide(request, env) {
   const unseenCount = complete ? Math.max(0, storedUnseenCount - unseenRejected) : storedUnseenCount;
   const seenCount = Math.max(0, catalogDepth - unseenCount);
   const catalogExhausted = items.length > 0 && unseenCount === 0;
-  const shelf = items.slice(0, limit);
+  const shelf = channel === "79" ? Sports.select(items,{channel,count:limit}) : items.slice(0, limit);
   return json({ apiVersion: "v3", release: V3_RELEASE, channel,
     current: shelf[0] || null, next: shelf[1] || null, items: shelf, verified: shelf.length > 0,
     queueModel: "rolling-1-plus-2", catalogDepth, storedCatalogDepth,
@@ -2938,6 +2952,55 @@ async function persistSourceLanes(env, profile, lanes, options = {}) {
   return merged;
 }
 
+// Demand-driven only. No viewer history or user-supplied query crosses the queue.
+// The lease lives in its own namespace, outside provider health/cooldown rows.
+const refillChecks = new Map();
+function refreshable(profile) {
+  return profile && !profile.derivedCatalogOnly && !reviewedWarFilms(profile.profileKey)
+    && profile.providers.every(provider => provider === "youtube" || provider === "peertube")
+    && (profile.providers.includes("peertube") || profile.youtubeChannelHandles.length);
+}
+function requestCatalogRefill(env, ctx, profile, supply, now = Date.now()) {
+  if (!ctx?.waitUntil || !env.realsignal_catalog_refresh?.send || !env.realsignal_catalog?.prepare ||
+      !supply?.unique || !refreshable(profile)) return false;
+  const low = supply.viewerUnseen <= Math.min(12, Math.max(6, Math.ceil(supply.unique / 5)));
+  if (!low && !(supply.newestProgramAt && now - supply.newestProgramAt >= 86400000)) return false;
+  const key = "refill:" + profile.profileKey;
+  if (refillChecks.get(key) > now) return false;
+  refillChecks.set(key, now + 300000);
+  ctx.waitUntil((async () => {
+    const db = env.realsignal_catalog;
+    // Atomic across locations. Increment by one per claim to visit successive
+    // publishers even if the audience always arrives at the same hour.
+    const lease = await db.prepare(`INSERT INTO source_health(source_key,successes,cooldown_until,updated_at)
+      VALUES (?,1,?,?) ON CONFLICT(source_key) DO UPDATE SET successes=source_health.successes+1,
+      updated_at=excluded.updated_at,cooldown_until=excluded.cooldown_until
+      WHERE source_health.cooldown_until<=excluded.updated_at RETURNING successes`)
+      .bind(key, now + 6 * 3600000, now).first();
+    if (!lease) return;
+    try {
+      await env.realsignal_catalog_refresh.send({ type:"source-refill", profileKey:profile.profileKey,
+        rotation:lease.successes }, {contentType:"json"});
+    } catch (error) {
+      await db.prepare("UPDATE source_health SET cooldown_until=? WHERE source_key=? AND updated_at=? RETURNING source_key")
+        .bind(now + 300000, key, now).first();
+      throw error;
+    }
+  })().catch(error => console.warn("source-refill", profile.profileKey, String(error).slice(0,120))));
+  return true;
+}
+
+async function refreshCatalogJob(env, job) {
+  const body = {profileKey:job.profileKey};
+  const profile = sourceProfile(body);
+  if (!refreshable(profile)) return;
+  const disabledProviders = await readSourceCooldowns(env, profile.profileKey);
+  const tasks = sourceRefreshTasks(body,env,Number(job.rotation)||0,{disabledProviders,background:true});
+  const lanes = (await Promise.all(tasks)).filter(lane => lane.items?.length);
+  // Discovery failures aren't playback failures. Don't penalize existing media.
+  if (lanes.length) await persistSourceLanes(env,profile,lanes,{direct:true});
+}
+
 function scheduleSourceRefresh(env, ctx, normalized, tasks, requestId, force = false) {
   const refreshKey = String(normalized && normalized.profileKey || "");
   const now = Date.now();
@@ -3070,7 +3133,8 @@ async function handleSourceCatalog(request, env, ctx, id) {
     recentSeries: body.recentSeries,
     recentProgramKeys: body.recentProgramKeys,
     freshnessLedger: !personalFreshness,
-  }, SOURCE_LIMITS.SOURCE_MAX_ITEMS, { blockedProviders: disabledProviders, noirHistory }).catch((error) => {
+  }, SOURCE_LIMITS.SOURCE_MAX_ITEMS, { blockedProviders: disabledProviders, noirHistory,
+    viewerRecent: refreshable(profile) ? [...(Array.isArray(body.recentIds) ? body.recentIds : []).slice(0,1024), ...playedIds] : null }).catch((error) => {
     console.warn(JSON.stringify({ event: "source-catalog-read-failed", requestId: id, error: String(error).slice(0, 160) }));
     return null;
   });
@@ -3142,6 +3206,7 @@ async function handleSourceCatalog(request, env, ctx, id) {
       const tasks = () => sourceRefreshTasks(body, env, rotation, { disabledProviders });
       scheduleSourceRefresh(env, ctx, normalized, tasks, id);
     }
+    else requestCatalogRefill(env, ctx, profile, cached.supply);
     const hydrating = body.refresh === true || cachedDepth < minimumReady || sourceSuiteCatalog && cached.catalogExhausted === true;
     if (playedIds.length) rememberFreshness(env, profile.profileKey, playedIds, ctx);
     return json({ ...cached, profileKey: profile.profileKey, catalogVersion: "source-server-1", source: "d1-source-catalog", hydrating, staleCatalog: hydrating, adaptiveFreshness: true, freshnessLedger: !personalFreshness, providerAvailability: sourceProviderAvailability(env, cached.items, Array.from(disabledProviders)), apiVersion, release: apiVersion === "v3" ? V3_RELEASE : undefined }, 200, { "Cache-Control": personalFreshness ? "private, no-store" : "public, max-age=10, stale-while-revalidate=60", "X-RealSignal-Request": id, "X-RealSignal-Source": "d1-source-catalog", "X-RealSignal-Release": apiVersion === "v3" ? V3_RELEASE : "2.2.2" });
@@ -3261,7 +3326,7 @@ const worker = {
     try {
       if (route && route.kind === "health") {
         const v3 = route.apiVersion === "v3";
-        return json({ service: "realsignal-api", apiVersion: v3 ? "v3" : "v2", release: v3 ? V3_RELEASE : "2.2.2", status: "ready", capabilities: ["ia-search", "ia-metadata", "ia-queue", "session-rotation", "catalog-jobs", "source-catalog", "adaptive-catalog", "freshness-ledger", ...(v3 ? ["verified-guide", "server-telemetry", "source-health", "edge-manifests", "durable-rate-limit", "queue-dead-letter", "version5-gate", "roku-session", ...(IA_CANONICAL_PILOT_VALUES.has(String(env.IA_CANONICAL_PILOT || "").trim().toLowerCase()) ? ["ia-canonical-pilot"] : []), ...(IA_CANONICAL_SHADOW_VALUES.has(String(env.IA_CANONICAL_SHADOW || "").trim().toLowerCase()) ? ["ia-canonical-shadow"] : [])] : []), "youtube-uploads"], bindings: { relay: !!env.RELAY, rotation: !!env.ROTATION, rateLimiter: !!env.RATE_LIMITER, rokuSession: !!env.ROKU_SESSION, catalog: !!env.realsignal_catalog, refreshQueue: !!env.realsignal_catalog_refresh }, checkedAt: new Date().toISOString() }, 200, { "Cache-Control": "no-store", "X-RealSignal-Request": id, "X-RealSignal-Release": v3 ? V3_RELEASE : "2.2.2" });
+        return json({ service: "realsignal-api", playerBuild: PLAYER_BUILD, apiVersion: v3 ? "v3" : "v2", release: v3 ? V3_RELEASE : "2.2.2", status: "ready", capabilities: ["ia-search", "ia-metadata", "ia-queue", "session-rotation", "catalog-jobs", "source-catalog", "adaptive-catalog", "freshness-ledger", ...(v3 ? ["verified-guide", "server-telemetry", "source-health", "edge-manifests", "durable-rate-limit", "queue-dead-letter", "version5-gate", "roku-session", ...(IA_CANONICAL_PILOT_VALUES.has(String(env.IA_CANONICAL_PILOT || "").trim().toLowerCase()) ? ["ia-canonical-pilot"] : []), ...(IA_CANONICAL_SHADOW_VALUES.has(String(env.IA_CANONICAL_SHADOW || "").trim().toLowerCase()) ? ["ia-canonical-shadow"] : [])] : []), "youtube-uploads"], bindings: { relay: !!env.RELAY, rotation: !!env.ROTATION, rateLimiter: !!env.RATE_LIMITER, rokuSession: !!env.ROKU_SESSION, catalog: !!env.realsignal_catalog, refreshQueue: !!env.realsignal_catalog_refresh }, checkedAt: new Date().toISOString() }, 200, { "Cache-Control": "no-store", "X-RealSignal-Request": id, "X-RealSignal-Release": v3 ? V3_RELEASE : "2.2.2" });
       }
       if (route && route.kind === "ia-playback") {
         if (request.method !== "POST") return json({ error: "method not allowed" }, 405, { Allow: "POST,OPTIONS" });
@@ -3337,11 +3402,15 @@ const worker = {
 
   async queue(batch, env) {
     for (const message of batch.messages) {
-      try { await upsertCatalogJob(env, message.body); message.ack(); }
+      try {
+        if (message.body?.type === "source-refill") await refreshCatalogJob(env, message.body);
+        else await upsertCatalogJob(env, message.body);
+        message.ack();
+      }
       catch (error) { console.error(JSON.stringify({ event: "catalog-upsert-failed", messageId: message.id, attempts: message.attempts, error: String(error).slice(0, 200) })); message.retry({ delaySeconds: Math.min(300, Math.max(5, Number(message.attempts || 1) * 15)) }); }
     }
   },
 };
 
-export { SessionRotation, EdgeRateLimiter, RokuSession, freshnessExclusionIds, catalogFallbackAllowed, compactCatalogItem };
+export { requestCatalogRefill, SessionRotation, EdgeRateLimiter, RokuSession, freshnessExclusionIds, catalogFallbackAllowed, compactCatalogItem };
 export default worker;

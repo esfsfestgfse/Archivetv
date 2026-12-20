@@ -887,6 +887,7 @@ test('Black Stage guide and catalog share production identity and retain distinc
     method:"POST", body:JSON.stringify({profileKey:"black-stage",recentIds:[copies[0].id],minimumReady:1,staleReady:1})
   }),env,ctx)).json();
   assert.deepEqual(catalog.items.map(item=>item.id),[live.id]);
+  assert.deepEqual(catalog.supply,{eligible:3,unique:2,viewerUnseen:1,newestProgramAt:null});
   assert.equal(catalog.catalogDepth,2);
   assert.equal(catalog.unseenCatalogItems,1);
 });

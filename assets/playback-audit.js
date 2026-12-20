@@ -27,7 +27,25 @@
       active={channel,started:performance.now(),firstFrameMs:null,attempts:[],stalls:0,repeated:false};
       report.tunes.push(active);if(report.tunes.length>100)report.tunes.shift();publish();
     },
-    control(action){const row={action,started:performance.now()};report.controls.push(row);if(report.controls.length>100)report.controls.shift();requestAnimationFrame(()=>requestAnimationFrame(()=>{row.paintMs=Math.round(performance.now()-row.started);row.guideOpen=!!document.querySelector('#gwrap.show');publish();}));},
+    control(action){const row={action,started:performance.now()};report.controls.push(row);if(report.controls.length>100)report.controls.shift();requestAnimationFrame(()=>requestAnimationFrame(()=>{row.paintMs=Math.round(performance.now()-row.started);row.guideOpen=!!window.RealSignalGuide?.isOpen?.()||!!document.querySelector('#gwrap.show');publish();}));},
+    // Snapshot the actual in-memory catalog. A provider clock and a native
+    // compositor frame have different evidence and are kept separate.
+    inventory(channel, items, recent, counts){
+      if(active?.channel!==channel)return;
+      const keys=new Map(),seenIds=new Set(recent),seenKeys=new Set(),publishers=new Map();
+      for(const item of items){
+        const key=item.sourceProgramKey||item.canonicalProgramKey||item.id;
+        if(seenIds.has(item.id)||seenIds.has(key))seenKeys.add(key);
+        if(!keys.has(key))keys.set(key,item);
+      }
+      for(const item of keys.values()){
+        const publisher=item.channelId||item.account||item.publisher;
+        if(publisher)publishers.set(publisher,(publishers.get(publisher)||0)+1);
+      }
+      active.inventory={...counts,eligible:items.length,unique:keys.size,unseen:keys.size-seenKeys.size,
+        publishers:publishers.size,largestPublisher:Math.max(0,...publishers.values())};
+      publish();
+    },
     source(channel){
       const tune=active;
       return function(stage,details){

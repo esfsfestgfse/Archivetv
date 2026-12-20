@@ -33,14 +33,15 @@
     } catch (_) { /* guide paint remains local-first */ }
   }
 
-  function fetchKey(key) {
+  function fetchKey(key, preview) {
     if (!key || typeof fetch !== "function" || typeof IA_API_BASE === "undefined") return;
     var now = Date.now();
     if (cache[key] && now - cache[key].at < ttl) return;
     if (inflight[key]) return;
     var controller = typeof AbortController === "function" ? new AbortController() : null;
     var timer = setTimeout(function () { if (controller) controller.abort(); }, 5000);
-    inflight[key] = fetch(IA_API_BASE + "/guide?channel=" + encodeURIComponent(key) + "&limit=8", {
+    var request = inflight[key] = { controller: controller, timer: timer, preview: preview };
+    fetch(IA_API_BASE + "/guide?channel=" + encodeURIComponent(key) + "&limit=8", {
       method: "GET",
       mode: "cors",
       headers: { "x-realsignal-client": "verified-guide" },
@@ -49,16 +50,60 @@
       if (!response.ok) throw new Error("verified guide " + response.status);
       return response.json();
     }).then(function (value) {
-      if (!value || value.verified !== true) return;
+      if (request !== inflight[key]) return;
+      if (!value || value.verified !== true || preview && !(value.items && value.items.length)) throw new Error('No listings');
       value.at = Date.now();
       cache[key] = value;
       window.__rsVerifiedGuide = cache;
-      refreshGuide();
-    }).catch(function () { /* local queue data is the safe fallback */ }).finally(function () {
+      if (!preview) refreshGuide();
+      if (notify && visible.has(key)) notify();
+    }).catch(function () {
+      if (request === inflight[key]) failedUntil[key] = Date.now() + 10000;
+    }).finally(function () {
       clearTimeout(timer);
-      delete inflight[key];
+      if (request === inflight[key]) {
+        delete inflight[key];
+        pump();
+      }
     });
   }
+
+  // Only the visible, idle stations own these requests. A listing never
+  // reserves a program, creates an embed or writes to viewing history.
+  var visible = new Set(), notify, failedUntil = Object.create(null);
+  function previewKey(number) {
+    if (typeof byNum !== 'function' || typeof curNum === 'undefined' || number === Number(curNum)) return '';
+    var ch = byNum(number);
+    return eligible(ch) ? keyFor(ch) : '';
+  }
+  function pump() {
+    for (var key of visible) {
+      if (Object.keys(inflight).length >= 3) break;
+      if (!inflight[key] && !(failedUntil[key] > Date.now())) fetchKey(key, true);
+    }
+  }
+  window.RealSignalGuidePreviews = {
+    show: function (numbers, paint) {
+      visible = new Set(numbers.map(previewKey).filter(Boolean));
+      notify = paint;
+      Object.keys(inflight).forEach(function (key) {
+        var request = inflight[key];
+        if (request.preview && !visible.has(key)) {
+          delete inflight[key];
+          clearTimeout(request.timer);
+          if (request.controller) request.controller.abort();
+        }
+      });
+      pump();
+    },
+    read: function (number) {
+      var entry = cache[previewKey(number)];
+      if (!entry || Date.now() - entry.at >= ttl) return null;
+      var item = entry.items && entry.items[0];
+      return item && item.title ? { id: item.id, title: item.title, provider: item.provider,
+        year: item.year, durationSeconds: item.duration || item.runtime || item.duration_seconds } : null;
+    }
+  };
 
   function fetchVerified() {
     var ch = channel();

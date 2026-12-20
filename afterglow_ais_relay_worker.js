@@ -7355,7 +7355,11 @@ function iaFinalSportsAllowed(item = {}, channel = '') {
     // only the reviewed media file; unrelated siblings still pass every veto above.
     const poolBroadcasts=['AH-show_offs_strickland_v_reyes_8_ball','AH-the_show_offs_us_amateur_women_3-2016','AH-the_show_offs_apa_pro_women','AH-the_show_offs_massey_vs_morris_3-2017'];
     if(poolBroadcasts.includes(source)&&(index||file===source+'.mp4'))return true;
-    return /\b(?:bowling|candlepin|billiards?|snooker|darts?|power pool|(?:9|8|nine|eight) ball (?:tournament|championship|match)|pool (?:tournament|championship|match|competition)|(?:exhibition )?pool tournament)\b/.test(selected);
+    // A sport in a filename alone also matches sitcoms, songs and team names.
+    if (/\b(?:elf bowling|on the buses|bowling green (?:falcons|state|vs?|basketball|football)|bowling (?:balls|pin|party)|snooker balls ups|temper tantrum|slinky bowling|insane clown posse|jim davidson|full movie|let s watch|lets watch|reaction|prank)\b/.test(selected)) return false;
+    const sport = /\b(?:bowling|candlepin|billiards?|snooker|darts?|power pool|pocket pool|(?:9|8|nine|eight) ball|pool (?:tournament|championship|match|competition|exhibition))\b/;
+    const evidence = /\b(?:match(?:es|[0-9]+)?|vs?|versus|(?:semi |quarter )?finals?|championships?|champion|tournament|open|league|qualifiers?|competition|round \d+|exhibition|candlepin|power pool|pocket billiards|learn|lessons?|instruction|how to play|play better|standard vid(?:eo)?|techniques?|pro|wpa|wst|pba|usbc|wtba|pdc|wsdt|gods of snooker)\b/;
+    return sport.test(selected) && evidence.test(selected);
   }
   return true;
 }

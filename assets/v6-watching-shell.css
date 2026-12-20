@@ -41,8 +41,10 @@ html.rs-v6-watch{height:100%;overflow:hidden;--v6-dock:100px;--v6-edge:12px}
 @media(max-height:460px) and (min-width:601px){html.rs-v6-watch{--v6-dock:112px;--v6-edge:5px}.rs-v6-watch #rsV6Dock{padding:5px 12px 13px;gap:3px}.rs-v6-watch #rsV6Brand{display:none}.rs-v6-watch #rsV6Time{font-size:14px}.rs-v6-watch #rsV6Date{font-size:8px}.rs-v6-watch #rsV6Dial small{font-size:8px}.rs-v6-watch #rsV6Channel{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.rs-v6-watch #rsV6Dock,.rs-v6-watch #rsV6Controls button{transition:none!important}.rs-v6-watch .scan,.rs-v6-watch .fx-scan{animation:none!important}}
 
-/* The opt-in guide uses a compact floating remote so the stage fills the window. */
-html.rs-v6-watch.rs-guide-preview { --v6-dock:0px; --v6-edge:5px; }
+/* Reserve the measured dock plus its safe-area inset below the video. */
+html.rs-v6-watch.rs-guide-preview { --v6-dock:calc(var(--rs-remote-height,60px) + max(10px,env(safe-area-inset-bottom)) + 5px); --v6-edge:5px; }
+.rs-guide-preview.rs-v6-watch #banner:has(.bn-num),
+.rs-guide-preview.rs-v6-watch #bug { display:none!important; }
 .rs-guide-preview.rs-v6-watch #rsV6Dock {
   inset:auto 12px max(10px,env(safe-area-inset-bottom)); height:auto; max-width:1020px; margin:auto;
   grid-template-columns:minmax(0,1fr) auto; gap:10px; padding:7px 9px 7px 12px;

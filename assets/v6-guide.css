@@ -272,3 +272,7 @@
   #rsV6GuidePanel.rsg-preview .rsg-search-label { flex-basis:125px; }
   #rsV6GuidePanel.rsg-preview .rsg-detail { height:106px; }
 }
+
+@media(max-width:800px) {
+  #rsV6GuidePanel.rsg-preview .has-preview .rsg-program .rsg-program-title::before { content:'Available · '; color:#b4e7cf; }
+}

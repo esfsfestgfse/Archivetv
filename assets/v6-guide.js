@@ -4,6 +4,7 @@
   if (!api || !api.available) return;
   var guideMode = new URLSearchParams(location.search).get('guidePreview');
   var preview = guideMode !== '0';
+  var listings = preview && window.RealSignalGuidePreviews;
   var active = {}, tuned = null;
   var panel, list, refs = {}, rowRefs = {}, entries = [], selected = null, opener, timer, opened = false;
   var scrollFrame = null;
@@ -28,7 +29,14 @@
     var node = el('button', id, label, parent, cls); node.type = 'button'; node.addEventListener('click', fn); return node;
   }
   function snapshot(number) {
-    try { return api.snapshot(number) || {}; } catch (_) { return { state: 'pending' }; }
+    try {
+      var s = api.snapshot(number) || {};
+      if (listings && number != null && number !== tuned && s.state === 'pending' && !s.current && !s.starting && !s.next) {
+        var offer = listings.read(number);
+        if (offer) return Object.assign({}, s, { available: offer });
+      }
+      return s;
+    } catch (_) { return { state: 'pending' }; }
   }
   function runtime(program) {
     var seconds = program && program.durationSeconds;
@@ -41,16 +49,21 @@
       ? new Date(program.startsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   }
   function programs(s) {
-    return { first: s.current || s.starting || s.next || null, second: s.current || s.starting ? s.next : s.later,
-      label: s.live ? 'Live' : s.current ? (s.current.isAd ? 'Commercial break' : 'Playing') : s.starting ? 'Starting' : 'Coming up' };
+    return { first: s.available || s.current || s.starting || s.next || null, second: s.current || s.starting ? s.next : s.later,
+      label: s.available ? 'Available' : s.live ? 'Live' : s.current ? (s.current.isAd ? 'Commercial break' : 'Playing') : s.starting ? 'Starting' : 'Coming up' };
   }
   function updateRow(row, s) {
     var p = programs(s);
-    if (preview) row.host.classList.toggle('is-pending', !p.first);
+    if (preview) {
+      row.host.classList.toggle('is-pending', !p.first);
+      row.host.classList.toggle('has-preview', !!s.available);
+    }
+    if (p.first && !row.meta) row.meta = el('small', '', '', row.playing);
+    if (p.second && !row.nextMeta) row.nextMeta = el('small', '', '', row.following);
     put(row.now, p.first ? p.first.title : preview ? 'Pending' : 'Program information pending');
     put(row.next, p.second ? p.second.title : preview ? '—' : s.live ? 'Program information unavailable' : 'Next program pending');
-    put(row.meta, preview && !p.first ? '' : [p.label, runtime(p.first)].filter(Boolean).join(' · '));
-    put(row.nextMeta, [airTime(p.second), runtime(p.second), p.second && p.second.preparing ? 'Preparing' : ''].filter(Boolean).join(' · '));
+    if (row.meta) put(row.meta, preview && !p.first ? '' : [p.label, runtime(p.first)].filter(Boolean).join(' · '));
+    if (row.nextMeta) put(row.nextMeta, [airTime(p.second), runtime(p.second), p.second && p.second.preparing ? 'Preparing' : ''].filter(Boolean).join(' · '));
   }
   function markTuned(row, on) {
     row.button.setAttribute('aria-current', on ? 'true' : 'false');
@@ -127,7 +140,7 @@
       if (!needle) return true;
       var s = snapshot(entry.number);
       return [entry.number, entry.name, entry.categoryLabel, entry.description,
-        s.current && s.current.title, s.next && s.next.title, s.later && s.later.title].join(' ').toLowerCase().includes(needle);
+        s.available && s.available.title, s.current && s.current.title, s.next && s.next.title, s.later && s.later.title].join(' ').toLowerCase().includes(needle);
     });
     if (view === 'recent') entries.sort(function (a, b) { return a.recentIndex - b.recentIndex; });
     if (!entries.some(function (entry) { return entry.number === selected; })) selected = entries.length ? entries[0].number : null;
@@ -144,16 +157,14 @@
       var marker = preview ? el('span', '', 'Tuned', name, 'rsg-tuned') : null;
       var playing = el('span', '', '', choose, 'rsg-program');
       var now = el('span', 'rsV6GuideNow-' + entry.number, '', playing, 'rsg-program-title');
-      var meta = el('small', '', '', playing);
       var following = el('span', '', '', choose, 'rsg-next');
       var next = el('span', 'rsV6GuideNext-' + entry.number, '', following, 'rsg-program-title');
-      var nextMeta = el('small', '', '', following);
       var fav = button('rsV6GuideFav-' + entry.number, entry.favorite ? '★' : '☆', host, function () { favorite(entry.number); }, 'rsg-favorite');
       fav.setAttribute('aria-label', (entry.favorite ? 'Remove ' : 'Save ') + entry.name + (entry.favorite ? ' from favorites' : ' to favorites'));
       fav.setAttribute('aria-pressed', entry.favorite);
-      rowRefs[entry.number] = { host: host, button: choose, favorite: fav, now: now, meta: meta, next: next, nextMeta: nextMeta, tuned: marker };
+      rowRefs[entry.number] = { host: host, button: choose, favorite: fav, now: now, playing: playing, next: next, following: following, tuned: marker };
       if (preview) markTuned(rowRefs[entry.number], entry.number === tuned);
-      updateRow(rowRefs[entry.number], {});
+      if (!preview) updateRow(rowRefs[entry.number], {});
     });
     list.replaceChildren.apply(list, hosts);
     refs.rsV6GuideEmpty.hidden = entries.length > 0;
@@ -226,13 +237,7 @@
     var columns = el('div', '', '', main, 'rsg-columns'); columns.setAttribute('aria-hidden', 'true');
     ['Channel', preview ? 'Playing / ready' : 'Playing / coming up', preview ? 'Up next' : 'Next'].forEach(function (title) { el('span', '', title, columns); });
     list = el('div', 'rsV6GuideList', '', main); list.setAttribute('aria-label', 'Channels');
-    list.addEventListener('scroll', function () {
-      if (!opened || scrollFrame !== null) return;
-      scrollFrame = requestAnimationFrame(function () {
-        scrollFrame = null;
-        refresh();
-      });
-    }, { passive: true });
+    list.addEventListener('scroll', schedulePaint, { passive: true });
     el('p', 'rsV6GuideEmpty', 'No channels match. Try All or clear the search.', main);
     var detail = el('aside', '', '', body, 'rsg-detail'); detail.setAttribute('aria-label', 'Selected channel');
     if (preview) el('div', '', '', detail, 'rsg-preview-video').setAttribute('aria-hidden', 'true');
@@ -252,17 +257,38 @@
     // Read geometry in one pass. Interleaving text updates with the next row's
     // bounds forces a fresh layout repeatedly on real, long channel directories.
     var bounds = list.getBoundingClientRect(), selectedSnapshot;
-    var visible = entries.filter(function (entry) {
-      var row = rowRefs[entry.number], rect = row.host.getBoundingClientRect();
-      return rect.bottom >= bounds.top && rect.top <= bounds.bottom;
-    });
+    // Rows are ordered vertically. Measure only two boundaries and the rows
+    // between them, while retaining every keyboard and favorite target.
+    var start = 0, end = entries.length, pending = [];
+    function rectAt(i) { return rowRefs[entries[i].number].host.getBoundingClientRect(); }
+    while (start < end) {
+      var middle = (start + end) >> 1;
+      if (rectAt(middle).bottom < bounds.top) start = middle + 1;
+      else end = middle;
+    }
+    while (end < entries.length && rectAt(end).top <= bounds.bottom) end++;
+    var visible = entries.slice(start, end);
     visible.forEach(function (entry) {
       var s = snapshot(entry.number);
       if (entry.number === selected) selectedSnapshot = s;
+      if (entry.number !== tuned && s.state === 'pending' && !s.current && !s.starting && !s.next) pending.push(entry.number);
       updateRow(rowRefs[entry.number], s);
     });
     details(selectedSnapshot);
+    if (listings) listings.show(pending, schedulePaint);
   }
+  function schedulePaint() {
+    if (!opened || scrollFrame !== null) return;
+    scrollFrame = requestAnimationFrame(function () { scrollFrame = null; refresh(); });
+  }
+  function revealSelection() {
+    if (!opened || !preview || !rowRefs[selected]) return;
+    var box = list.getBoundingClientRect(), row = rowRefs[selected].host.getBoundingClientRect();
+    if (row.top < box.top || row.bottom > box.bottom) rowRefs[selected].host.scrollIntoView({ block: 'center' });
+  }
+  if (window.addEventListener) window.addEventListener('resize', function () {
+    if (opened) requestAnimationFrame(function () { revealSelection(); schedulePaint(); });
+  });
   function legacyOpen() { var guide = document.getElementById('gwrap'); return !!(guide && guide.classList.contains('show')); }
   function open() {
     if (!api.enabled) return false;
@@ -278,6 +304,7 @@
     if (selected == null) { var current = preview ? active : api.snapshot(); selected = current.channel && current.channel.number; }
     render(); list.scrollTop = scroll;
     if (preview && !focusId && rowRefs[selected]) rowRefs[selected].host.scrollIntoView({ block: 'center' });
+    if (focusId) revealSelection();
     refresh(preview ? active : null);
     var restore = refs[focusId];
     var initial = preview && rowRefs[selected] ? rowRefs[selected].button : refs.rsV6GuideSearch;
@@ -288,6 +315,7 @@
     if (!opened) return;
     var started = now();
     focusId = panel.contains(document.activeElement) ? document.activeElement.id || '' : '';
+    if (listings) listings.show([], null);
     scroll = list.scrollTop; opened = false; clearInterval(timer); panel.hidden = true;
     if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
     scrollFrame = null;

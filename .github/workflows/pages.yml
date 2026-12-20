@@ -74,6 +74,11 @@ jobs:
           node-version: '22'
           package-manager-cache: false
 
+      - name: Check shared selection, source replenishment and visible listings
+        run: |
+          node scripts/check-release-pair.mjs
+          node scripts/sync-playback-contracts.mjs
+          node --test scripts/test-visible-guide.cjs scripts/test-playback-audit-correlation.js scripts/test-catalog-replenishment.mjs scripts/test-recreation-admission.cjs scripts/test-recreation-match-depth.cjs
       - name: Verify the guide, casting companion and active player integrations
         run: node --test companion/test/*.test.cjs scripts/test-cast-runtime.js scripts/test-nest-cast-sender.cjs scripts/test-browser-cast-sender.cjs scripts/test-built-in-cast.cjs scripts/test-v6-guide.js scripts/test-v6-watching-shell.js scripts/test-youtube-embed-runtime.js scripts/test-ok-source-recovery.js scripts/test-vimeo-embed-runtime.js
 
@@ -137,3 +142,18 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: ${{ needs.validate-ia.outputs.artifact_name }}
+
+  verify-published:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check published players, guide assets and API together
+        run: node scripts/check-release-pair.mjs --public --wait

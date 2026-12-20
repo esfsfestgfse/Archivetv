@@ -47,6 +47,11 @@
   }
   function mount() {
     dock = element('section', 'rsV6Dock', '', document.body);
+    if (preview && typeof ResizeObserver === 'function') {
+      new ResizeObserver(function () {
+        if (!dock.hidden && dock.offsetHeight) root.style.setProperty('--rs-remote-height', dock.offsetHeight + 'px');
+      }).observe(dock);
+    }
     dock.setAttribute('aria-label', 'RealSignal television controls');
     var readout = element('div', 'rsV6Readout', '', dock);
     var dial = element('div', 'rsV6Dial', '', readout);
@@ -103,7 +108,7 @@
     refs.rsV6Power.setAttribute('aria-pressed', state.state !== 'standby');
     if (refs.rsV6Mute) refs.rsV6Mute.setAttribute('aria-pressed', typeof muted !== 'undefined' && !!muted);
     var guideOpen = !!visiblePanel('gwrap');
-    refs.rsV6Guide.setAttribute('aria-expanded', guideOpen);
+    refs.rsV6Guide.setAttribute('aria-expanded', guideOpen || !!window.RealSignalGuide?.isOpen());
     if (guideWasOpen && !guideOpen && !guideWasV6) refs.rsV6Guide.focus();
     guideWasOpen = guideOpen;
     guideWasV6 = !!(window.RealSignalGuide && window.RealSignalGuide.isOpen());

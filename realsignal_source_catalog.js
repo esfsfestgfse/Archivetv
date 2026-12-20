@@ -1050,7 +1050,7 @@ async function youtubeDiscoverChannels(profile, rotation, env, options = {}) {
 async function youtubeChannelUploads(profile, rotation, env, options = {}) {
   const firstLane = options.firstLane === true;
   const key = text(env && env.YOUTUBE_API_KEY, 180);
-  const anchors = rotate(profile.youtubeChannelHandles || [], rotation).slice(0, firstLane ? 1 : (profile.youtubeChannelWindow || 2)).map((seed) => ({ seed, discovered: false }));
+  const anchors = rotate(profile.youtubeChannelHandles || [], rotation).slice(0, options.background ? 2 : firstLane ? 1 : (profile.youtubeChannelWindow || 2)).map((seed) => ({ seed, discovered: false }));
   const discoveryEnabled = profile.deepCatalog === true && options.maintenance === true && profile.youtubeChannelDiscoveryOnMaintenance !== false;
   const discovery = discoveryEnabled ? await youtubeDiscoverChannels(profile, rotation, env, options) : { items: [], health: { queries: 0, candidates: 0, accepted: 0 } };
   const discovered = discovery.items.map((item) => ({ seed: item.seed, discovered: true }));
@@ -1068,11 +1068,11 @@ async function youtubeChannelUploads(profile, rotation, env, options = {}) {
        older upload pages so a deep channel does not keep reopening the same
        newest fifty videos. Playlist pagination is cheap compared with
        videos.list and remains bounded to four pages per approved seed. */
-    const pageWindow = options.maintenance === true ? profile.youtubeChannelPageWindow : 1;
-    const pageStart = options.maintenance === true
+    const pageWindow = options.background ? Math.min(4, profile.youtubeChannelPageWindow || 1) : options.maintenance === true ? profile.youtubeChannelPageWindow : 1;
+    const pageStart = options.maintenance === true || options.background
       ? Math.abs((Number(rotation) || 0) + seed.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0)) % pageWindow
       : 0;
-    const pageLimit = Math.min(4, pageStart + pageWindow);
+    const pageLimit = Math.min(4, pageStart + (options.background ? 1 : pageWindow));
     let pageToken = "";
     const pageItems = [];
     let pagesFetched = 0;
@@ -1132,7 +1132,7 @@ async function youtube(profile, rotation, env, options = {}) {
      In that case maintenance search only burns quota and invites unrelated
      fan uploads; the upload pages are the durable discovery source. */
   const searchEnabled = profile.youtubeSearchOnViewer !== false || (options.maintenance === true && profile.youtubeSearchOnMaintenance !== false);
-  const jobs = searchEnabled ? queries.map((query) => async () => {
+  const jobs = searchEnabled && !options.background ? queries.map((query) => async () => {
     const pageItems = [];
     let pageToken = "";
     let totalResults = 0;
@@ -1590,6 +1590,7 @@ export function sourceRefreshTasks(body, env, rotation = 0, options = {}) {
   if (profile.derivedCatalogOnly) return [];
   // Workshop PeerTube details can exceed the foreground budget. Use the
   // maintenance budget only for that provider during catalog refreshes.
+  if (options.background) return providers(profile, rotation, env, options);
   if (profile.profileKey === "workshop" && !options.maintenance) {
     const otherTasks = providers(profile, rotation, env, { ...options, disabledProviders: [...(options.disabledProviders || []), "peertube"] });
     const peerTasks = providers({ ...profile, providers: ["peertube"] }, rotation, env, { ...options, maintenance: true });

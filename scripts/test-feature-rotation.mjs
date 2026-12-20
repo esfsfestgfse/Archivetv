@@ -23,7 +23,7 @@ async function open(profileKey, rotation, recentIds) {
 }
 
 for (const [profileKey, minimum, modern] of [
-  ['film-noir-desk', 75, 24], ['horror-house', 80, 30], ['ia-war-movies', 35, 4]
+  ['film-noir-desk', 75, 24], ['horror-house', 80, 30], ['ia-war-movies', 65, 25]
 ]) {
   const rows = reviewedWarFilms(profileKey) || featureEditions(profileKey);
   const key = item => profileKey === 'film-noir-desk' ? policy.noirFilmKey(item)
@@ -33,7 +33,7 @@ for (const [profileKey, minimum, modern] of [
     const profile = sourceProfile({ profileKey });
     assert.ok(rows.length >= minimum);
     assert.ok(rows.filter(x => x.year >= 2000).length >= modern);
-    assert.ok(rows.some(x => x.year >= 2020 || profileKey === 'ia-war-movies' && x.year >= 2010));
+    assert.ok(rows.some(x => x.year >= 2020));
     assert.ok(rows.some(x => x.year < 1970));
     assert.ok(rows.some(x => x.year >= 1980 && x.year < 2000));
     assert.equal(new Set(rows.map(key)).size, rows.length);
@@ -107,4 +107,46 @@ test('the measured 624 route and the saved download only recover the same file',
   assert.equal(policy.archiveWarMirror({...film,url:film.url+'.other'}),null);
   assert.equal(policy.archiveWarMirror({...film,provider:'YouTube'}),null);
   assert.equal(policy.archiveWarMirror({...film,type:'audio'}),null);
+});
+
+test('624 spreads modern decades through the rotation and keeps siblings from one Archive item distinct', async () => {
+  const rows = reviewedWarFilms('ia-war-movies');
+  const movies = rows.filter(row => row.year >= 2000);
+  assert.ok(movies.length >= 25);
+  assert.equal(new Set(rows.map(row => row.url)).size, rows.length);
+  for (const row of rows) {
+    assert.equal(row.provider, 'Internet Archive');
+    assert.match(new URL(row.url).hostname, /(^|\.)archive\.org$/);
+  }
+  // Even if the input arrives grouped by decade, the viewer gets a mix.
+  const sorted = rows.slice().sort((a,b) => a.year - b.year);
+  const ordered = policy.balanceWarFilmEras(sorted);
+  assert.equal(new Set(ordered).size, rows.length);
+  assert.deepEqual(new Set(ordered.filter(x=>x.year>=2000).slice(0,3).map(x=>Math.floor(x.year/10))), new Set([200,201,202]));
+  for (let i=0; i+10<=ordered.length; i+=10) {
+    const recent = ordered.slice(i,i+10).filter(row=>row.year>=2000).length;
+    assert.ok(recent>=3 && recent<=6, 'modern and classic features throughout, including at '+i);
+  }
+  const first = movies.find(row=>movies.some(other=>row!==other && row.sourceUrl===other.sourceUrl));
+  assert.ok(first);
+  const siblings = movies.filter(row=>row!==first && row.sourceUrl===first.sourceUrl);
+  const response = await open('ia-war-movies',1,rows.filter(x=>!siblings.includes(x)).map(x=>x.id));
+  assert.equal(response.unseenCatalogItems,siblings.length);
+  assert.ok(response.items.every(row=>siblings.some(x=>x.id===row.id && x.url===row.url)));
+  assert.equal(qualifySourceItem(sourceProfile({profileKey:'ia-war-movies'}),{...first,url:siblings[0].url}),null);
+});
+
+test('624 can retry a measured direct route only at its own IA file', () => {
+  const rows = reviewedWarFilms('ia-war-movies');
+  const targets = rows.filter(row => row.id.startsWith('ia-war:film-') && !row.url.startsWith('https://archive.org/'));
+  assert.ok(targets.length > 0);
+  for (const film of targets) {
+    const backup = policy.archiveWarMirror(film);
+    assert.equal(backup.preferPrimary,true);
+    assert.equal(backup.url,film.url.replace(/^https:\/\/[^/]+\/\d+\/items\//,'https://archive.org/download/'));
+    assert.equal(backup.identifier, decodeURIComponent(backup.url.slice('https://archive.org/download/'.length)).replace('/', '::'));
+    assert.equal(policy.archiveWarMirror({...film,sourceUrl:'https://archive.org/details/wrong'}),null);
+    assert.equal(policy.archiveWarMirror({...film,url:film.url.replace('.us.archive.org/','.example.com/')}),null);
+    assert.equal(policy.archiveWarMirror({...film,url:backup.url}),null);
+  }
 });

@@ -95,6 +95,16 @@
   function archiveWarMirror(item) {
     // The generic redirect missed the player deadline. Only race the exact
     // same file, including on dials that retained the original download URL.
+    // A collection has many siblings. Derive the fallback from this exact
+    // verified media path, never the parent item's default movie.
+    if (item?.provider === 'Internet Archive' && item.type === 'video' && /^ia-war:film-/.test(item.id)) {
+      var match = /^https:\/\/(?:ia|dn)\d+\.us\.archive\.org\/\d+\/items\/([\w.-]+)\/([^?#]+)$/.exec(item.url);
+      if (!match || item.sourceUrl !== 'https://archive.org/details/' + match[1]) return null;
+      try {
+        return { identifier:match[1] + '::' + decodeURIComponent(match[2]),
+          url:'https://archive.org/download/' + match[1] + '/' + match[2], preferPrimary:true };
+      } catch (_) { return null; }
+    }
     var source = ridgeSource;
     if (item?.id === 'ia-war:' + source && item.provider === 'Internet Archive' && item.type === 'video') {
       var file = 'Hacksaw.Ridge.2016.1080P.Remux.Bluray.Shafilm.mp4';
@@ -1180,6 +1190,33 @@
     // A lone undated upload should not take the fourth slot every time.
     return out.concat(uncredited, played);
   }
+  // Keep 624's modern releases interleaved even late in the catalog. The
+  // caller has already shuffled the unseen and watched pools separately.
+  function archiveWarOrder(eras) {
+    var decades = new Map();
+    eras[0].forEach(function(item) {
+      var decade = Math.floor(item.year / 10);
+      if (!decades.has(decade)) decades.set(decade, []);
+      decades.get(decade).push(item);
+    });
+    var modern = interleaveWarEras(Array.from(decades.values()));
+    var classics = interleaveWarEras(eras.slice(1));
+    if (!modern.length) return classics;
+    var total = classics.length + modern.length, result = [], next = 0;
+    modern.forEach(function(item, i) {
+      var slot = Math.floor(i * total / modern.length);
+      while (result.length < slot) result.push(classics[next++]);
+      result.push(item);
+    });
+    return result.concat(classics.slice(next));
+  }
+  function interleaveWarEras(eras) {
+    var result = [];
+    for (var i = 0; eras.some(function(group) { return i < group.length; }); i++) {
+      eras.forEach(function(group) { if (i < group.length) result.push(group[i]); });
+    }
+    return result;
+  }
   function balanceWarFilmEras(items) {
     var eras = [[], [], [], []], unknown = [];
     items.forEach(function(item) {
@@ -1188,10 +1225,8 @@
       var era = year >= 2000 ? 0 : year >= 1980 ? 2 : year >= 1939 ? 1 : 3;
       eras[era].push(item);
     });
-    var balanced = [], depth = Math.max.apply(null, eras.map(function(era) { return era.length; }));
-    for (var index = 0; index < depth; index++) {
-      eras.forEach(function(era) { if (index < era.length) balanced.push(era[index]); });
-    }
+    var archive = items.length && String(items[0]?.id || '').startsWith('ia-war:');
+    var balanced = archive ? archiveWarOrder(eras) : interleaveWarEras(eras);
     // A long black leader plus a cold redirect made this edition a poor
     // opener. Preserve it as the immediate, preloaded Next selection.
     if (balanced.length > 1 && balanced[0].id === 'ia-war:' + ridgeSource) {

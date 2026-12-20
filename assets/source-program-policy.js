@@ -30,6 +30,7 @@
   }
   // Reviewed release identities for these exact public uploads.
   var reviewedNoirWorks = {
+    'yt:-MQO_SWiJ0k': '1953:bluegardenia',
     'yt:1HrMID5Sm_0': '2022:marlowe',
     'yt:5r4H3CAMeJg': '1955:bigcombo',
     'yt:PKNXaoVfQhI': '1955:bigcombo',
@@ -90,7 +91,18 @@
     });
     return ages;
   }
+  var ridgeSource = 'hacksaw.-ridge.-2016.1080-p.-remux.-bluray.-shafilm';
   function archiveWarMirror(item) {
+    // The generic redirect missed the player deadline. Only race the exact
+    // same file, including on dials that retained the original download URL.
+    var source = ridgeSource;
+    if (item?.id === 'ia-war:' + source && item.provider === 'Internet Archive' && item.type === 'video') {
+      var file = 'Hacksaw.Ridge.2016.1080P.Remux.Bluray.Shafilm.mp4';
+      var download = 'https://archive.org/download/' + source + '/' + file;
+      var direct = 'https://dn800309.us.archive.org/0/items/' + source + '/' + file;
+      if (item.url !== download && item.url !== direct) return null;
+      return { identifier:source + '::' + file, url:item.url === direct ? download : direct };
+    }
     var filePath = '/8/items/the-last-hunter/The%20Last%20Hunter.mp4';
     if (item?.id !== 'ia-war:the-last-hunter' || item?.provider !== 'Internet Archive' ||
         item?.type !== 'video' || item.url !== 'https://ia903202.us.archive.org' + filePath) return null;
@@ -1175,6 +1187,11 @@
     var balanced = [], depth = Math.max.apply(null, eras.map(function(era) { return era.length; }));
     for (var index = 0; index < depth; index++) {
       eras.forEach(function(era) { if (index < era.length) balanced.push(era[index]); });
+    }
+    // A long black leader plus a cold redirect made this edition a poor
+    // opener. Preserve it as the immediate, preloaded Next selection.
+    if (balanced.length > 1 && balanced[0].id === 'ia-war:' + ridgeSource) {
+      [balanced[0], balanced[1]] = [balanced[1], balanced[0]];
     }
     return balanced.concat(unknown);
   }

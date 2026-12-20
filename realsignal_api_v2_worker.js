@@ -26,7 +26,7 @@ import { IA_CANONICAL_PILOT_MANIFESTS } from "./ia_canonical_pilot_manifest.js";
 
 const API_PREFIX = "/api/v2";
 const V3_PREFIX = "/api/v3";
-const PLAYER_BUILD = "7.7.1";
+const PLAYER_BUILD = "7.7.2";
 const V3_RELEASE = "7.0.0";
 const IA_PREPARED_START_CHANNELS = new Map(CH.filter(ch => !ch.source).map(ch => [String(ch.num), ch.audio ? "audio" : "movies"]));
 const IA_PREPARED_START_MAX_ITEMS = 96;

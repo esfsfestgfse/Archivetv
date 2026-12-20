@@ -87,3 +87,24 @@ test('alternate Horror House headlines share one release and watch record', () =
   assert.equal(policy.sourceProgramSeats(rows).length,1);
   assert.equal(policy.sourceProgramNext(rows,rows[0].id,[rows[0].id],[],1,false),-1);
 });
+
+test('a live undated upload does not reopen The Blue Gardenia', () => {
+  const upload = {id:'yt:-MQO_SWiJ0k',title:'The Blue Gardenia | Classic Film Noir | Full Movie HD'};
+  const film = featureEditions('film-noir-desk').find(item=>item.id==='yt:-CK1T_EV4fw');
+  assert.equal(policy.noirFilmKey(upload),'noir:1953:bluegardenia');
+  assert.equal(policy.noirFilmSeats([film,upload]).length,1);
+  assert.ok(policy.noirFilmRecent([film,upload],[upload.id]).has(policy.noirFilmKey(film)));
+});
+
+test('the measured 624 route and the saved download only recover the same file', () => {
+  const film = reviewedWarFilms('ia-war-movies').find(row=>row.title==='Hacksaw Ridge (2016)');
+  const other = reviewedWarFilms('ia-war-movies').find(row=>row.year===1943);
+  assert.deepEqual(policy.balanceWarFilmEras([film,other]),[other,film]);
+  assert.deepEqual(policy.balanceWarFilmEras([film]),[film]);
+  const backup = policy.archiveWarMirror(film);
+  assert.equal(backup.url,'https://archive.org/download/'+backup.identifier.replace('::','/'));
+  assert.equal(policy.archiveWarMirror({...film,url:backup.url}).url,film.url);
+  assert.equal(policy.archiveWarMirror({...film,url:film.url+'.other'}),null);
+  assert.equal(policy.archiveWarMirror({...film,provider:'YouTube'}),null);
+  assert.equal(policy.archiveWarMirror({...film,type:'audio'}),null);
+});

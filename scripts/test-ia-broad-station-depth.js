@@ -1203,22 +1203,31 @@ test('564 admits whole noir features, with one ready seat per work and alternate
   const response=await worker.fetch(request([]),env,{waitUntil(){}});
   assert.equal(response.status,200);
   const payload=await response.json();
-  assert.equal(payload.items.length,3,'one Big Combo seat and both release years of D.O.A.');
-  assert.equal(payload.candidateItems.length,5,'keep all valid delivery routes');
-  assert.equal(payload.playableCatalogDepth,3,'depth measures distinct features');
+  const policy=require('../assets/source-program-policy.js');
+  const {featureEditions}=await import('../source_feature_catalog.js');
+  const editions=featureEditions(profile.profileKey);
+  const depth=policy.noirFilmSeats([...editions,...candidates.slice(5)]).length;
+  assert.equal(payload.items.length,5);
+  assert.equal(policy.noirFilmSeats(payload.items).length,5);
+  assert.equal(payload.candidateItems.length,editions.length+5,'keep all valid delivery routes');
+  assert.equal(payload.playableCatalogDepth,depth,'depth measures distinct features');
   const nextResponse=await worker.fetch(request([candidates[5].id]),env,{waitUntil(){}});
   assert.equal(nextResponse.status,200);
-  assert.deepEqual((await nextResponse.json()).items.map(item=>item.id),[candidates[8].id,candidates[9].id],
-    'the API serves the two unseen works before replaying any Big Combo route');
+  const nextCatalog=await nextResponse.json();
+  assert.equal(nextCatalog.unseenCatalogItems,depth-1);
+  assert.deepEqual(nextCatalog.candidateItems.filter(item=>item.id.includes('noir-')).map(item=>item.id).sort(),
+    [candidates[8].id,candidates[9].id],'keep both D.O.A. films and suppress every Big Combo route');
   const guide=await worker.fetch(new Request('https://api.example/api/v3/guide?channel=564'),env,{waitUntil(){}});
   assert.equal(guide.status,200);
-  assert.equal((await guide.json()).items.length,3,'the guide also exposes one seat per feature');
+  const listing=await guide.json();
+  assert.equal(listing.catalogDepth,depth);
+  assert.equal(policy.noirFilmSeats(listing.items).length,listing.items.length);
 
   for(const name of ['the_dial_desktop.html','the_dial_mobile.html']){
     const html=fs.readFileSync(path.join(root,name),'utf8');
     const store=new Map(), scope={window:{RealSignalSourcePrograms:require('../assets/source-program-policy.js')},
       V2_SOURCE_READY_BUFFER:5,v2Rejected:()=>[],v2Recent:key=>store.get('v2recent:'+key)||[],store:{get:(key,fallback)=>store.get(key)||fallback,set:(key,value)=>store.set(key,value)}};
-    for(const prefix of ['function v2SourceProgramAllowed(', 'function v2PruneSourcePrograms(', 'function v2Remember(', 'function v2NoirNext(', 'function v2NextFreshIndex(', 'function v2NoirCatalogOrder(', 'function v2CatalogOrder(']){
+    for(const prefix of ['function v2SourceProgramAllowed(', 'function v2PruneSourcePrograms(', 'function v2Remember(', 'function v2Shuffle(', 'function v2NoirNext(', 'function v2NextFreshIndex(', 'function v2NoirCatalogOrder(', 'function v2CatalogOrder(']){
       const start=html.indexOf(prefix);
       const end=prefix.startsWith('function v2Noir')?html.indexOf('\n}',start)+2:html.indexOf('\n',start);
       vm.runInNewContext(html.slice(start,end),scope);
@@ -1227,7 +1236,8 @@ test('564 admits whole noir features, with one ready seat per work and alternate
     scope.v2PruneSourcePrograms(profile,state);
     assert.equal(state.items.length,5,name+' purges retained documentaries and lists');
     const ordered=scope.v2CatalogOrder(profile.name,state.items,profile.profileKey);
-    assert.deepEqual(Array.from(ordered,item=>item.id),[5,8,9,6,7].map(i=>candidates[i].id),name+' orders distinct seats before alternate routes');
+    assert.deepEqual(Array.from(ordered.slice(0,3),item=>item.id).sort(),[5,8,9].map(i=>candidates[i].id),name+' orders distinct seats before alternate routes');
+    assert.deepEqual(Array.from(ordered.slice(3),item=>item.id),[6,7].map(i=>candidates[i].id));
     scope.v2Remember(profile.name,candidates[5]);
     const next=scope.v2NextFreshIndex(profile,state,candidates[5].id);
     assert.equal(state.items[next]?.id,candidates[8].id,name+' skips other routes to the feature just watched');
@@ -1362,7 +1372,11 @@ test('564 Worker SQLite writes real IDs and suppresses inactive editions on retu
     await open({playedIds:[played,comboWork,'yt:missing-foreign-key',doaOriginal]});
     assert.deepEqual(sql.prepare('SELECT program_id FROM channel_freshness ORDER BY program_id').all().map(row=>row.program_id),
       [played,doaOriginal].sort(),'only real provider IDs reach the freshness table');
-    assert.equal(initial.catalogDepth,7,'four reviewed features, Big Combo and two distinct D.O.A. works');
+    const {featureEditions}=await import('../source_feature_catalog.js');
+    const additions=featureEditions(profile.profileKey);
+    const addedKeys=new Set(additions.map(require('../assets/source-program-policy.js').noirFilmKey));
+    addedKeys.delete('noir:1950:doa');
+    assert.equal(initial.catalogDepth,7+addedKeys.size,'count the original seven and only distinct supplemental features');
     assert.deepEqual(initial.candidateItems.filter(row=>noirComboIds.includes(row.id)).map(row=>row.id).sort(),noirComboIds.slice().sort());
     for(const row of initial.candidateItems.filter(row=>row.id in noirYears))assert.equal(Number(row.year),noirYears[row.id]);
 
@@ -1372,12 +1386,13 @@ test('564 Worker SQLite writes real IDs and suppresses inactive editions on retu
     }
     const returning=await open();
     const forbidden=new Set([...noirComboIds,doaOriginal,'yt:doa1950-alt']);
-    assert.ok(returning.items.some(row=>row.id==='yt:doa1988'&&Number(row.year)===1988),'separate remake remains fresh');
+    assert.ok(returning.candidateItems.some(row=>row.id==='yt:doa1988'&&Number(row.year)===1988),'separate remake remains fresh');
     assert.ok(returning.items.length>0);
     for(const row of [...returning.items,...returning.candidateItems]){
       assert.ok(!forbidden.has(row.id),'inactive originals suppress '+row.id+' from a fresh dial');
     }
-    assert.equal(returning.candidateItems.length,5,'only the five unseen works are available to the fresh dial');
+    assert.equal(returning.unseenCatalogItems,initial.catalogDepth-2,'both played works stay out across all routes');
+    assert.equal(returning.candidateItems.filter(row=>!additions.some(x=>x.id===row.id)).length,5,'five original unseen works remain');
   }finally{sql.close();}
 });
 

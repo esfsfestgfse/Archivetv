@@ -12,6 +12,8 @@ on:
       - 'assets/sports-programs.js'
       - 'realsignal_api_rate_limit.js'
       - 'realsignal_source_catalog.js'
+      - 'source_feature_catalog.js'
+      - 'scripts/test-feature-rotation.mjs'
       - 'assets/source-program-policy.js'
       - 'assets/peertube-media.js'
       - 'vimeo_catalog.js'
@@ -69,7 +71,7 @@ jobs:
         run: |
           node scripts/check-release-pair.mjs
           node scripts/sync-playback-contracts.mjs
-          node --test scripts/test-visible-guide.cjs scripts/test-playback-audit-correlation.js scripts/test-catalog-replenishment.mjs scripts/test-recreation-admission.cjs scripts/test-recreation-match-depth.cjs
+          node --test scripts/test-feature-rotation.mjs scripts/test-visible-guide.cjs scripts/test-playback-audit-correlation.js scripts/test-catalog-replenishment.mjs scripts/test-recreation-admission.cjs scripts/test-recreation-match-depth.cjs
       - name: Validate V3 API boundary
         run: |
           node scripts/check-v2-api-contract.js

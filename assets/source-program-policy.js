@@ -30,6 +30,7 @@
   }
   // Reviewed release identities for these exact public uploads.
   var reviewedNoirWorks = {
+    'yt:1HrMID5Sm_0': '2022:marlowe',
     'yt:5r4H3CAMeJg': '1955:bigcombo',
     'yt:PKNXaoVfQhI': '1955:bigcombo',
     'yt:iIkCXF9Y4ow': '1955:bigcombo',
@@ -932,6 +933,21 @@
     'yt:gRet96jLR8o': 2015, // SXSW world premiere, Lamb.
   };
 
+  // These publisher titles omit the original credit or advertise the cast.
+  // Preserve both delivery routes for The Terror under one viewing history.
+  var horrorCredits = {
+    'yt:_B4mPKYppfM': 'The Terror (1963)',
+    'yt:y-MB5a9F6PA': 'The Terror (1963)',
+    'yt:344EzgdPvM8': 'Whispers (2015)',
+    'yt:7CotITET2Qk': 'Attack of the Giant Leeches (1959)',
+    'yt:C9mhagpLe6g': 'Freshwater (2016)',
+    'yt:EJizyBez6A0': 'Nightmare (1964)',
+    'yt:F4c0mAYztlI': 'True Bloodthirst (2012)',
+    'yt:m1Ac8roRanQ': 'Ogre (2008)',
+    'yt:w0LtJZFAprY': 'Dark Haul (2014)',
+    'yt:wtGPmxtcVT8': 'Deadly Descent (2013)',
+  };
+
   function sourceProgram(profileKey, item) {
     if (!item || !sourceProgramRotation(profileKey)) return item;
     var reviewed = reviewedCartoon(profileKey,item);
@@ -943,6 +959,9 @@
     if (profileKey === 'christmas-cartoon-club') {
       var edition = christmasEdition(item);
       if (edition) return { ...item, sourceProgramKey: edition.key, seriesTitle: edition.key.includes('rudolph') ? 'Rudolph' : item.seriesTitle };
+    }
+    if (profileKey === 'horror-house' && Object.prototype.hasOwnProperty.call(horrorCredits,item.id)) {
+      item = { ...item, title: horrorCredits[item.id] + ' | Full Movie | Horror Film' };
     }
     var title = clean(item.title).trim();
     if (profileKey === 'black-stage') {
@@ -1125,6 +1144,26 @@
   function warFilmProfile(key) {
     return /^(?:ok|youtube|ia)-war-movies$/.test(String(key || ''));
   }
+  // The shuffled or rotated input decides which title leads each era.
+  // Only interleave unseen titles. A missing release credit is never a modern release.
+  function balanceFilmEras(items, age) {
+    var eras = [[], [], []], uncredited = [], played = [];
+    items.forEach(function(item) {
+      if (age && age(item) !== Number.MAX_SAFE_INTEGER) { played.push(item); return; }
+      var year = Number(item.releaseYear);
+      if (!Number.isInteger(year) || year < 1900) { uncredited.push(item); return; }
+      var era = year >= 2000 ? 0 : year < 1980 ? 1 : 2;
+      eras[era].push(item);
+    });
+    var first = Number(items[0]?.releaseYear);
+    if (first >= 1900 && first < 1980) eras.unshift(eras.splice(1, 1)[0]);
+    var out = [], depth = Math.max.apply(null, eras.map(function(rows) { return rows.length; }));
+    for (var i = 0; i < depth; i++) {
+      eras.forEach(function(rows) { if (i < rows.length) out.push(rows[i]); });
+    }
+    // A lone undated upload should not take the fourth slot every time.
+    return out.concat(uncredited, played);
+  }
   function balanceWarFilmEras(items) {
     var eras = [[], [], [], []], unknown = [];
     items.forEach(function(item) {
@@ -1139,7 +1178,7 @@
     }
     return balanced.concat(unknown);
   }
-  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveJazzMaster:archiveJazzMaster, archiveMusicProgramKey:archiveMusicProgramKey, archiveProgramOpening:archiveProgramOpening, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
+  return {allow:allow, okTVTitleEvidence:okTVTitleEvidence, okTVIdentityAllowed:okTVIdentityAllowed, canonicalOKCuratedProgram:canonicalOKCuratedProgram, archiveMusicProgramAllowed:archiveMusicProgramAllowed, archiveMusicProgramTitle:archiveMusicProgramTitle, archiveJazzMaster:archiveJazzMaster, archiveMusicProgramKey:archiveMusicProgramKey, archiveProgramOpening:archiveProgramOpening, archiveHolidayProgramAllowed:archiveHolidayProgramAllowed, archiveHolidayProgramKey:archiveHolidayProgramKey, warFilmProfile:warFilmProfile, balanceWarFilmEras:balanceWarFilmEras, balanceFilmEras:balanceFilmEras, archiveWarMirror:archiveWarMirror, documentaryPilot:documentaryPilot,
     sourceProgram:sourceProgram, sourceProgramRotation:sourceProgramRotation, sourceProgramAges:sourceProgramAges, sourceProgramSeats:sourceProgramSeats, sourceProgramNext:sourceProgramNext,
     cartoonEpisode:cartoonEpisode, reviewedCartoon:reviewedCartoon, cartoonCatalog:cartoonCatalog, cartoonShelf:cartoonShelf,
     christmasEdition:christmasEdition, cartoonNext:cartoonNext, completeCartoonCatalog:completeCartoonCatalog,

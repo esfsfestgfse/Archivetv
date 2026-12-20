@@ -9,7 +9,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.7.0</title>
+<title>REALSIGNAL · Retro Cable 7.7.1</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
@@ -1682,15 +1682,15 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
 @media(prefers-reduced-motion:reduce){.sports-screen *,.wx-screen *,.wr-cabinet *{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 </style>
 <link rel="stylesheet" href="assets/guide-overhaul.css">
-<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.7.0">
-<link rel="stylesheet" href="assets/v6-guide.css?v=7.7.0">
+<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.7.1">
+<link rel="stylesheet" href="assets/v6-guide.css?v=7.7.1">
 <script src="assets/commercial-scheduler.js?v=7.0.0"></script>
 <script src="assets/fast-catalog.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-networks.css?v=7.0.0">
 <script src="assets/weather-networks.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-local.css?v=7.0.0">
 <script src="assets/weather-local.js?v=7.0.0"></script>
-<script src="assets/source-program-policy.js?v=7.6.88"></script>
+<script src="assets/source-program-policy.js?v=7.7.1"></script>
 <script src="assets/peertube-media.js?v=7.0.0"></script>
 </head>
 <body>
@@ -1703,7 +1703,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.7.0-desktop-retro-cable";
+window.__ATV_BUILD="7.7.1-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -9735,12 +9735,15 @@ function v2NoirCatalogOrder(key,items){
   var routes=items.filter(function(item){return rejected.indexOf(String(item.id||""))<0;});
   function age(item){return seen.get(policy.noirFilmKey(item))??seen.get(item.id)??Number.MAX_SAFE_INTEGER;}
   routes.sort(function(a,b){return age(b)-age(a);});
-  var seats=policy.noirFilmSeats(routes), primary=new Set(seats);
+  var seats=policy.noirFilmSeats(routes);
+  var fresh=seats.filter(function(item){return age(item)===Number.MAX_SAFE_INTEGER;});
+  seats=policy.balanceFilmEras(v2Shuffle(fresh)).concat(seats.slice(fresh.length));
+  var primary=new Set(seats);
   store.set("v2shelf:"+key,seats.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return item.id;}));
   // Keep alternate provider routes behind the distinct ready programs.
   return seats.concat(routes.filter(function(item){return !primary.has(item);}));
 }
-function v2CatalogOrder(key,items,profileKey){if(profileKey==="film-noir-desk")return v2NoirCatalogOrder(key,items);var policy=typeof window!=="undefined"&&window.RealSignalSourcePrograms;if(policy?.sourceProgramRotation?.(profileKey)){var ages=policy.sourceProgramAges(items,v2Recent(key)), rejected=new Set(v2Rejected(key));var eligible=v2Shuffle(items).filter(function(item){return !rejected.has(item.id);});function age(item){return ages.get(item.sourceProgramKey)??ages.get(item.id)??Number.MAX_SAFE_INTEGER;}return eligible.sort(function(a,b){return age(b)-age(a);});}if(/^NASCAR Classics$/i.test(String(key))&&typeof window!=="undefined"&&window.RealSignalSports){var recentSports=v2Recent(key);items=window.RealSignalSports.select(items,{channel:"nascar-classics",count:items.length,history:window.RealSignalSports.history(items,recentSports.slice().reverse()),seenKeys:recentSports.filter(function(x){return /^sports:/.test(x);})});}var recent=v2Recent(key),rejected=v2Rejected(key),shelf=v2Shelf(key),fresh=[],played=[];items.filter(function(item){return rejected.indexOf(String(item&&item.id||""))<0;}).forEach(function(item){(recent.indexOf(String(item.id||""))>=0?played:fresh).push(item);});if(typeof window!=="undefined"&&window.RealSignalSourcePrograms?.warFilmProfile?.(profileKey))return v2WarFilmOrder(key,fresh,played);if(/^OK(?: |Cartoon)/.test(key)&&window.RealSignalOKEmbed){var identities=store.get("v2recentPrograms:"+key,[]),series=store.get("v2recentSeries:"+key,[]);series=Array.isArray(series)?series:[];var unseen=fresh.filter(function(item){return !Array.isArray(identities)||identities.indexOf(window.RealSignalOKEmbed.programKey(item))<0&&(!item.musicVerified||identities.indexOf(item.identityReference)<0);}),pool=unseen.length?unseen:fresh.concat(played),newShows=pool.filter(function(item){var id=item&&!item.musicVerified&&item.seriesId?String(item.seriesId):"";return !id||series.indexOf(id)<0;}),oldShows=pool.filter(function(item){var id=item&&!item.musicVerified&&item.seriesId?String(item.seriesId):"";return id&&series.indexOf(id)>=0;}),out=window.RealSignalOKEmbed.order({intent:key==="OK Movie Channel"?"film":"television"},v2Shuffle(newShows).concat(v2Shuffle(oldShows)),store.get("v2recentArtists:"+key,[]));store.set("v2shelf:"+key,out.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return String(item.id||"");}));return out;}if(/^Vimeo (Movie|TV) Channel$/.test(key)){var out=v2Shuffle(fresh).concat(v2Shuffle(played));store.set("v2shelf:"+key,out.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return String(item.id||"");}));return out;}var order=v2Shuffle(fresh).concat(v2Shuffle(played)),cold=order.filter(function(item){return shelf.indexOf(String(item&&item.id||""))<0;}),warm=order.filter(function(item){return shelf.indexOf(String(item&&item.id||""))>=0;});if(cold.length>=Math.min(V2_SOURCE_READY_BUFFER,order.length))order=cold.concat(warm);else if(order.length>1){var previous=Number(store.get("v2offset:"+key,0))||0,step=Math.max(1,Math.min(V2_SOURCE_READY_BUFFER-1,order.length-1)),offset=(previous+step)%order.length;store.set("v2offset:"+key,offset);order=order.slice(offset).concat(order.slice(0,offset));}if(order.length)store.set("v2shelf:"+key,order.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return String(item&&item.id||"");}));return order;}
+function v2CatalogOrder(key,items,profileKey){if(profileKey==="film-noir-desk")return v2NoirCatalogOrder(key,items);var policy=typeof window!=="undefined"&&window.RealSignalSourcePrograms;if(policy?.sourceProgramRotation?.(profileKey)){var ages=policy.sourceProgramAges(items,v2Recent(key)), rejected=new Set(v2Rejected(key));var eligible=v2Shuffle(items).filter(function(item){return !rejected.has(item.id);});function age(item){return ages.get(item.sourceProgramKey)??ages.get(item.id)??Number.MAX_SAFE_INTEGER;}eligible.sort(function(a,b){return age(b)-age(a);});return profileKey==="horror-house"?policy.balanceFilmEras(eligible,age):eligible;}if(/^NASCAR Classics$/i.test(String(key))&&typeof window!=="undefined"&&window.RealSignalSports){var recentSports=v2Recent(key);items=window.RealSignalSports.select(items,{channel:"nascar-classics",count:items.length,history:window.RealSignalSports.history(items,recentSports.slice().reverse()),seenKeys:recentSports.filter(function(x){return /^sports:/.test(x);})});}var recent=v2Recent(key),rejected=v2Rejected(key),shelf=v2Shelf(key),fresh=[],played=[];items.filter(function(item){return rejected.indexOf(String(item&&item.id||""))<0;}).forEach(function(item){(recent.indexOf(String(item.id||""))>=0?played:fresh).push(item);});if(typeof window!=="undefined"&&window.RealSignalSourcePrograms?.warFilmProfile?.(profileKey))return v2WarFilmOrder(key,fresh,played);if(/^OK(?: |Cartoon)/.test(key)&&window.RealSignalOKEmbed){var identities=store.get("v2recentPrograms:"+key,[]),series=store.get("v2recentSeries:"+key,[]);series=Array.isArray(series)?series:[];var unseen=fresh.filter(function(item){return !Array.isArray(identities)||identities.indexOf(window.RealSignalOKEmbed.programKey(item))<0&&(!item.musicVerified||identities.indexOf(item.identityReference)<0);}),pool=unseen.length?unseen:fresh.concat(played),newShows=pool.filter(function(item){var id=item&&!item.musicVerified&&item.seriesId?String(item.seriesId):"";return !id||series.indexOf(id)<0;}),oldShows=pool.filter(function(item){var id=item&&!item.musicVerified&&item.seriesId?String(item.seriesId):"";return id&&series.indexOf(id)>=0;}),out=window.RealSignalOKEmbed.order({intent:key==="OK Movie Channel"?"film":"television"},v2Shuffle(newShows).concat(v2Shuffle(oldShows)),store.get("v2recentArtists:"+key,[]));store.set("v2shelf:"+key,out.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return String(item.id||"");}));return out;}if(/^Vimeo (Movie|TV) Channel$/.test(key)){var out=v2Shuffle(fresh).concat(v2Shuffle(played));store.set("v2shelf:"+key,out.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return String(item.id||"");}));return out;}var order=v2Shuffle(fresh).concat(v2Shuffle(played)),cold=order.filter(function(item){return shelf.indexOf(String(item&&item.id||""))<0;}),warm=order.filter(function(item){return shelf.indexOf(String(item&&item.id||""))>=0;});if(cold.length>=Math.min(V2_SOURCE_READY_BUFFER,order.length))order=cold.concat(warm);else if(order.length>1){var previous=Number(store.get("v2offset:"+key,0))||0,step=Math.max(1,Math.min(V2_SOURCE_READY_BUFFER-1,order.length-1)),offset=(previous+step)%order.length;store.set("v2offset:"+key,offset);order=order.slice(offset).concat(order.slice(0,offset));}if(order.length)store.set("v2shelf:"+key,order.slice(0,V2_SOURCE_READY_BUFFER).map(function(item){return String(item&&item.id||"");}));return order;}
 function v2RightsOkay(value,provider,item){if(provider==="NASCAR Classics")return !!item&&!iaSchoolSportsProgram(item)&&item.officialReplay===true&&item.verification==="hls-vod-segment"&&Number(item.duration)>=3600&&/^https:\/\/va\.aws\.nascar\.com\/[^?#]+\.m3u8(?:[?]|$)/.test(String(item.url||""))&&/^https:\/\/classics\.nascar\.com\/video\/[A-Za-z0-9_~-]+$/.test(String(item.sourceUrl||""));var s=v2Text(value).toLowerCase();if(provider==="YouTube")return true;if(/vimeo|ok\.ru/i.test(String(provider||""))&&item&&item.embedAllowed===true)return true;if(!s||/unknown|all rights reserved/i.test(s))return false;return /creative commons|public domain|no known copyright|not aware of any.*copyright restriction|no known restriction|cc[- ]?(by|0|nc|sa)|attribution|free culture|unlicense|government work|copyright free/i.test(s);}
 function v2AspectRatio(value){if(value==null)return 0;if(Array.isArray(value)){for(var i=0;i<value.length;i++){var found=v2AspectRatio(value[i]);if(found)return found;}return 0;}if(typeof value==="number")return isFinite(value)&&value>0?value:0;if(typeof value==="string"){var pair=value.match(/(\d+(?:\.\d+)?)\s*[:x\/]\s*(\d+(?:\.\d+)?)/i);if(pair&&Number(pair[2]))return Number(pair[1])/Number(pair[2]);var widthAttr=value.match(/\bwidth\s*=\s*["']?(\d+(?:\.\d+)?)/i),heightAttr=value.match(/\bheight\s*=\s*["']?(\d+(?:\.\d+)?)/i);if(widthAttr&&heightAttr&&Number(heightAttr[1]))return Number(widthAttr[1])/Number(heightAttr[1]);var numeric=Number(value);return isFinite(numeric)&&numeric>0?numeric:0;}if(typeof value==="object"){var direct=v2AspectRatio(value.aspectRatio);if(direct)return direct;var width=Number(value.width||value.embedWidth||0),height=Number(value.height||value.embedHeight||0);if(width>0&&height>0)return width/height;var embedded=v2AspectRatio(value.embedHtml||value.html);if(embedded)return embedded;var fileRatio=v2AspectRatio(value.files);if(fileRatio)return fileRatio;var playlistRatio=v2AspectRatio(value.streamingPlaylists);if(playlistRatio)return playlistRatio;var thumb=value.thumbnails&&value.thumbnails[0];if(thumb)return v2AspectRatio(thumb);}return 0;}
 function v2Landscape(item){return v2AspectRatio(item)>=1.2;}
@@ -9843,7 +9846,8 @@ async function v2LoadProfile(ch,profile,my,force=false){
   var pilot=profile.profileKey==="documentary-desk"?v2DocumentaryPilot(profile):null;
   // Refill old war shelves once from the viewer-specific catalog.
   var warCatalog=window.RealSignalSourcePrograms?.warFilmProfile?.(profile.profileKey);
-  var catalogKey="v2source:"+key+(pilot?":direct-pilot":warCatalog?":personal-era":profile.profileKey==="movie-house"?":feature-catalog":"");
+  var expandedFilm=/^(?:film-noir-desk|horror-house|ia-war-movies)$/.test(profile.profileKey);
+  var catalogKey="v2source:"+key+(expandedFilm?":film-771":pilot?":direct-pilot":warCatalog?":personal-era":profile.profileKey==="movie-house"?":feature-catalog":"");
   v2PruneSourcePrograms(profile,state);
 
   var isOK=/^ok-/.test(profile.profileKey),isVimeo=/^vimeo-/.test(profile.profileKey);
@@ -10076,7 +10080,7 @@ function warmArchiveWarNext(ch,profile,state,currentId,my){
     iaWarmWanted[channel]=Date.now()+90000;
     var mirror=window.RealSignalSourcePrograms?.archiveWarMirror?.(next);
     stageIAMediaWarmer(ch,next,mirror?{...next,url:mirror.url}:next);
-  },450);
+  },0);
 }
 async function playArchiveWarFilm(item,ch,sl,my){
   var mirror=window.RealSignalSourcePrograms?.archiveWarMirror?.(item);
@@ -17013,14 +17017,14 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
   };
 })();
 </script>
-<script src="assets/verified-guide-client.js?v=7.7.0"></script>
+<script src="assets/verified-guide-client.js?v=7.7.1"></script>
 <script src="assets/guide-overhaul.js"></script>
-<script src="assets/playback-audit.js?v=7.7.0"></script>
+<script src="assets/playback-audit.js?v=7.7.1"></script>
 <script src="assets/release2-runtime.js?v=7.2.3"></script>
 <script src="assets/release31-runtime.js?v=7.2.3"></script>
 <script src="assets/guide-contract.js?v=7.6.82"></script>
 <script src="assets/guide-contract-client.js?v=7.6.0"></script>
-<script src="assets/v6-watching-shell.js?v=7.7.0"></script>
-<script src="assets/v6-guide.js?v=7.7.0"></script>
+<script src="assets/v6-watching-shell.js?v=7.7.1"></script>
+<script src="assets/v6-guide.js?v=7.7.1"></script>
 </body>
 </html>

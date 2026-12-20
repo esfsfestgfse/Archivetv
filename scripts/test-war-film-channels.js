@@ -128,7 +128,7 @@ const { DatabaseSync } = require("node:sqlite");
             iaMediaWarmByChannel:{"624":"624:stale"},iaWarmWanted:{},
             releaseIAMediaWarmer:id=>released.push(id),
             stageIAMediaWarmer:(_ch,item,media)=>staged.push({id:item.id,url:media.url}),
-            setTimeout:fn=>pending.push(fn),
+            setTimeout:(fn,delay)=>{assert.equal(delay,0,"give Next the full interval after playback begins");pending.push(fn);},
           });
           vm.runInContext(warm[0], browser);
           const shelf = {items:[active,lastHunter],pendingId:active.id};

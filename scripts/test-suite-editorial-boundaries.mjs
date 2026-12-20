@@ -469,7 +469,8 @@ test("Noir guide honors the requested listing length with distinct, qualified fi
  const guide=await response.json();
  assert.equal(response.status,200);
  assert.equal(guide.items.length,8);
- assert.equal(guide.catalogDepth,10);
+ const {featureEditions}=await import('../source_feature_catalog.js');
+ assert.equal(guide.catalogDepth,10+featureEditions('film-noir-desk').length);
  assert.equal(new Set(guide.items.map(i=>policy.noirFilmKey(i))).size,8);
  assert.ok(guide.items.every(i=>i.id!==bad.id));
  assert.equal(guide.current.id,guide.items[0].id);assert.equal(guide.next.id,guide.items[1].id);

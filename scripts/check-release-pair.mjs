@@ -13,7 +13,7 @@ for (const layout of ['desktop','mobile']) {
   const html = read(file);
   assert.ok(html.includes('window.__ATV_BUILD="'+build+'-'+layout+'-'), file+' and API disagree');
   files.set(file+'?build='+build,html);
-  for (const path of ['verified-guide-client.js','v6-guide.js','v6-guide.css','v6-watching-shell.js','v6-watching-shell.css','playback-audit.js']) {
+  for (const path of ['source-program-policy.js','verified-guide-client.js','v6-guide.js','v6-guide.css','v6-watching-shell.js','v6-watching-shell.css','playback-audit.js']) {
     const ref = html.match(new RegExp('assets/'+path.replace('.', '\\.')+'\\?v=[0-9.]+'))?.[0];
     assert.ok(ref,'Missing versioned '+path);
     files.set(ref,read('assets/'+path));
@@ -33,7 +33,7 @@ async function check() {
     const content = await (await get(site+file)).text();
     assert.ok(content.replaceAll('\r\n','\n')===expected,'Stale public file '+file);
   }));
-  for(const channel of ['79','animation-desk','christmas-cartoon-club']){
+  for(const channel of ['79','animation-desk','christmas-cartoon-club','film-noir-desk','horror-house','ia-war-movies']){
     const guide = await (await get(api+'guide?channel='+channel+'&limit=8')).json();
     assert.ok(guide.verified && guide.items?.length && guide.items.every(item=>item.title),'No verified preview '+channel);
     if(channel==='79')assert.ok(!guide.items.some(item=>/elf bowling|bowling green falcons|maltese bowling pin|snooker balls ups|slinky bowling|insane clown posse/i.test(item.title)),'Unrelated recreation result');

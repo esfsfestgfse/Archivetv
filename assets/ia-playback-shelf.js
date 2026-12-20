@@ -129,8 +129,13 @@
     return route && route.source === id.replace(/^ia:/i, '') ? route.source + '::' + route.file : id;
   }
   function nativeMediaURL(channel,item,url) {
-    if (String(channel) !== '927' || !url || url.includes('#') || query.get('castReceiver') === '1') return url;
-    var id = resolvedFileIdentity(item.identifier || item.id,url);
+    if (!['927','624'].includes(String(channel)) || !url || url.includes('#') || query.get('castReceiver') === '1') return url;
+    var identity = item.identifier || item.id;
+    if (String(channel) === '624') {
+      if (!String(identity).startsWith('ia-war:')) return url;
+      identity = identity.slice(7);
+    }
+    var id = resolvedFileIdentity(identity,url);
     if (!archiveRoute({identifier:id},url)) return url;
     var start = window.RealSignalSourcePrograms?.archiveProgramOpening?.(channel,id)?.start;
     return start > 0 ? url + '#t=' + start : url;

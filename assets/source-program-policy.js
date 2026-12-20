@@ -293,6 +293,10 @@
     'soul-train-aired-on-may-19-1979-with-the-gap-band-carrie-lucas-gq::Soul Train - aired on May 19, 1979 - with The Gap Band, Carrie Lucas & GQ.mp4': {start:5.25,audioBeforePicture:true}
   });
   function archiveProgramOpening(channel,fileId) {
+    // This cut opens with a black musical overture. Start just before the first fade.
+    if (String(channel) === '624' && fileId === 'the-sand-pebbles-1966::The Sand Pebbles (1966)/The Sand Pebbles - 1966.mp4') {
+      return {start:146, audioBeforePicture:true};
+    }
     return String(channel) === '927' && Object.hasOwn(SOUL_TRAIN_OPENINGS,fileId) ? SOUL_TRAIN_OPENINGS[fileId] : null;
   }
   function archiveJazzMaster(item) {

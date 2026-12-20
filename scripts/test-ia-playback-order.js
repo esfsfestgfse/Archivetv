@@ -1028,3 +1028,15 @@ test('Soul Train native playback skips only the verified silent intro of the exa
  assert.equal(native(922,{id},direct),direct);
  assert.equal(runtime('?castReceiver=1').nativeMediaURL(927,{id},direct),direct);
 });
+
+test('624 begins at the picture only for the measured Sand Pebbles file',()=>{
+ const item={id:'ia-war:the-sand-pebbles-1966'};
+ const url='https://archive.org/download/the-sand-pebbles-1966/The%20Sand%20Pebbles%20(1966)/The%20Sand%20Pebbles%20-%201966.mp4';
+ const native=runtime().nativeMediaURL;
+ assert.equal(native(624,item,url),url+'#t=146');
+ assert.equal(native(624,item,url+'#t=10'),url+'#t=10');
+ assert.equal(native(624,item,url.replace('.mp4','.ia.mp4')),url.replace('.mp4','.ia.mp4'));
+ assert.equal(native(624,{id:'ia-war:another-film'},url),url);
+ assert.equal(native(927,item,url),url);
+ assert.equal(runtime('?castReceiver=1').nativeMediaURL(624,item,url),url);
+});

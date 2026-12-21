@@ -150,3 +150,17 @@ test('624 can retry a measured direct route only at its own IA file', () => {
     assert.equal(policy.archiveWarMirror({...film,url:backup.url}),null);
   }
 });
+
+test('624 starts from an Archive media host with recovery for the very same file', () => {
+  for (const film of reviewedWarFilms('ia-war-movies')) {
+    const primary = new URL(film.url);
+    assert.match(primary.hostname,/^(?:ia|dn)\d+\.us\.archive\.org$/, film.title);
+    const backup = policy.archiveWarMirror(film);
+    assert.ok(backup, film.title);
+    const path = url => decodeURIComponent(new URL(url).pathname.replace(/^\/(?:download|\d+\/items)\//, ''));
+    assert.equal(path(backup.url), path(film.url), film.title);
+    assert.notEqual(new URL(backup.url).hostname, primary.hostname);
+    assert.equal(backup.identifier, path(film.url).replace('/', '::'));
+    assert.equal(policy.archiveWarMirror({...film, provider:'YouTube'}), null);
+  }
+});

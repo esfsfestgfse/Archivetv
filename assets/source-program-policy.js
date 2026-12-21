@@ -97,9 +97,13 @@
     // same file, including on dials that retained the original download URL.
     // A collection has many siblings. Derive the fallback from this exact
     // verified media path, never the parent item's default movie.
-    if (item?.provider === 'Internet Archive' && item.type === 'video' && /^ia-war:film-/.test(item.id)) {
+    if (item?.provider === 'Internet Archive' && item.type === 'video' && /^ia-war:/.test(item.id) &&
+        item.id !== 'ia-war:the-last-hunter' && item.id !== 'ia-war:' + ridgeSource) {
       var match = /^https:\/\/(?:ia|dn)\d+\.us\.archive\.org\/\d+\/items\/([\w.-]+)\/([^?#]+)$/.exec(item.url);
       if (!match || item.sourceUrl !== 'https://archive.org/details/' + match[1]) return null;
+      // Standalone records use their Archive ID, except this replacement print.
+      var sourceId = item.id === 'ia-war:what-price-glory-1926' ? 'what-price-glory-fox-film-corporation-1926' : item.id.slice(7);
+      if (!item.id.startsWith('ia-war:film-') && sourceId !== match[1]) return null;
       try {
         return { identifier:match[1] + '::' + decodeURIComponent(match[2]),
           url:'https://archive.org/download/' + match[1] + '/' + match[2], preferPrimary:true };

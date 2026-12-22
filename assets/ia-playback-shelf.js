@@ -322,3 +322,83 @@
     client: function () { return client || (client = create({ journal: startJournal, viewerRecentIds: function (key) { return iaViewerRecentIds("identity:" + key); }, queue: function (body) { return window.RealSignalIAShelf.queue(body); }, report: function (body) { return request('/ia/playback', body); } })); }
   };
 })();
+
+// Shared desktop and mobile handoff. Only prepare an exact copy of the listed file.
+function warmArchiveWarNext(ch,profile,state,currentId,my){
+  // Stage one listed film after the foreground program has started.
+  setTimeout(function(){
+    if(my!==token||!powered||curNum!==ch.num||document.hidden||
+        document.body.classList.contains("cast-receiver")||window.__rsCastIsConnected?.()||
+        String(state.pendingId||state.currentId||"")!==String(currentId))return;
+    var next=state.items[v2NextFreshIndex(profile,state,currentId)];
+    if(!next||next.type!=="video"||next.provider!=="Internet Archive"||!v2SourceProgramAllowed(profile,next))return;
+    var channel=iaQueueKey(ch),previous=iaMediaWarmByChannel[channel],key=iaMediaWarmKey(ch,next);
+    if(previous&&previous!==key)releaseIAMediaWarmer(previous,false);
+    iaWarmWanted[channel]=Date.now()+90000;
+    var mirror=window.RealSignalSourcePrograms?.archiveWarMirror?.(next);
+    stageIAMediaWarmer(ch,next,mirror&&!mirror.preferPrimary?{...next,url:mirror.url}:next);
+  },0);
+}
+// Only on a first, unrequested tune. Never change an explicit request, a
+// listed Next, a return visit or a receiver handoff to win a timing metric.
+function archiveColdChoice(item,profile,state){
+  if(state.currentId||state.pendingId!==item.id)return null;
+  const candidate=state.items[v2NextFreshIndex(profile,state,item.id)];
+  if(!candidate||candidate.id===item.id||candidate.provider!=="Internet Archive"||candidate.type!=="video"||
+     v2Recent(profile.name).includes(candidate.id)||v2Rejected(profile.name).includes(candidate.id)||
+     !v2SourceProgramAllowed(profile,candidate))return null;
+  const route=window.RealSignalSourcePrograms?.archiveWarMirror?.(candidate);
+  return route?{candidate,route}:null;
+}
+// The spare media slot starts on the same film. Only repurpose it when
+// neither route has metadata. The original can still win until the swap.
+function armArchiveColdBackup(handoff, primary, active, allowSlot, ready){
+  let spare, cancelled=false;
+  const valid=()=>!cancelled&&active()&&!document.hidden&&Date.now()<handoff.startDeadline;
+  const timer=setTimeout(function(){
+    if(!valid()||primary.readyState)return;
+    const choice=handoff.chooseBackup();
+    if(!choice||!allowSlot())return;
+    spare=window.RealSignalIAShelf.warmMirror(choice.route,choice.candidate.url,function(){
+      if(!spare||!valid()||primary.readyState>=2||spare.video.error||
+         !(spare.video.videoWidth>spare.video.videoHeight&&spare.video.videoHeight>0)||
+         handoff.chooseBackup()?.candidate.id!==choice.candidate.id)return;
+      handoff.backup=choice;
+      handoff.prepared=spare.release(true);
+      spare=null;
+      ready(choice.candidate.id);
+    });
+  },4200);
+  return function cancel(){
+    cancelled=true;
+    clearTimeout(timer);
+    if(spare){spare.release(false);spare=null;}
+  };
+}
+async function playArchiveWarFilm(item,ch,sl,my,cold){
+  var mirror=window.RealSignalSourcePrograms?.archiveWarMirror?.(item);
+  if(!mirror||document.body.classList.contains("cast-receiver")||window.__rsCastIsConnected?.())return playFile(item,ch,sl,my,false);
+  var handoff={sameFileMirror:mirror,startDeadline:Date.now()+16000};
+  if(cold&&ch.num===624&&new URLSearchParams(location.search).get("iaColdBackup")==="1"){
+    handoff.chooseBackup=()=>archiveColdChoice(item,cold.profile,cold.state);
+  }
+  var started=await playFile(item,ch,sl,my,false,handoff);
+  var prepared=handoff.prepared, active=my===token&&powered&&curNum===ch.num;
+  if(!active||window.__rsCastIsConnected?.()){
+    if(prepared){prepared.removeAttribute("src");prepared.load();}
+    return active?playFile(item,ch,sl,my,false):false;
+  }
+  if(prepared&&handoff.backup){
+    const {candidate,route}=handoff.backup;
+    const index=cold.state.items.findIndex(row=>row.id===candidate.id);
+    if(index<0||cold.state.pendingId!==item.id){
+      prepared.removeAttribute("src");prepared.load();return null;
+    }
+    // Commit the winning choice to the same cursor used by guide, Next and EOF.
+    cold.choose(candidate,index);
+    item=candidate;
+    handoff.sameFileMirror=route;
+    handoff.startDeadline=Date.now()+3000;
+  }
+  return prepared?playFile({...item,url:prepared.src},ch,sl,my,false,handoff):started;
+}

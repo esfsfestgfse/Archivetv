@@ -39,6 +39,8 @@ on:
       - 'assets/source-program-policy.js'
       - 'assets/peertube-media.js'
       - 'assets/guide-contract*.js'
+      - 'assets/guide-overhaul.js'
+      - 'assets/verified-guide-client.js'
       - 'assets/v6-watching-shell.*'
       - 'assets/v6-guide.*'
       - 'assets/fast-catalog.js'
@@ -71,6 +73,8 @@ jobs:
       - name: Check shared selection, source replenishment and visible listings
         run: |
           node scripts/check-release-pair.mjs
+          node scripts/sync-channel-registry.mjs
+          node --test scripts/test-78-integrity.mjs
           node scripts/sync-playback-contracts.mjs
           node --test scripts/test-feature-rotation.mjs scripts/test-visible-guide.cjs scripts/test-playback-audit-correlation.js scripts/test-catalog-replenishment.mjs scripts/test-recreation-admission.cjs scripts/test-recreation-match-depth.cjs
       - name: Verify sports event rotation and recovery

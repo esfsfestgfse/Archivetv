@@ -15,6 +15,9 @@ const projection = lf(read('source_browser_profiles.template')).replace(/@source
 if (projection.includes('@source(') || /<\/script/i.test(projection)) throw new Error('Invalid inline source profile projection');
 
 const sections = [
+  ['const GUIDE_CATEGORIES=[', '\n];'],
+  ['const GUIDE_MERGE_ALIASES=[', '\n];'],
+  ['const REAL_CHANNEL_MERGES=[', '\n];'],
   ['const CAT={', '};'],
   ['const CH=[', '\n];'],
   ['const CHANNEL_META={', '\n};'],

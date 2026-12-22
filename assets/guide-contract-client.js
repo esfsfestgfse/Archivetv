@@ -15,7 +15,7 @@
     },
     directory: function () {
       var recent = [];
-      try { recent = typeof store !== 'undefined' ? store.get('realsignal:guide-recent', []) : []; } catch (_) {}
+      try { recent = window.__rsGuideRecent ? window.__rsGuideRecent() : typeof store !== 'undefined' ? store.get('realsignal:guide-recent', []) : []; } catch (_) {}
       recent = Array.isArray(recent) ? recent.map(String) : [];
       return (typeof publicLineupChannels === 'function' ? publicLineupChannels() : []).filter(function (ch) {
         return typeof isHiddenConsolidatedMember !== 'function' || !isHiddenConsolidatedMember(ch);

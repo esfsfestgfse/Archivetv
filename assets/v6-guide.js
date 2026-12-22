@@ -88,13 +88,16 @@
     close();
     if (!preview || number !== tuned || !active.current) api.command('tune', number);
   }
+  function markSelected(row, active) {
+    if (!row) return;
+    row.button.setAttribute('aria-pressed', active);
+    row.button.tabIndex = row.favorite.tabIndex = active ? 0 : -1;
+    row.host.classList.toggle('is-selected', active);
+  }
   function select(number, focus) {
+    if (selected !== number) markSelected(rowRefs[selected], false);
     selected = number;
-    entries.forEach(function (entry) {
-      var row = rowRefs[entry.number], active = entry.number === selected;
-      row.button.setAttribute('aria-pressed', active); row.button.tabIndex = active ? 0 : -1;
-      row.favorite.tabIndex = active ? 0 : -1; row.host.classList.toggle('is-selected', active);
-    });
+    markSelected(rowRefs[number], true);
     details();
     if (focus && rowRefs[number]) {
       rowRefs[number].button.focus({ preventScroll: true });
@@ -163,6 +166,7 @@
       fav.setAttribute('aria-label', (entry.favorite ? 'Remove ' : 'Save ') + entry.name + (entry.favorite ? ' from favorites' : ' to favorites'));
       fav.setAttribute('aria-pressed', entry.favorite);
       rowRefs[entry.number] = { host: host, button: choose, favorite: fav, now: now, playing: playing, next: next, following: following, tuned: marker };
+      markSelected(rowRefs[entry.number], entry.number === selected);
       if (preview) markTuned(rowRefs[entry.number], entry.number === tuned);
       if (!preview) updateRow(rowRefs[entry.number], {});
     });

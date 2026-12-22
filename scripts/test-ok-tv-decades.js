@@ -390,7 +390,7 @@ function insertEpisode(sql, { id, series, seriesIndex, decade, episode, seenAt }
   for (const filename of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
     const html = fs.readFileSync(path.join(root, filename), 'utf8');
     assert.ok(!html.includes('const OK_DECADES_ENABLED='), `${filename} must not hide certified decade stations behind a pilot flag`);
-    const channelStart = html.indexOf('const OK_DECADE_CHANNELS=[');
+    const channelStart = html.indexOf('const CH=[');
     const channelEnd = html.indexOf('\n];', channelStart);
     assert.ok(channelStart > -1 && channelEnd > channelStart, `${filename} must define the guarded channel records`);
     const channelBlock = html.slice(channelStart, channelEnd);
@@ -406,8 +406,8 @@ function insertEpisode(sql, { id, series, seriesIndex, decade, episode, seenAt }
       assert.ok(html.includes(`"${name}":{desc:"SOURCE SUITE · TV series that debuted in the ${decade}s`), `${filename} must explain the series-debut rule in the guide`);
     }
     assert.equal((channelBlock.match(/previewKey:"ok-tv-(?:1970|1980|1990|2000|2010)s"/g) || []).length, 5, `${filename} must expose only certified decade channels`);
-    assert.ok(html.includes('CH.push(...OK_DECADE_CHANNELS);'), `${filename} must include certified decade stations in the normal lineup`);
-    assert.ok(html.indexOf('CH.push(...OK_DECADE_CHANNELS);') < html.indexOf('const _byNumMap=new Map(CH.map'), `${filename} must register decade channels before numeric tuning is built`);
+    assert.ok(!html.includes('CH.push(...OK_DECADE_CHANNELS);'), 'Decade stations must live in the shared registry');
+    assert.ok(channelEnd < html.indexOf('const _byNumMap=new Map(CH.map'), 'Index includes decade channels');
     assert.equal((html.match(/\{nm:"OK TV Channel", num:585,/g) || []).length, 1, `${filename} must leave channel 585 unchanged`);
     assert.ok(html.includes('function v2Recent(key){var ids=store.get("v2recent:"+key,[])'), `${filename} must retain per-profile item history`);
     assert.ok(html.includes('function v2RecentSeries(key){var rows=store.get("v2recentSeries:"+key,[])'), `${filename} must retain per-profile series history`);

@@ -37,13 +37,14 @@
     if (!key || typeof fetch !== "function" || typeof IA_API_BASE === "undefined") return;
     var now = Date.now();
     if (cache[key] && now - cache[key].at < ttl) return;
-    if (inflight[key]) return;
+    if (inflight[key] || failedUntil[key] > now) return;
     var controller = typeof AbortController === "function" ? new AbortController() : null;
     var timer = setTimeout(function () { if (controller) controller.abort(); }, 5000);
     var request = inflight[key] = { controller: controller, timer: timer, preview: preview };
     fetch(IA_API_BASE + "/guide?channel=" + encodeURIComponent(key) + "&limit=8", {
       method: "GET",
       mode: "cors",
+      priority: "low",
       headers: { "x-realsignal-client": "verified-guide" },
       signal: controller ? controller.signal : undefined
     }).then(function (response) {
@@ -132,12 +133,24 @@
 
   window.__rsRefreshVerifiedGuide = fetchVerified;
   window.__rsVerifiedGuide = cache;
-  /* Guide open is intentionally not intercepted. Polling is cheap, cached,
-     and also covers the Cast/remote path where another wrapper owns openGuide. */
-  setInterval(function () {
-    try {
-      var wrap = document.getElementById("gwrap");
-      if (wrap && wrap.classList.contains("show")) { fetchVerified(); prefetchVisibleRows(); }
-    } catch (_) {}
-  }, 700);
+  // The current guide already manages preview requests on scroll. Only the
+  // legacy / Cast grid needs a timer and only while actually open.
+  var wrap = typeof document !== "undefined" && document.getElementById("gwrap");
+  if (wrap && typeof MutationObserver !== "undefined") {
+    var refreshTimer = null;
+    function refreshVisible() {
+      if (document.hidden || !wrap.classList.contains("show")) return;
+      fetchVerified(); prefetchVisibleRows();
+    }
+    function trackVisibility() {
+      if (refreshTimer !== null) clearInterval(refreshTimer);
+      refreshTimer = null;
+      if (document.hidden || !wrap.classList.contains("show")) return;
+      refreshVisible();
+      refreshTimer = setInterval(refreshVisible, 700);
+    }
+    new MutationObserver(trackVisibility).observe(wrap, { attributes: true, attributeFilter: ["class"] });
+    document.addEventListener("visibilitychange", trackVisibility);
+    trackVisibility();
+  }
 })();

@@ -1,39 +1,37 @@
-/* v4 (2026-08-27): force a one-time eviction of shells from the earlier cache generation.
-   The app has received substantial desktop/mobile changes since v3; a fresh cache name means
-   every installed copy takes the current shell on its next visit, while remaining offline-safe. */
-const CACHE = "archive-tv-v4";
+// Keep only the app shell within this installation's scope. Never cache
+// media, API calls, unrelated Pages projects or per-viewer URL variants.
+const CACHE = "archive-tv-v5";
 const SHELL = ["the_dial_mobile.html", "manifest.json", "icon-192.png", "icon-512.png"];
+const scope = new URL(self.registration.scope);
+const shellKeys = new Map(SHELL.map(file => [new URL(file, scope).pathname, file]));
 
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
-  self.skipWaiting();
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
+self.addEventListener("activate", event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => /^archive-tv-v[1-4]$/.test(key))
+    .map(key => caches.delete(key))
+  )).then(() => self.clients.claim()));
 });
 
-/* Network-first for the app shell itself, so a fresh build always loads when you're online
-   (this app gets updated often) — falls back to the last cached copy only if truly offline. */
-self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
-  if (url.origin !== location.origin) return; /* never intercept live-data API calls, only same-origin shell files */
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        /* Only cache successful 200s. Without this guard a transient 5xx or a 404 during a
-           network hiccup would poison the offline cache and be served on the next offline load. */
-        if (res && res.ok && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(e.request))
-  );
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET" || request.headers.has("range")) return;
+  const url = new URL(request.url);
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  const path = url.pathname.slice(scope.pathname.length);
+  const key = shellKeys.get(url.pathname) || (/^assets\/[\w-]+\.(?:css|js)$/.test(path) && path);
+  if (!key) return;
+
+  const network = fetch(request);
+  const cache = caches.open(CACHE);
+  // Clone before responding and keep writes alive without delaying an online response.
+  event.waitUntil(network.then(response => {
+    if (response.status !== 200 || response.redirected || /no-store/i.test(response.headers.get("cache-control") || "")) return;
+    const copy = response.clone();
+    return cache.then(store => store.put(key, copy));
+  }).catch(() => {}));
+  event.respondWith(network.catch(async () => (await (await cache).match(key)) || Response.error()));
 });

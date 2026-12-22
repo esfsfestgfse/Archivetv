@@ -26,7 +26,7 @@ import { IA_CANONICAL_PILOT_MANIFESTS } from "./ia_canonical_pilot_manifest.js";
 
 const API_PREFIX = "/api/v2";
 const V3_PREFIX = "/api/v3";
-const PLAYER_BUILD = "7.7.5";
+const PLAYER_BUILD = "7.8.0";
 const V3_RELEASE = "7.0.0";
 const IA_PREPARED_START_CHANNELS = new Map(CH.filter(ch => !ch.source).map(ch => [String(ch.num), ch.audio ? "audio" : "movies"]));
 const IA_PREPARED_START_MAX_ITEMS = 96;
@@ -1988,7 +1988,19 @@ function sourceProvidersFromItems(items) {
   return providers;
 }
 
-async function cachePreparedIaCatalog(env, cache, key, channel) {
+// Only wait on work the miss already triggered. A late build may warm the
+// next tune but never races a second rotation against this viewer's session.
+const IA_COLD_OPEN = new Set(["10", "11", "150"]);
+async function readOpeningWithin(build, budgetMs) {
+  let timer;
+  try {
+    return await Promise.race([build, new Promise(resolve => {
+      timer = setTimeout(() => resolve(null), budgetMs);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
+async function buildPreparedIaCatalog(env, channel) {
   // A shared snapshot is built from the station's stored catalog. Request
   // queries and viewer history never influence what goes into this cache.
   const rules = { channel, iaRepair: true, mediaTypes: [IA_PREPARED_START_CHANNELS.get(channel)] };
@@ -2011,9 +2023,7 @@ async function cachePreparedIaCatalog(env, cache, key, channel) {
   }
   if (families.size < 6 || items.length < IA_PREPARED_START_MIN_ITEMS) return;
   const snapshot = channel === '108' ? balanceArchiveMovieEras(items) : items;
-  await cache.put(key, Response.json({ generatedAt: Date.now(), items: snapshot.slice(0, IA_PREPARED_START_MAX_ITEMS) }, {
-    headers: { "Cache-Control": "public, max-age=" + IA_PREPARED_START_MAX_AGE / 1000 },
-  }));
+  return { generatedAt: Date.now(), items: snapshot.slice(0, IA_PREPARED_START_MAX_ITEMS) };
 }
 
 async function handlePreparedIaStart(request, env, ctx, id, body) {
@@ -2024,12 +2034,23 @@ async function handlePreparedIaStart(request, env, ctx, id, body) {
   const key = new Request(new URL("/__realsignal/ia-prepared/" + cacheVersion + '/' + channel, request.url));
   try {
     const cached = await cache.match(key);
-    const snapshot = cached ? await cached.json() : null;
-    const age = snapshot ? Date.now() - snapshot.generatedAt : Infinity;
+    let snapshot = cached ? await cached.json() : null;
+    let age = snapshot ? Date.now() - snapshot.generatedAt : Infinity;
+    let build;
     if (age >= IA_PREPARED_START_MAX_AGE / 2 && shouldRefreshShallowCatalog("prepared-ia-" + channel, 60_000)) {
-      ctx.waitUntil(cachePreparedIaCatalog(env, cache, key, channel).catch(error => {
+      build = buildPreparedIaCatalog(env, channel).catch(error => {
         console.warn(JSON.stringify({ event: "prepared-ia-catalog-refresh-failed", channel, error: String(error).slice(0, 160) }));
-      }));
+        return null;
+      });
+      ctx.waitUntil(build.then(data => data && cache.put(key, Response.json(data, {
+        headers: { "Cache-Control": "public, max-age=" + IA_PREPARED_START_MAX_AGE / 1000 },
+      }))).catch(() => {}));
+    }
+    let justBuilt = false;
+    if (build && age >= IA_PREPARED_START_MAX_AGE && IA_COLD_OPEN.has(channel) && env.IA_COLD_OPEN !== "0") {
+      snapshot = await readOpeningWithin(build, 220);
+      age = snapshot ? Date.now() - snapshot.generatedAt : Infinity;
+      justBuilt = true;
     }
     if (!(age >= 0 && age < IA_PREPARED_START_MAX_AGE) || !Array.isArray(snapshot?.items) ||
         snapshot.items.length < IA_PREPARED_START_MIN_ITEMS || snapshot.items.length > IA_PREPARED_START_MAX_ITEMS) return null;
@@ -2040,7 +2061,7 @@ async function handlePreparedIaStart(request, env, ctx, id, body) {
     const { items, ready, candidates, v2 } = payload;
     return json({ items, ready, candidates, v2, apiVersion: "v3", release: V3_RELEASE, preparedStart: true }, 200, {
       "Cache-Control": "private, no-store", "X-RealSignal-Request": id, "X-RealSignal-API": "v3",
-      "X-RealSignal-Source": "edge-prepared-archive+session-rotation", "X-RealSignal-Release": V3_RELEASE,
+      "X-RealSignal-Source": justBuilt ? "catalog-prepared-archive+session-rotation" : "edge-prepared-archive+session-rotation", "X-RealSignal-Release": V3_RELEASE,
     });
   } catch (error) {
     console.warn(JSON.stringify({ event: "prepared-ia-start-fallback", channel, error: String(error).slice(0, 160) }));
@@ -2429,7 +2450,7 @@ async function handleCatalog(request, env) {
 const V3_EVENT_TYPES = new Set([
   "tune-complete", "first-visible-frame", "guide-open", "guide-close", "queue-sample",
   "repeat", "control", "stall", "media-error", "tune-failed", "startup-timeout",
-  "source-recovery", "source-recovery-failed", "source-success", "source-failure",
+  "source-recovery", "recovery-confirmed", "source-recovery-failed", "source-success", "source-failure",
 ]);
 
 function finiteMetric(value, min = 0, max = 86_400_000) {
@@ -2442,16 +2463,19 @@ function telemetryEvents(body) {
   return source.slice(0, 40).map((event) => {
     const type = String(event && event.type || "").slice(0, 48);
     if (!V3_EVENT_TYPES.has(type)) return null;
+    const recoveryId = type === "recovery-confirmed" ? String(event.recoveryId || "").toLowerCase() : "";
+    if (type === "recovery-confirmed" && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(recoveryId)) return null;
     const channel = String(event && (event.channel || event.channelKey) || "").replace(/[^a-zA-Z0-9._:-]/g, "").slice(0, 120);
     if (!channel) return null;
     return {
       type,
       channel,
+      recoveryId,
       surface: String(event && event.surface || body && body.surface || "unknown").slice(0, 24),
       castConnected: event && event.castConnected === true || body && body.castConnected === true ? 1 : 0,
       valueMs: finiteMetric(event && (event.ms != null ? event.ms : event.valueMs)),
       queueDepth: finiteMetric(event && (event.depth != null ? event.depth : event.queueDepth), 0, 1000),
-      programId: String(event && (event.programKey || event.programId) || "").slice(0, 500),
+      programId: "", // Exact playback identities stay in the local viewer ledger.
       sourceKey: String(event && (event.source || event.sourceKey) || "").slice(0, 120),
       status: String(event && event.status || "").slice(0, 80),
       metadata: JSON.stringify({ reason: String(event && event.reason || "").slice(0, 120) }),
@@ -2480,19 +2504,21 @@ function telemetryDeltas(event) {
     skips: event.type === "control" ? 1 : 0,
     stalls: event.type === "stall" ? 1 : 0,
     failures: ["media-error", "tune-failed", "startup-timeout", "source-recovery-failed"].includes(event.type) ? 1 : 0,
-    recoveries: ["source-recovery", "source-success"].includes(event.type) ? 1 : 0,
+    recoveries: event.type === "recovery-confirmed" ? 1 : 0,
   };
 }
 
-async function persistTelemetry(env, events, clientKey) {
+async function persistTelemetry(env, events) {
+  const clientKey = "anonymous"; // NOT NULL in the existing schema
   if (!events.length || !env.realsignal_catalog || typeof env.realsignal_catalog.batch !== "function") return;
   const now = Date.now();
   const statements = [];
   for (const event of events) {
-    const id = `${now.toString(36)}-${crypto.randomUUID()}`;
-    statements.push(env.realsignal_catalog.prepare(`INSERT INTO playback_events (id, channel_key, client_key, surface, cast_connected, event_type, value_ms, queue_depth, program_id, source_key, created_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(id, event.channel, clientKey, event.surface, event.castConnected, event.type, event.valueMs, event.queueDepth, event.programId, event.sourceKey, now, event.metadata));
+    const id = event.recoveryId ? "recovered-" + event.recoveryId : `${now.toString(36)}-${crypto.randomUUID()}`;
+    statements.push(env.realsignal_catalog.prepare(`INSERT INTO playback_events (id, channel_key, client_key, surface, cast_connected, event_type, value_ms, queue_depth, program_id, source_key, created_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`).bind(id, event.channel, clientKey, event.surface, event.castConnected, event.type, event.valueMs, event.queueDepth, event.programId, event.sourceKey, now, event.metadata));
+    // Adjacent statements in the same D1 batch. A replayed event updates neither counter.
     const d = telemetryDeltas(event);
-    statements.push(env.realsignal_catalog.prepare(`INSERT INTO channel_health (channel_key, samples, first_frame_count, first_frame_total_ms, first_frame_last_ms, switch_count, switch_total_ms, switch_last_ms, guide_count, guide_total_ms, guide_last_ms, queue_samples, queue_total_depth, queue_last_depth, repeats, skips, stalls, failures, recoveries, last_status, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(channel_key) DO UPDATE SET samples=channel_health.samples+excluded.samples, first_frame_count=channel_health.first_frame_count+excluded.first_frame_count, first_frame_total_ms=channel_health.first_frame_total_ms+excluded.first_frame_total_ms, first_frame_last_ms=COALESCE(excluded.first_frame_last_ms, channel_health.first_frame_last_ms), switch_count=channel_health.switch_count+excluded.switch_count, switch_total_ms=channel_health.switch_total_ms+excluded.switch_total_ms, switch_last_ms=COALESCE(excluded.switch_last_ms, channel_health.switch_last_ms), guide_count=channel_health.guide_count+excluded.guide_count, guide_total_ms=channel_health.guide_total_ms+excluded.guide_total_ms, guide_last_ms=COALESCE(excluded.guide_last_ms, channel_health.guide_last_ms), queue_samples=channel_health.queue_samples+excluded.queue_samples, queue_total_depth=channel_health.queue_total_depth+excluded.queue_total_depth, queue_last_depth=COALESCE(excluded.queue_last_depth, channel_health.queue_last_depth), repeats=channel_health.repeats+excluded.repeats, skips=channel_health.skips+excluded.skips, stalls=channel_health.stalls+excluded.stalls, failures=channel_health.failures+excluded.failures, recoveries=channel_health.recoveries+excluded.recoveries, last_status=COALESCE(NULLIF(excluded.last_status, ''), channel_health.last_status), last_seen_at=excluded.last_seen_at`).bind(event.channel, d.samples, d.firstCount, d.firstTotal, d.firstLast, d.switchCount, d.switchTotal, d.switchLast, d.guideCount, d.guideTotal, d.guideLast, d.queueCount, d.queueTotal, d.queueLast, d.repeats, d.skips, d.stalls, d.failures, d.recoveries, event.status, now));
+    statements.push(env.realsignal_catalog.prepare(`INSERT INTO channel_health (channel_key, samples, first_frame_count, first_frame_total_ms, first_frame_last_ms, switch_count, switch_total_ms, switch_last_ms, guide_count, guide_total_ms, guide_last_ms, queue_samples, queue_total_depth, queue_last_depth, repeats, skips, stalls, failures, recoveries, last_status, last_seen_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE changes()>0 ON CONFLICT(channel_key) DO UPDATE SET samples=channel_health.samples+excluded.samples, first_frame_count=channel_health.first_frame_count+excluded.first_frame_count, first_frame_total_ms=channel_health.first_frame_total_ms+excluded.first_frame_total_ms, first_frame_last_ms=COALESCE(excluded.first_frame_last_ms, channel_health.first_frame_last_ms), switch_count=channel_health.switch_count+excluded.switch_count, switch_total_ms=channel_health.switch_total_ms+excluded.switch_total_ms, switch_last_ms=COALESCE(excluded.switch_last_ms, channel_health.switch_last_ms), guide_count=channel_health.guide_count+excluded.guide_count, guide_total_ms=channel_health.guide_total_ms+excluded.guide_total_ms, guide_last_ms=COALESCE(excluded.guide_last_ms, channel_health.guide_last_ms), queue_samples=channel_health.queue_samples+excluded.queue_samples, queue_total_depth=channel_health.queue_total_depth+excluded.queue_total_depth, queue_last_depth=COALESCE(excluded.queue_last_depth, channel_health.queue_last_depth), repeats=channel_health.repeats+excluded.repeats, skips=channel_health.skips+excluded.skips, stalls=channel_health.stalls+excluded.stalls, failures=channel_health.failures+excluded.failures, recoveries=channel_health.recoveries+excluded.recoveries, last_status=COALESCE(NULLIF(excluded.last_status, ''), channel_health.last_status), last_seen_at=excluded.last_seen_at`).bind(event.channel, d.samples, d.firstCount, d.firstTotal, d.firstLast, d.switchCount, d.switchTotal, d.switchLast, d.guideCount, d.guideTotal, d.guideLast, d.queueCount, d.queueTotal, d.queueLast, d.repeats, d.skips, d.stalls, d.failures, d.recoveries, event.status, now));
     if (event.sourceKey && (event.type === "source-success" || event.type === "source-failure")) {
       const successes = event.type === "source-success" ? 1 : 0;
       const failures = event.type === "source-failure" ? 1 : 0;
@@ -2509,8 +2535,7 @@ async function handleTelemetry(request, env, ctx, id) {
   catch (error) { return json({ error: error instanceof RangeError ? error.message : "invalid JSON body", requestId: id }, error instanceof RangeError ? 413 : 400); }
   const events = telemetryEvents(body);
   if (!events.length) return json({ error: "no valid telemetry events", requestId: id }, 400);
-  const clientKey = requestClientKey(request);
-  const work = persistTelemetry(env, events, clientKey).catch((error) => {
+  const work = persistTelemetry(env, events).catch((error) => {
     console.warn(JSON.stringify({ event: "v3-telemetry-write-failed", requestId: id, error: String(error).slice(0, 180) }));
   });
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work); else await work;
@@ -2520,7 +2545,7 @@ async function handleTelemetry(request, env, ctx, id) {
 async function handleChannelHealth(request, env) {
   if (!env.realsignal_catalog || typeof env.realsignal_catalog.prepare !== "function") return json({ error: "catalog binding is not configured" }, 503);
   const limit = Math.max(1, Math.min(100, Number(new URL(request.url).searchParams.get("limit")) || 30));
-  const result = await env.realsignal_catalog.prepare(`SELECT channel_key, samples, first_frame_count, CASE WHEN first_frame_count>0 THEN ROUND(first_frame_total_ms/first_frame_count) ELSE NULL END AS first_frame_avg_ms, first_frame_last_ms, switch_count, CASE WHEN switch_count>0 THEN ROUND(switch_total_ms/switch_count) ELSE NULL END AS switch_avg_ms, switch_last_ms, guide_count, CASE WHEN guide_count>0 THEN ROUND(guide_total_ms/guide_count) ELSE NULL END AS guide_avg_ms, queue_samples, CASE WHEN queue_samples>0 THEN ROUND(queue_total_depth/queue_samples) ELSE NULL END AS queue_avg_depth, queue_last_depth, repeats, skips, stalls, failures, recoveries, last_status, last_seen_at FROM channel_health ORDER BY failures DESC, stalls DESC, repeats DESC, last_seen_at DESC LIMIT ?`).bind(limit).all();
+  const result = await env.realsignal_catalog.prepare(`SELECT channel_key, samples, first_frame_count, CASE WHEN first_frame_count>0 THEN ROUND(first_frame_total_ms/first_frame_count) ELSE NULL END AS first_frame_avg_ms, first_frame_last_ms, switch_count, CASE WHEN switch_count>0 THEN ROUND(switch_total_ms/switch_count) ELSE NULL END AS switch_avg_ms, switch_last_ms, guide_count, CASE WHEN guide_count>0 THEN ROUND(guide_total_ms/guide_count) ELSE NULL END AS guide_avg_ms, queue_samples, CASE WHEN queue_samples>0 THEN ROUND(queue_total_depth/queue_samples) ELSE NULL END AS queue_avg_depth, queue_last_depth, repeats, skips, stalls, failures, (SELECT COUNT(*) FROM playback_events e WHERE e.channel_key=channel_health.channel_key AND e.event_type='recovery-confirmed') AS recoveries, last_status, last_seen_at FROM channel_health ORDER BY failures DESC, stalls DESC, repeats DESC, last_seen_at DESC LIMIT ?`).bind(limit).all();
   return json({ apiVersion: "v3", release: V3_RELEASE, channels: result.results || [] }, 200, { "Cache-Control": "public, max-age=15, stale-while-revalidate=60", "X-RealSignal-Release": V3_RELEASE });
 }
 
@@ -2568,7 +2593,7 @@ async function handleHealthSummary(request, env) {
       SUM(CASE WHEN event_type='control' THEN 1 ELSE 0 END) AS skips,
       SUM(CASE WHEN event_type='stall' THEN 1 ELSE 0 END) AS stalls,
       SUM(CASE WHEN event_type IN ('media-error','tune-failed','startup-timeout','source-recovery-failed') THEN 1 ELSE 0 END) AS failures,
-      SUM(CASE WHEN event_type IN ('source-recovery','source-success') THEN 1 ELSE 0 END) AS recoveries,
+      SUM(CASE WHEN event_type='recovery-confirmed' THEN 1 ELSE 0 END) AS recoveries,
       MAX(created_at) AS last_seen_at
     FROM recent GROUP BY channel_key
   ), latest AS (
@@ -2589,7 +2614,7 @@ async function handleHealthSummary(request, env) {
   LIMIT ?`).bind(since, limit).all();
   const sourceQuery = env.realsignal_catalog.prepare(`SELECT source_key, successes, failures, cooldown_until, last_error, updated_at FROM source_health WHERE updated_at>=? AND source_key NOT LIKE 'refill:%' ORDER BY failures DESC, successes DESC, updated_at DESC LIMIT 100`).bind(since).all();
   const surfaceQuery = env.realsignal_catalog.prepare(`SELECT surface, cast_connected, COUNT(*) AS events, SUM(CASE WHEN event_type='first-visible-frame' THEN 1 ELSE 0 END) AS frames, SUM(CASE WHEN event_type IN ('media-error','tune-failed','startup-timeout','source-recovery-failed') THEN 1 ELSE 0 END) AS failures FROM playback_events WHERE created_at>=? GROUP BY surface, cast_connected ORDER BY events DESC`).bind(since).all();
-  const totalsQuery = env.realsignal_catalog.prepare(`SELECT COUNT(*) AS events, SUM(CASE WHEN event_type='first-visible-frame' THEN 1 ELSE 0 END) AS frames, SUM(CASE WHEN event_type IN ('media-error','tune-failed','startup-timeout','source-recovery-failed') THEN 1 ELSE 0 END) AS failures, SUM(CASE WHEN event_type='repeat' THEN 1 ELSE 0 END) AS repeats, SUM(CASE WHEN event_type='stall' THEN 1 ELSE 0 END) AS stalls, SUM(CASE WHEN event_type='source-recovery' THEN 1 ELSE 0 END) AS recoveries FROM playback_events WHERE created_at>=?`).bind(since).first();
+  const totalsQuery = env.realsignal_catalog.prepare(`SELECT COUNT(*) AS events, SUM(CASE WHEN event_type='first-visible-frame' THEN 1 ELSE 0 END) AS frames, SUM(CASE WHEN event_type IN ('media-error','tune-failed','startup-timeout','source-recovery-failed') THEN 1 ELSE 0 END) AS failures, SUM(CASE WHEN event_type='repeat' THEN 1 ELSE 0 END) AS repeats, SUM(CASE WHEN event_type='stall' THEN 1 ELSE 0 END) AS stalls, SUM(CASE WHEN event_type='recovery-confirmed' THEN 1 ELSE 0 END) AS recoveries FROM playback_events WHERE created_at>=?`).bind(since).first();
   const [channels, sources, surfaces, totals] = await Promise.all([channelQuery, sourceQuery, surfaceQuery, totalsQuery]);
   let freshness = [];
   try {

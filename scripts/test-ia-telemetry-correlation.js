@@ -95,8 +95,23 @@ test('superseded media cannot report stalls or errors against a newer channel', 
   f.handlers.stalled(); f.handlers.error();
   assert.equal(f.events.length, 0);
 });
+test('recovery requires new playback after a failure in the same tune and is counted once', () => {
+  const {scope,events,start}=programFixture();
+  const count=()=>events.filter(e=>e.type==='recovery-confirmed').length;
+  const emit=(type,extra={})=>scope.push({type,channel:10,...extra});
+  start('normal'); emit('source-recovery'); start('other'); assert.equal(count(),0);
+  emit('source-failure'); emit('source-success',{source:'iframe-load'}); start('wrong',11);
+  assert.equal(count(),0);
+  start('replacement'); start('replacement'); assert.equal(count(),1);
+  emit('media-error'); emit('control',{action:'skip'}); start('skipped'); assert.equal(count(),1);
+  emit('startup-timeout'); scope.activeTune={seq:2,channel:10}; start('return'); assert.equal(count(),1);
+  emit('source-failure'); emit('source-success',{source:'YouTube-clock'}); assert.equal(count(),2);
+});
 test('audio start is not a visible video frame', () => {
-  const f = fixture(true); f.scope.observeMedia(f.node); f.handlers.playing();
+  const f = fixture(true); f.scope.observeMedia(f.node);
+  f.node.currentTime=0; f.handlers.timeupdate();
+  assert.equal(f.events.length,0,'Buffering does not prove audio started');
+  f.node.currentTime=.3; f.handlers.timeupdate();
   assert.equal(f.events.filter(e => e.type === 'first-visible-frame').length, 0);
   assert.equal(f.events.filter(e => e.type === 'source-success').length, 1);
 });
@@ -193,7 +208,10 @@ test('a reused video is observed for its new tune without accepting stale callba
 });
 
 test('Blues MP3 playback in the shared VIDEO element is measured as audio, not missing video',()=>{
- const f=fixture();f.node.videoWidth=0;f.scope.currentChannel=()=>({num:905,audio:true});f.scope.activeTune={seq:1,channel:905,at:100};f.scope.observeMedia(f.node);f.handlers.playing();
+ const f=fixture();f.node.videoWidth=0;f.scope.currentChannel=()=>({num:905,audio:true});f.scope.activeTune={seq:1,channel:905,at:100};f.scope.observeMedia(f.node);
+  f.node.currentTime=0; f.handlers.timeupdate();
+  assert.equal(f.events.length,0,'Buffering does not prove audio started');
+  f.node.currentTime=.3; f.handlers.timeupdate();
  assert.equal(f.events.filter(e=>e.type==='source-success'&&e.media==='audio'&&e.channel===905).length,1);
  assert.equal(f.events.filter(e=>e.type==='first-visible-frame').length,0);assert.equal(f.frames.length,0);
 });

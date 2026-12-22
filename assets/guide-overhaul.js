@@ -2,16 +2,22 @@
    changes channel order unless the viewer explicitly selects a view mode. */
 (function () {
   var RECENT_KEY = "realsignal:guide-recent";
+  function canonical(value) {
+    var number = typeof canonicalTuneNum === "function" ? canonicalTuneNum(value) : Number(value);
+    if (!Number.isInteger(number) || number <= 0 || (typeof byNum === "function" && !byNum(number))) return "";
+    return String(number);
+  }
   function readRecent() {
     try {
       var rows = typeof store !== "undefined" && store.get ? store.get(RECENT_KEY, []) : [];
-      return Array.isArray(rows) ? rows.map(String).filter(Boolean).slice(0, 18) : [];
+      return Array.isArray(rows) ? Array.from(new Set(rows.map(canonical).filter(Boolean))).slice(0, 18) : [];
     } catch (_) { return []; }
   }
   function writeRecent(rows) { try { if (typeof store !== "undefined" && store.set) store.set(RECENT_KEY, rows.slice(0, 18)); } catch (_) {} }
   function remember(num) {
-    var value = String(num || ""); if (!value) return;
-    var rows = readRecent().filter(function (item) { return item !== value; });
+    var value = canonical(num); if (!value || typeof powered !== "undefined" && !powered) return;
+    var rows = readRecent(); if (rows[0] === value) return;
+    rows = rows.filter(function (item) { return item !== value; });
     rows.unshift(value); writeRecent(rows);
     updateControls();
   }
@@ -19,8 +25,7 @@
     if (typeof window.renderRail === "function") window.renderRail();
     if (typeof window.primeGuideQueues === "function" && typeof window.visibleChannels === "function") window.primeGuideQueues(window.visibleChannels());
   }
-  var originalTune = window.tuneNum;
-  if (typeof originalTune === "function") window.tuneNum = function (num) { remember(num); return originalTune.apply(this, arguments); };
+  window.__rsGuideRecent = readRecent;
   var originalVisible = window.visibleChannels;
   if (typeof originalVisible === "function") window.visibleChannels = function () {
     var rows = originalVisible.apply(this, arguments) || [];

@@ -311,6 +311,52 @@ export const CH=[
  {nm:"The Weather Loop", num:509, cat:"RETRO", gl:"weatherstar", era:[1985,2026], ns:"tv"}, /* WeatherStar nostalgia — recorded TWC, WeatherScan and faithful WeatherStar broadcasts */
  {nm:"The Game Room", num:510, cat:"RETRO", gl:"gameroom", era:[1970,2026], ns:"doc"},
  {nm:"The Detective", num:511, cat:"RETRO", gl:"detective", era:[1940,2026], ns:"tv"},
+ {nm:"OK TV: The 80s",num:600,cat:"SOURCE",source:"v2preview",ns:"tv",previewKey:"ok-tv-1980s"},
+ {nm:"OK TV: The 90s",num:601,cat:"SOURCE",source:"v2preview",ns:"tv",previewKey:"ok-tv-1990s"},
+ {nm:"OK TV: The 2000s",num:602,cat:"SOURCE",source:"v2preview",ns:"tv",previewKey:"ok-tv-2000s"},
+ {nm:"OK TV: The 70s",num:603,cat:"SOURCE",source:"v2preview",ns:"tv",previewKey:"ok-tv-1970s"},
+ {nm:"OK TV: The 2010s",num:604,cat:"SOURCE",source:"v2preview",ns:"tv",previewKey:"ok-tv-2010s"}
+];
+
+export const GUIDE_CATEGORIES=[
+  {id:"all",label:"All channels",meta:"The complete RealSignal directory",color:"#baffcf"},
+  {id:"live",label:"Live channels",meta:"Live TV · sports · weather · radio",color:"#73ffd2",channels:[300,50,950,924]},
+  {id:"tv",label:"TV & reruns",meta:"Networks, series, reruns and game shows",color:"#c6a7ff",cats:["NET","TV"]},
+  {id:"movies",label:"Movies",meta:"Feature films, serials and cinema archives",color:"#8ee6ff",cats:["MOV"]},
+  {id:"animation",label:"Cartoons & kids",meta:"Cartoons, anime and family viewing",color:"#9ab8ff",cats:["TOON"]},
+  {id:"sports",label:"Sports",meta:"Competition, archives and scoreboards",color:"#c8ff84",cats:["SPORTS"]},
+  {id:"archive",label:"Documentary & archive",meta:"History, science, culture and documentary",color:"#ffd590",cats:["DOC"]},
+  {id:"source",label:"Source suite",meta:"Verified programming from independent video archives and hosts",color:"#ffcf75",cats:["SOURCE"]},
+  {id:"music",label:"Music & radio",meta:"Concerts, music libraries and live radio",color:"#ffb4d0",cats:["MUS"]},
+  {id:"world",label:"British & world",meta:"British television and global perspective",color:"#d7b7ff",cats:["BRIT"]},
+  {id:"retro",label:"Retro & holidays",meta:"Found footage, VHS, holiday and archive loops",color:"#f4b978",cats:["RETRO","HOL"]}
+];
+
+export const GUIDE_MERGE_ALIASES=[
+  {id:"courtroom-tv",label:"Courtroom TV",meta:"Courtroom and judge-show family",members:[20,21]},
+  {id:"archive-cinema-mix",label:"Archive Movie Mix",meta:"1980s-to-present feature films across broad and genre cinema rails",members:[135,136]},
+  {id:"kids-family-animation",label:"Kids & Family Animation",meta:"Kids Hour + After School",members:[156,157]},
+  {id:"comedy-archive",label:"Comedy Archive",meta:"Comedy Classics + Joke Joint",members:[202,222]},
+  {id:"news-current-affairs",label:"Newsreel & Current Affairs",meta:"Three existing news and affairs lanes",members:[210,219,228]},
+  {id:"travel-people",label:"Travel & People",meta:"Travelogue, people, and roadside lanes",members:[206,214,235]},
+  {id:"nature-earth",label:"Nature & Earth",meta:"Nature, earth science, and field lanes",members:[212,233,242]},
+  {id:"space-nasa",label:"Space & NASA",meta:"Space and NASA archive lanes",members:[213,232]},
+  {id:"food-home",label:"Cooking & Food",meta:"Julia Child, chef programs, recipes, food culture and culinary demonstrations",members:[201,211]},
+  {id:"auto-archive",label:"Auto Archive",meta:"Gear Head + Motor City; Gearhead Garage remains source-backed",members:[227,231]},
+  {id:"black-media",label:"Black Media",meta:"Kept separate: Black Screen · Black Television · Black Laughs",members:[105,225,538]}
+];
+
+export const REAL_CHANNEL_MERGES=[
+  {id:"courtroom-tv",canonicalNum:20,label:"Courtroom TV",members:[20,21],programs:["The Court Room","Court TV"],genre:"courtroom"},
+  {id:"archive-cinema-mix",canonicalNum:135,label:"Archive Movie Mix",members:[135,136],programs:["Modern Archive Cinema","Archive Genre Cinema"],genre:"modernarchivecinema"},
+  {id:"kids-family-animation",canonicalNum:156,label:"Kids & Family Animation",members:[156,157],programs:["Kids Hour","After School"],genre:"kids-family"},
+  {id:"comedy-archive",canonicalNum:202,label:"Comedy Archive",members:[202,222],programs:["Joke Joint","Mic Night"],genre:"comedy"},
+  {id:"news-current-affairs",canonicalNum:210,label:"Newsreel & Current Affairs",members:[210,219,228],programs:["News, News, News","Vintage Local News","Deadline"],genre:"newsarchive"},
+  {id:"travel-people",canonicalNum:206,label:"Travel & People",members:[206,214,235],programs:["Home Movies & Travelogues","Country Roads","Roadside America"],genre:"travel"},
+  {id:"nature-earth",canonicalNum:212,label:"Nature & Earth",members:[212,233,242],programs:["Nature Channel","Creature Comforts","Earth From Above"],genre:"nature"},
+  {id:"space-nasa",canonicalNum:213,label:"Space & NASA",members:[213,232],programs:["NASA Marathon","Space Race"],genre:"space"},
+  {id:"food-home",canonicalNum:201,label:"Cooking & Food",members:[201,211],programs:["The Kitchen"],genre:"cooking"},
+  {id:"auto-archive",canonicalNum:227,label:"Auto Archive",members:[227,231],programs:["Gear Head","Motor City"],genre:"automotive"}
 ];
 
 export const CHANNEL_META={

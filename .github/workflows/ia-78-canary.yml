@@ -1,0 +1,47 @@
+name: Prepared IA comparison
+on:
+  push:
+    branches: [release/realsignal-7.8.0]
+    paths:
+      - '.github/workflows/ia-78-canary.yml'
+      - 'scripts/ia-canary-78/**'
+permissions:
+  contents: read
+concurrency:
+  group: ia-78-preview
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage isolated builds
+        run: |
+          mkdir -p .probe/{baseline,candidate}
+          git archive 48d625278f6f348e937630c3c24d42ac8b78ffa9 -- '*.js' '*.mjs' | tar -xC .probe/baseline
+          git archive HEAD -- '*.js' '*.mjs' | tar -xC .probe/candidate
+          cp scripts/ia-canary-78/*.mjs wrangler.api.jsonc .probe/
+          cd .probe
+          node prepare.mjs
+          npm install --prefix .runtime --no-save wrangler@4
+          .runtime/node_modules/.bin/wrangler deploy --dry-run --config preview.json
+      - name: Compare nine cold openings in an ephemeral Cloudflare preview
+        working-directory: .probe
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          .runtime/node_modules/.bin/wrangler dev --remote --config preview.json --ip 127.0.0.1 --port 8794 --log-level warn &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+          node compare.mjs

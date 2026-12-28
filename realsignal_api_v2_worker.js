@@ -1596,6 +1596,9 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
   const warFilms = reviewedWarFilms(catalogProfile?.profileKey);
   const deepCatalog = okCatalog || vimeoCatalog || Boolean(warFilms);
   const rotatingSourceCatalog = !deepCatalog && catalogProfile?.providers?.some(provider => provider === "youtube" || provider === "peertube" || provider === "nascar");
+  // These stations already require a recent transport check in qualifyIaFileRecord.
+  // Drop expired rows before ranking/paging. Never prune discovery or metadata reads.
+  const verifiedWindow = repairCatalog && IA_COLD_OPEN.has(channel) && effectiveBody.requireTransport !== false;
   const limit = repairCatalog ? IA_REPAIR_CATALOG_WINDOW : deepCatalog ? OK_CATALOG_WINDOW : Math.max(1, Math.min(SOURCE_LIMITS.SOURCE_MAX_ITEMS, Number(requestedLimit) || SOURCE_LIMITS.SOURCE_MAX_ITEMS));
   // The database keeps the full union. This bounded playback window prefers
   // unseen/oldest-served rows, so older episodes don't vanish behind new writes.
@@ -1614,6 +1617,7 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
           THEN 0 ELSE 1 END AS qualification_rank
         FROM catalog_rows
         WHERE COALESCE(NULLIF(media_url,''),json_extract(safe_metadata,'$.mediaUrl'),json_extract(safe_metadata,'$.media_url')) IS NOT NULL
+        ${verifiedWindow ? "AND json_extract(safe_metadata,'$.verification')='transport' AND CAST(json_extract(safe_metadata,'$.verifiedAt') AS REAL) BETWEEN ? AND ?" : ""}
       ), ranked AS (
         SELECT *, ROW_NUMBER() OVER (PARTITION BY qualification_rank,
           COALESCE(NULLIF(json_extract(safe_metadata,'$.seriesTitle'),''),NULLIF(json_extract(safe_metadata,'$.seriesId'),''),source_identifier,id)
@@ -1651,7 +1655,8 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
     : `SELECT p.* FROM programs p JOIN channel_programs cp ON cp.program_id=p.id LEFT JOIN channel_freshness cf ON cf.channel_key=cp.channel_key AND cf.program_id=p.id WHERE cp.channel_key=? AND p.status='active' AND p.media_url IS NOT NULL ORDER BY CASE WHEN p.id IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END, CASE WHEN cf.last_served_at IS NULL THEN 0 ELSE 1 END, cf.last_served_at ASC, cp.last_seen_at DESC, p.id LIMIT ?`;
   const now = Date.now();
   const bindings = repairCatalog
-    ? [channel, now - 86400_000, now + 60_000, iaMinimumFileRuntimeSeconds(effectiveBody), limit, 0]
+    ? [channel, now - 86400_000, now + 60_000, iaMinimumFileRuntimeSeconds(effectiveBody),
+      ...(verifiedWindow ? [now - 86400_000, now + 60_000] : []), limit, 0]
     : derivedMusicYears ? [channel, catalogChannel, ...derivedMusicYears, limit]
       : derivedCatalog ? [channel, catalogChannel, derivedDecade, limit]
       : deepCatalog ? [channel, catalogChannel, limit]

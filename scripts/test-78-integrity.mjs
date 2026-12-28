@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import worker from '../realsignal_api_v2_worker.js';
+import worker, {SessionRotation} from '../realsignal_api_v2_worker.js';
+import memory from './ia-storage-test-helper.js';
 import { CH, REAL_CHANNEL_MERGES, GUIDE_CATEGORIES } from '../channel_registry.js';
 
 const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8').replace(/\r/g,'');
@@ -12,6 +13,49 @@ const between = (source, start, end) => {
   assert.ok(from >= 0 && to > from, 'Missing section ' + start);
   return source.slice(from,to);
 };
+
+test('expired Archive files do not consume the opening window or erase eligible episodes', async () => {
+  const db = new DatabaseSync(':memory:');
+  const previous = globalThis.caches, jobs = [], pages = [];
+  try {
+    for (const name of ['0001_realsignal_catalog','0002_realsignal_v3_observability','0003_realsignal_v4_adaptive_catalog']) db.exec(read('migrations/'+name+'.sql'));
+    const now = Date.now();
+    const insert = db.prepare(`INSERT INTO programs
+      (id,provider,source_identifier,title,duration_seconds,aspect_ratio,media_url,metadata_json,year,first_seen_at,last_seen_at)
+      VALUES (?,'Internet Archive',?,?,1320,1.333,?,?,'1965',?,?)`);
+    const link = db.prepare("INSERT INTO channel_programs VALUES ('10',?,1,?)");
+    for (let i=0;i<2080;i++) {
+      const live = i>=2048, series='show-'+(live ? i%8 : i), file='Episode-'+i+'.mp4';
+      const id=series+'::'+file;
+      const metadata = {seriesTitle:series,fileName:file,subject:'classic television sitcom',runtimeSeconds:1320,
+        width:640,height:480,verification:'transport',verifiedAt:live?String(now):now-90000000};
+      insert.run(id,series,series+' Episode '+i,'https://archive.org/download/'+series+'/'+file,JSON.stringify(metadata),now,now);
+      link.run(id,now-i);
+    }
+    globalThis.caches = {default:{match:async()=>undefined,put:async()=>{}}};
+    const env = {
+      ROTATION:{getByName:()=>new SessionRotation(memory.rotationContext(),{})},
+      realsignal_catalog:{prepare(sql){return {bind(...args){return {async all(){
+        const results=db.prepare(sql).all(...args);
+        pages.push(results.length);
+        return {results};
+      }}}}}}
+    };
+    const request=new Request('https://probe.invalid/api/v3/ia/queue',{method:'POST',
+      body:JSON.stringify({channel:'10',preparedStart:true,iaRepair:true,serverCatalog:true,sessionId:'test',count:3,mediaTypes:['movies']})});
+    const r=await worker.fetch(request,env,{waitUntil:p=>jobs.push(p)});
+    assert.equal(r.headers.get('x-realsignal-source'),'catalog-prepared-archive+session-rotation');
+    assert.deepEqual(pages,[32]);
+    const shelf=await r.json();
+    assert.equal(shelf.ready,3);
+    assert.ok(shelf.items.every(p=>Number(p.verifiedAt)>=now));
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM programs").get().n,2080);
+  } finally {
+    await Promise.allSettled(jobs);
+    globalThis.caches = previous;
+    db.close();
+  }
+});
 
 test('anonymous telemetry and actual recoveries agree across legacy and windowed reports', async () => {
   const db = new DatabaseSync(':memory:');

@@ -36,37 +36,40 @@ export default {
     if (path === '/ready') return new Response('ready');
     if (req.method !== 'POST' || !/^\/(10|11|150)$/.test(path)) return new Response(null, { status: 404 });
     const channel = path.slice(1);
-    const pages = new Map();
-    let reads = 0, io = 0, fresh = 0;
-    // Both builds see identical D1 rows, including identical last-served order.
-    // Reject any query except the fixed bounded Archive window.
-    const db = { prepare(sql) {
-      if (!/^\s*WITH catalog_rows AS \(/i.test(sql) || !/LIMIT \? OFFSET \?\s*$/.test(sql)
-        || /;|\b(INSERT|REPLACE|UPDATE|DELETE|CREATE|ALTER|PRAGMA|DROP|ATTACH|DETACH|RETURNING)\b/i.test(sql))
-        throw Error('Unexpected SQL');
-      return { bind(...args) {
-        if (args.length !== 6 || args[0] !== channel || args[4] !== 512 || ![0,512,1024,1536].includes(args[5])) throw Error('Unexpected bindings');
-        return { async all() {
-          reads++;
-          const key = sql.replace(/\s+/g, ' ') + args[5];
-          if (!pages.has(key)) {
-            if (pages.size >= 4) throw Error('Unexpected extra read');
+    async function measure(api, optimized) {
+      let rows=0, pages=0, fresh=0, verified=0, latest=0, io=0;
+      const db = { prepare(sql) {
+        if (!/^\s*WITH catalog_rows AS \(/i.test(sql) || !/LIMIT \? OFFSET \?\s*$/.test(sql)
+          || /;|\b(INSERT|REPLACE|UPDATE|DELETE|CREATE|ALTER|PRAGMA|DROP|ATTACH|DETACH|RETURNING)\b/i.test(sql))
+          throw Error('Unexpected SQL');
+        return { bind(...args) {
+          if (args.length !== (optimized ? 8 : 6) || args[0] !== channel || args.at(-2) !== 512 ||
+              args.at(-1) !== pages*512 || pages >= 4) throw Error('Unexpected bindings');
+          return { async all() {
+            pages++;
             const start = Date.now();
             const result = await env.CATALOG.prepare(sql).bind(...args).all();
             io += Date.now() - start;
-            pages.set(key, result.results);
-            fresh += result.results.filter(r => r.qualification_rank === 0).length;
-          }
-          return { results: pages.get(key) };
+            rows += result.results.length;
+            for (const row of result.results) {
+              const meta=JSON.parse(row.safe_metadata || '{}');
+              if (meta?.verification !== 'transport') continue;
+              verified++;
+              latest = Math.max(latest, Number(meta.verifiedAt)||0);
+              if (Number(meta.verifiedAt)>=args[1] && Number(meta.verifiedAt)<=args[2]) fresh++;
+            }
+            return result;
+          } };
         } };
       } };
-    } };
-    // Only the candidate is timed against the live database. Replay the
-    // identical query result to the baseline for inventory parity only.
-    const a = await run(after, db, channel);
-    const b = await run(before, db, channel);
-    return Response.json({ channel, rows: [...pages.values()].reduce((n, p) => n+p.length, 0), pages: pages.size, fresh, reads, io, ms: a.ms,
-      baseline: b.ids.length, candidate: a.ids.length, parity: JSON.stringify(a.ids) === JSON.stringify(b.ids),
-      cold: a.cold, warm: a.warm, baselineWarm: b.warm }, { headers: { 'cache-control': 'no-store' } });
+      const {ids,ms,cold,warm}=await run(api, db, channel);
+      const ageHours = latest ? Math.floor((Date.now()-latest)/3600000) : null;
+      return {ids,stats:{pages,rows,verified,fresh,ageHours,io,ms,depth:ids.length,cold,warm}};
+    }
+    // Independent read-only queries because the new predicate runs on D1.
+    const a=await measure(after,true);
+    const b=await measure(before,false);
+    return Response.json({channel,parity:JSON.stringify(a.ids)===JSON.stringify(b.ids),
+      candidate:a.stats,baseline:b.stats},{headers:{'cache-control':'no-store'}});
   },
 };

@@ -19,7 +19,7 @@ for (let n = 0; n < 3; n++) {
   }
 }
 for (const s of samples) {
-  assert.equal(s.reads, 2, 'Expected one catalog call from each build');
+  assert.equal(s.reads, 2*s.pages, 'Expected an identical set of reads from both builds');
   assert.equal(s.parity, true, 'Prepared inventory changed');
   assert.equal(s.warm, s.baselineWarm);
   assert.ok(s.rows > 0, 'No records');

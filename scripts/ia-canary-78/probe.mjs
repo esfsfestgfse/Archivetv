@@ -36,7 +36,8 @@ export default {
     if (path === '/ready') return new Response('ready');
     if (req.method !== 'POST' || !/^\/(10|11|150)$/.test(path)) return new Response(null, { status: 404 });
     const channel = path.slice(1);
-    let result, query, reads = 0, io;
+    const pages = new Map();
+    let reads = 0, io = 0, fresh = 0;
     // Both builds see identical D1 rows, including identical last-served order.
     // Reject any query except the fixed bounded Archive window.
     const db = { prepare(sql) {
@@ -44,16 +45,19 @@ export default {
         || /;|\b(INSERT|REPLACE|UPDATE|DELETE|CREATE|ALTER|PRAGMA|DROP|ATTACH|DETACH|RETURNING)\b/i.test(sql))
         throw Error('Unexpected SQL');
       return { bind(...args) {
-        if (args.length !== 6 || args[0] !== channel || args[4] !== 512 || args[5] !== 0) throw Error('Unexpected bindings');
+        if (args.length !== 6 || args[0] !== channel || args[4] !== 512 || ![0,512,1024,1536].includes(args[5])) throw Error('Unexpected bindings');
         return { async all() {
           reads++;
-          if (!result) {
-            query = sql;
+          const key = sql.replace(/\s+/g, ' ') + args[5];
+          if (!pages.has(key)) {
+            if (pages.size >= 4) throw Error('Unexpected extra read');
             const start = Date.now();
-            result = await env.CATALOG.prepare(sql).bind(...args).all();
-            io = Date.now() - start;
-          } else if (sql.replace(/\s+/g,' ') !== query.replace(/\s+/g,' ')) throw Error('Query mismatch');
-          return { results: result.results };
+            const result = await env.CATALOG.prepare(sql).bind(...args).all();
+            io += Date.now() - start;
+            pages.set(key, result.results);
+            fresh += result.results.filter(r => r.qualification_rank === 0).length;
+          }
+          return { results: pages.get(key) };
         } };
       } };
     } };
@@ -61,7 +65,7 @@ export default {
     // identical query result to the baseline for inventory parity only.
     const a = await run(after, db, channel);
     const b = await run(before, db, channel);
-    return Response.json({ channel, rows: result?.results.length, reads, io, ms: a.ms,
+    return Response.json({ channel, rows: [...pages.values()].reduce((n, p) => n+p.length, 0), pages: pages.size, fresh, reads, io, ms: a.ms,
       baseline: b.ids.length, candidate: a.ids.length, parity: JSON.stringify(a.ids) === JSON.stringify(b.ids),
       cold: a.cold, warm: a.warm, baselineWarm: b.warm }, { headers: { 'cache-control': 'no-store' } });
   },

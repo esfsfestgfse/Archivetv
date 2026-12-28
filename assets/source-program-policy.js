@@ -101,6 +101,8 @@
         item.id !== 'ia-war:the-last-hunter' && item.id !== 'ia-war:' + ridgeSource) {
       var match = /^https:\/\/(?:ia|dn)\d+\.us\.archive\.org\/\d+\/items\/([\w.-]+)\/([^?#]+)$/.exec(item.url);
       if (!match || item.sourceUrl !== 'https://archive.org/details/' + match[1]) return null;
+      // The reserved secondary is terminal. Do not redirect it back to the primary.
+      if (item.url.startsWith('https://ia800106.us.archive.org/21/items/AlansCC1/')) return null;
       // Standalone records use their Archive ID, except this replacement print.
       var sourceId = item.id === 'ia-war:what-price-glory-1926' ? 'what-price-glory-fox-film-corporation-1926' : item.id.slice(7);
       if (!item.id.startsWith('ia-war:film-') && sourceId !== match[1]) return null;

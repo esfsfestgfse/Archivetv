@@ -143,8 +143,11 @@ test('624 can retry a measured direct route only at its own IA file', () => {
   for (const film of targets) {
     const backup = policy.archiveWarMirror(film);
     assert.equal(backup.preferPrimary,true);
-    assert.equal(backup.url,film.url.replace(/^https:\/\/[^/]+\/\d+\/items\//,'https://archive.org/download/'));
-    assert.equal(backup.identifier, decodeURIComponent(backup.url.slice('https://archive.org/download/'.length)).replace('/', '::'));
+    const path = new URL(film.url).pathname.replace(/^\/\d+\/items\//, '');
+    const prefix = film.sourceUrl === 'https://archive.org/details/AlansCC1'
+      ? 'https://ia800106.us.archive.org/21/items/' : 'https://archive.org/download/';
+    assert.equal(backup.url, prefix + path);
+    assert.equal(backup.identifier, decodeURIComponent(path).replace('/', '::'));
     assert.equal(policy.archiveWarMirror({...film,sourceUrl:'https://archive.org/details/wrong'}),null);
     assert.equal(policy.archiveWarMirror({...film,url:film.url.replace('.us.archive.org/','.example.com/')}),null);
     assert.equal(policy.archiveWarMirror({...film,url:backup.url}),null);

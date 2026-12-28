@@ -43,14 +43,14 @@ export default {
           || /;|\b(INSERT|REPLACE|UPDATE|DELETE|CREATE|ALTER|PRAGMA|DROP|ATTACH|DETACH|RETURNING)\b/i.test(sql))
           throw Error('Unexpected SQL');
         return { bind(...args) {
-          if (args.length !== (live ? 9 : 6) || args[0] !== channel || args.at(-2) !== 512 ||
+          if (args.length !== (live ? 8 : 6) || args[0] !== channel || args.at(-2) !== 512 ||
               ![0,512,1024,1536].includes(args.at(-1))) throw Error('Unexpected bindings');
           return { async all() {
             // Sample one indexed page per channel. Never repeat the old full
             // scan against D1. The baseline gets exactly the same records.
             if (args.at(-1) !== 0) return { results: [] };
             if (live) {
-              if (++calls !== 1 || !sql.includes('p.last_seen_at>=?')) throw Error('Unbounded probe');
+              if (++calls !== 1 || !sql.includes('+p.status=')) throw Error('Unbounded probe');
               const start = Date.now();
               window = (await env.CATALOG.prepare(sql).bind(...args).all()).results;
               io = Date.now() - start;

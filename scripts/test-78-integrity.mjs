@@ -29,7 +29,7 @@ test('expired Archive files do not consume the opening window or erase eligible 
       const id=series+'::'+file;
       const metadata = {seriesTitle:series,fileName:file,subject:'classic television sitcom',runtimeSeconds:1320,
         width:640,height:480,verification:'transport',verifiedAt:live?String(now):now-90000000};
-      insert.run(id,series,series+' Episode '+i,'https://archive.org/download/'+series+'/'+file,JSON.stringify(metadata),now,now);
+      insert.run(id,series,series+' Episode '+i,'https://archive.org/download/'+series+'/'+file,JSON.stringify(metadata),1,1);
       link.run(id,now-90000000); // The channel link predates a cross-channel verification.
     }
     globalThis.caches = {default:{match:async()=>undefined,put:async()=>{}}};
@@ -38,7 +38,8 @@ test('expired Archive files do not consume the opening window or erase eligible 
       ROTATION:{getByName:()=>new SessionRotation(memory.rotationContext(),{})},
       realsignal_catalog:{prepare(sql){return {bind(...args){return {async all(){
         const plan=db.prepare('EXPLAIN QUERY PLAN '+sql).all(...args);
-        assert.ok(plan.some(row=>/idx_programs_status.*last_seen_at/.test(row.detail)), JSON.stringify(plan));
+        assert.ok(plan.some(row=>/SEARCH cp .*channel_key=/.test(row.detail)), JSON.stringify(plan));
+        assert.ok(plan.some(row=>/SEARCH (p|programs) .*id=/.test(row.detail)), JSON.stringify(plan));
         const results=db.prepare(sql).all(...args);
         pages.push(results.length);
         return {results};

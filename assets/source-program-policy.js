@@ -105,8 +105,13 @@
       var sourceId = item.id === 'ia-war:what-price-glory-1926' ? 'what-price-glory-fox-film-corporation-1926' : item.id.slice(7);
       if (!item.id.startsWith('ia-war:film-') && sourceId !== match[1]) return null;
       try {
+        // The download redirect for this collection can return the stalled
+        // primary itself. Race its verified second host, preserving every
+        // path byte (several filenames contain double spaces).
         return { identifier:match[1] + '::' + decodeURIComponent(match[2]),
-          url:'https://archive.org/download/' + match[1] + '/' + match[2], preferPrimary:true };
+          url:item.url.startsWith('https://ia600106.us.archive.org/21/items/AlansCC1/')
+            ? item.url.replace('https://ia600106.', 'https://ia800106.')
+            : 'https://archive.org/download/' + match[1] + '/' + match[2], preferPrimary:true };
       } catch (_) { return null; }
     }
     var source = ridgeSource;

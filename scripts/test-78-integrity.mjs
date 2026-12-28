@@ -30,12 +30,15 @@ test('expired Archive files do not consume the opening window or erase eligible 
       const metadata = {seriesTitle:series,fileName:file,subject:'classic television sitcom',runtimeSeconds:1320,
         width:640,height:480,verification:'transport',verifiedAt:live?String(now):now-90000000};
       insert.run(id,series,series+' Episode '+i,'https://archive.org/download/'+series+'/'+file,JSON.stringify(metadata),now,now);
-      link.run(id,now-i);
+      link.run(id,now-90000000); // The channel link predates a cross-channel verification.
     }
     globalThis.caches = {default:{match:async()=>undefined,put:async()=>{}}};
     const env = {
+      IA_COLD_OPEN:"1",
       ROTATION:{getByName:()=>new SessionRotation(memory.rotationContext(),{})},
       realsignal_catalog:{prepare(sql){return {bind(...args){return {async all(){
+        const plan=db.prepare('EXPLAIN QUERY PLAN '+sql).all(...args);
+        assert.ok(plan.some(row=>/idx_programs_status.*last_seen_at/.test(row.detail)), JSON.stringify(plan));
         const results=db.prepare(sql).all(...args);
         pages.push(results.length);
         return {results};

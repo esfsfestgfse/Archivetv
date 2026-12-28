@@ -1598,6 +1598,9 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
   const rotatingSourceCatalog = !deepCatalog && catalogProfile?.providers?.some(provider => provider === "youtube" || provider === "peertube" || provider === "nascar");
   // These stations already require a recent transport check in qualifyIaFileRecord.
   // Drop expired rows before ranking/paging. Never prune discovery or metadata reads.
+  // The catalog writer timestamps a program when it stores a transport proof.
+  // Use that indexed lower bound (including clock skew) before parsing JSON.
+  // A different channel can renew the same program, so use p, never cp.
   const verifiedWindow = repairCatalog && IA_COLD_OPEN.has(channel) && effectiveBody.requireTransport !== false;
   const limit = repairCatalog ? IA_REPAIR_CATALOG_WINDOW : deepCatalog ? OK_CATALOG_WINDOW : Math.max(1, Math.min(SOURCE_LIMITS.SOURCE_MAX_ITEMS, Number(requestedLimit) || SOURCE_LIMITS.SOURCE_MAX_ITEMS));
   // The database keeps the full union. This bounded playback window prefers
@@ -1606,9 +1609,9 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
     ? `WITH catalog_rows AS (
         SELECT p.*, cp.last_seen_at AS catalog_seen_at, cf.last_served_at,
           CASE WHEN json_valid(p.metadata_json) THEN p.metadata_json ELSE '{}' END AS safe_metadata
-        FROM programs p JOIN channel_programs cp ON cp.program_id=p.id
+        FROM programs p ${verifiedWindow ? 'CROSS JOIN' : 'JOIN'} channel_programs cp ON cp.program_id=p.id
         LEFT JOIN channel_freshness cf ON cf.channel_key=cp.channel_key AND cf.program_id=p.id
-        WHERE cp.channel_key=? AND p.status='active'
+        WHERE cp.channel_key=? AND p.status='active' ${verifiedWindow ? 'AND p.last_seen_at>=?' : ''}
       ), scored AS (
         SELECT *, CASE WHEN json_extract(safe_metadata,'$.verification')='transport'
           AND json_extract(safe_metadata,'$.verifiedAt') BETWEEN ? AND ?
@@ -1655,7 +1658,8 @@ async function catalogFallback(env, body, requestedLimit = SOURCE_LIMITS.SOURCE_
     : `SELECT p.* FROM programs p JOIN channel_programs cp ON cp.program_id=p.id LEFT JOIN channel_freshness cf ON cf.channel_key=cp.channel_key AND cf.program_id=p.id WHERE cp.channel_key=? AND p.status='active' AND p.media_url IS NOT NULL ORDER BY CASE WHEN p.id IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END, CASE WHEN cf.last_served_at IS NULL THEN 0 ELSE 1 END, cf.last_served_at ASC, cp.last_seen_at DESC, p.id LIMIT ?`;
   const now = Date.now();
   const bindings = repairCatalog
-    ? [channel, now - 86400_000, now + 60_000, iaMinimumFileRuntimeSeconds(effectiveBody),
+    ? [channel, ...(verifiedWindow ? [now - 86400_000 - 60_000] : []),
+      now - 86400_000, now + 60_000, iaMinimumFileRuntimeSeconds(effectiveBody),
       ...(verifiedWindow ? [now - 86400_000, now + 60_000] : []), limit, 0]
     : derivedMusicYears ? [channel, catalogChannel, ...derivedMusicYears, limit]
       : derivedCatalog ? [channel, catalogChannel, derivedDecade, limit]
@@ -2051,8 +2055,10 @@ async function handlePreparedIaStart(request, env, ctx, id, body) {
         headers: { "Cache-Control": "public, max-age=" + IA_PREPARED_START_MAX_AGE / 1000 },
       }))).catch(() => {}));
     }
+    // Opt in only where a recent verified inventory is established. A cold
+    // miss on a stale station must not hold the existing relay behind D1.
     let justBuilt = false;
-    if (build && age >= IA_PREPARED_START_MAX_AGE && IA_COLD_OPEN.has(channel) && env.IA_COLD_OPEN !== "0") {
+    if (build && age >= IA_PREPARED_START_MAX_AGE && IA_COLD_OPEN.has(channel) && env.IA_COLD_OPEN === "1") {
       snapshot = await readOpeningWithin(build, 220);
       age = snapshot ? Date.now() - snapshot.generatedAt : Infinity;
       justBuilt = true;

@@ -67,6 +67,7 @@ for (const channel of ['10', '11', '150', '53', '108', '216', '903']) test(chann
     async put(key, response) { cache.set(key.url, response.clone()); }
   }};
   const env = {
+    IA_COLD_OPEN: "1",
     ROTATION: { getByName(name) {
       if(!objects.has(name))objects.set(name,new SessionRotation(rotationContext(),{}));
       return { async fetch(request) {

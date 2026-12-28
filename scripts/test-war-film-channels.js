@@ -64,6 +64,16 @@ const { DatabaseSync } = require("node:sqlite");
         .run("ia-war-movies", id);
       return {film,stale};
     });
+    const collection = reviewedWarFilms('ia-war-movies').filter(f => f.sourceUrl === 'https://archive.org/details/AlansCC1');
+    assert.equal(collection.length, 7);
+    for (const film of collection) {
+      const alternate = sourcePolicy.archiveWarMirror(film);
+      assert.equal(new URL(alternate.url).hostname, 'ia800106.us.archive.org');
+      assert.notEqual(new URL(film.url).hostname, new URL(alternate.url).hostname);
+      assert.equal(new URL(alternate.url).pathname, new URL(film.url).pathname);
+      assert.equal(alternate.identifier, 'AlansCC1::' + decodeURIComponent(film.url.split('/').pop()));
+      assert.equal(sourcePolicy.archiveWarMirror({...film,sourceUrl:film.sourceUrl+'-other'}),null);
+    }
     const lastHunter = archiveRepairs[1].film;
     assert.equal(lastHunter.duration,5788,"retain the original marked Archive cut");
     const mirror = sourcePolicy.archiveWarMirror(lastHunter);

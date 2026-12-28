@@ -36,40 +36,35 @@ export default {
     if (path === '/ready') return new Response('ready');
     if (req.method !== 'POST' || !/^\/(10|11|150)$/.test(path)) return new Response(null, { status: 404 });
     const channel = path.slice(1);
-    async function measure(api, optimized) {
-      let rows=0, pages=0, fresh=0, verified=0, latest=0, io=0;
-      const db = { prepare(sql) {
+    let window, io, calls = 0;
+    function catalog(live) {
+      return { prepare(sql) {
         if (!/^\s*WITH catalog_rows AS \(/i.test(sql) || !/LIMIT \? OFFSET \?\s*$/.test(sql)
           || /;|\b(INSERT|REPLACE|UPDATE|DELETE|CREATE|ALTER|PRAGMA|DROP|ATTACH|DETACH|RETURNING)\b/i.test(sql))
           throw Error('Unexpected SQL');
         return { bind(...args) {
-          if (args.length !== (optimized ? 8 : 6) || args[0] !== channel || args.at(-2) !== 512 ||
-              args.at(-1) !== pages*512 || pages >= 4) throw Error('Unexpected bindings');
+          if (args.length !== (live ? 9 : 6) || args[0] !== channel || args.at(-2) !== 512 ||
+              ![0,512,1024,1536].includes(args.at(-1))) throw Error('Unexpected bindings');
           return { async all() {
-            pages++;
-            const start = Date.now();
-            const result = await env.CATALOG.prepare(sql).bind(...args).all();
-            io += Date.now() - start;
-            rows += result.results.length;
-            for (const row of result.results) {
-              const meta=JSON.parse(row.safe_metadata || '{}');
-              if (meta?.verification !== 'transport') continue;
-              verified++;
-              latest = Math.max(latest, Number(meta.verifiedAt)||0);
-              if (Number(meta.verifiedAt)>=args[1] && Number(meta.verifiedAt)<=args[2]) fresh++;
+            // Sample one indexed page per channel. Never repeat the old full
+            // scan against D1. The baseline gets exactly the same records.
+            if (args.at(-1) !== 0) return { results: [] };
+            if (live) {
+              if (++calls !== 1 || !sql.includes('p.last_seen_at>=?')) throw Error('Unbounded probe');
+              const start = Date.now();
+              window = (await env.CATALOG.prepare(sql).bind(...args).all()).results;
+              io = Date.now() - start;
             }
-            return result;
+            return {results:window};
           } };
         } };
       } };
-      const {ids,ms,cold,warm}=await run(api, db, channel);
-      const ageHours = latest ? Math.floor((Date.now()-latest)/3600000) : null;
-      return {ids,stats:{pages,rows,verified,fresh,ageHours,io,ms,depth:ids.length,cold,warm}};
     }
-    // Independent read-only queries because the new predicate runs on D1.
-    const a=await measure(after,true);
-    const b=await measure(before,false);
-    return Response.json({channel,parity:JSON.stringify(a.ids)===JSON.stringify(b.ids),
-      candidate:a.stats,baseline:b.stats},{headers:{'cache-control':'no-store'}});
+    const a=await run(after,catalog(true),channel);
+    if (!Array.isArray(window) || calls!==1) return new Response(null,{status:502});
+    const b=await run(before,catalog(false),channel);
+    return Response.json({channel,rows:window.length,io,parity:JSON.stringify(a.ids)===JSON.stringify(b.ids),
+      baseline:b.ids.length,candidate:a.ids.length,cold:a.cold,warm:a.warm,baselineWarm:b.warm,foregroundMs:a.ms},
+      {headers:{'cache-control':'no-store'}});
   },
 };

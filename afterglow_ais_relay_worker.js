@@ -9691,10 +9691,16 @@ async function recordIaPlayed(request, env, ctx) {
 /* Resolve a queue candidate to a direct Archive CDN URL while it is still in
    the Worker cache. The browser receives a ready-to-play URL, not a metadata
    chore it must perform after the viewer has already pressed SKIP. */
-function queueFileUrls(id, payload, name) {
+function queueFileUrls(id, payload, name, channel) {
   const archiveBase = "https://archive.org/download/" + encodeURIComponent(id) + "/";
   const dir = String(payload && payload.dir || "").replace(/\/+$/, "");
-  const hosts = [payload && payload.server, payload && payload.d1, payload && payload.d2]
+  // On Modern Rerun, use one workable replica from the metadata already in hand.
+  // Keep the same collection, exact path, original hosts and download fallback.
+  const workable = payload?.alternate_locations?.workable;
+  const replica = channel === "11" && Array.isArray(workable) && /^\/\d+\/items\/[^/]+$/.test(dir) &&
+    dir.endsWith("/" + id) && workable.find(entry => entry?.dir === dir &&
+      typeof entry.server === "string" && /^(?:[a-z0-9-]+\.)+archive\.org$/i.test(entry.server));
+  const hosts = [replica?.server, payload && payload.server, payload && payload.d1, payload && payload.d2]
     .filter((host, index, all) => typeof host === "string" && /^[a-z0-9.-]+\.archive\.org$/i.test(host) && all.indexOf(host) === index);
   const bases = hosts.map((host) => dir ? "https://" + host + dir + "/" : archiveBase);
   bases.push(archiveBase);
@@ -9749,7 +9755,7 @@ async function queuePlayable(id, cacheOrigin, ctx, mediaTypes = [], attempt = 0)
        identifier as their directory, or every expanded episode 404s. */
     const isVideo = video.includes(chosen);
     if ((wantsVideo && !isVideo) || (wantsAudio && isVideo)) return null;
-    const urls = queueFileUrls(sourceId, payload, chosen.name);
+    const urls = queueFileUrls(sourceId, payload, chosen.name, ctx?.iaChannel);
     return urls.length ? {
       type: isVideo ? "video" : "audio",
       url: urls[0],
@@ -11929,7 +11935,7 @@ async function qualifyIaQueueResponse(response, body, cacheOrigin, ctx, env) {
   const preferred = new Set((Array.isArray(body.hydrationPreferredIds) ? body.hydrationPreferredIds.slice(0, 5) : []).map(identity));
   const preparedBroadcastRail = ["127", "129"].includes(String(body.channel));
   const fastRefill = preparedBroadcastRail || ["2", "3", "10"].includes(String(body.channel)) && body.sessionRefill === true;
-  const strictContext = { iaRepair: true, iaHydrationExcluded: excluded, iaHydrationIdentity: identity,
+  const strictContext = { iaRepair: true, iaChannel: String(body.channel), iaHydrationExcluded: excluded, iaHydrationIdentity: identity,
     foregroundBudgetMs: fastRefill ? 1800 : 0,
     waitUntil: promise => ctx && ctx.waitUntil ? ctx.waitUntil(promise) : promise };
   const reviewedBroadcasts = ["2", "3", "10", "11", "12", "13", "14", "15", "17", "18", "19", "20"].includes(String(body.channel)) ? IA_TARGETED_RECOVERY_BANKS[String(body.channel)] : [];
@@ -12671,6 +12677,7 @@ function scheduleIaExpansion(seed, reserveQueries, fallbackQueries, channel, the
      the expansion alive until this bounded step completes. */
   const backgroundCtx = {
     isIaBackground: true,
+    iaChannel: ctx.iaChannel,
     iaRepair: Boolean(ctx.iaRepair),
     waitUntil(promise) { Promise.resolve(promise).catch(() => {}); },
   };
@@ -12766,7 +12773,7 @@ async function getIaQueue(request, url, env, ctx) {
   const movieEraMix = body?.iaRepair === true && body.archiveMovieEraMix === true;
   if (body && body.iaRepair === true) {
     const originalContext = ctx;
-    ctx = { iaRepair: true, isIaBackground: Boolean(originalContext && originalContext.isIaBackground), waitUntil: promise => originalContext ? originalContext.waitUntil(promise) : promise };
+    ctx = { iaRepair: true, iaChannel: channel, isIaBackground: Boolean(originalContext && originalContext.isIaBackground), waitUntil: promise => originalContext ? originalContext.waitUntil(promise) : promise };
   }
   let queries = safeQueries(body && body.queries);
   const themeTerms = safeThemeTerms(body && body.themeTerms);
@@ -13934,6 +13941,7 @@ export default {
         const persistence = [];
         const backgroundCtx = {
           isIaBackground: true,
+          iaChannel: String(payload.channel),
           iaRepair: payload.iaRepair === true,
           waitUntil(promise) {
             const work = Promise.resolve(promise);

@@ -14,6 +14,37 @@ const between = (source, start, end) => {
   return source.slice(from,to);
 };
 
+test('Modern Rerun resolves an exact workable replica from existing metadata and falls back on transport failure', async () => {
+  const source=read('afterglow_ais_relay_worker.js');
+  const dir='/0/items/test-series', direct='dn600200.us.archive.org', replica='dn721809.ca.archive.org';
+  const file='Season 1/Episode #2.mp4', path=dir+'/Season%201/Episode%20%232.mp4';
+  const metadata={dir,server:direct,d1:direct,files:[{name:file,width:640,height:480,length:1500}],
+    alternate_locations:{workable:[null,{server:replica,dir:'/0/items/other'},{server:'archive.org.evil.invalid',dir},
+      {server:'somewhere.invalid/path.archive.org',dir},{server:replica,dir},{server:replica,dir}]}};
+  let reads=0;
+  const probed=[];
+  const c={Request,URL,iaMetadataInflight:new Map(),IA_PREFIX:'',IA_METADATA_TTL_SECONDS:3600,
+    cachedArchiveJson:async()=>{reads++;return metadata;},archiveInterstitialFile:()=>false,iaHasGlobalVideoPolicyViolation:()=>false,
+    iaFileRuntimeSeconds:f=>f.length,archiveEpisodeKey:f=>f.name,iaVerifiedTransports:new Map(),iaTransportCurrent:()=>false,
+    timedFetch:async url=>{probed.push(url);return {url,status:probed.length===1?503:206,headers:new Headers({'content-type':'video/mp4'})};}};
+  vm.runInNewContext(between(source,'function queueFileUrls(','async function mapQueueCandidates(')
+    +between(source,'async function verifyIaTransport(','function iaRepairPublicCatalog('),c);
+  const item=await c.queuePlayable('test-series::'+file,'https://relay.example',{iaChannel:'11'},['movies']);
+  assert.equal(reads,1);
+  assert.equal(item.url,'https://'+replica+path);
+  const original='https://'+direct+path, fallback='https://archive.org/download/test-series/Season%201/Episode%20%232.mp4';
+  assert.deepEqual([...item.alts],[original,fallback]);
+  const verified=await c.verifyIaTransport(item);
+  assert.deepEqual(probed,[item.url,original]);
+  assert.equal(verified.url,original);
+  assert.equal(verified.fileName,file);
+  assert.equal(verified.verification,'transport');
+  assert.equal(reads,1);
+  for(const channel of [undefined,'10','150']) assert.deepEqual([...c.queueFileUrls('test-series',metadata,file,channel)],[original,fallback]);
+  metadata.alternate_locations.workable.length=3;
+  assert.deepEqual([...c.queueFileUrls('test-series',metadata,file,'11')],[original,fallback]);
+});
+
 test('expired Archive files do not consume the opening window or erase eligible episodes', async () => {
   const db = new DatabaseSync(':memory:');
   const previous = globalThis.caches, jobs = [], pages = [];

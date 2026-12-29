@@ -41,6 +41,12 @@ test('Modern Rerun resolves an exact workable replica from existing metadata and
   assert.equal(verified.verification,'transport');
   assert.equal(reads,1);
   for(const channel of [undefined,'10','150']) assert.deepEqual([...c.queueFileUrls('test-series',metadata,file,channel)],[original,fallback]);
+  metadata.files.push({name:'sound.mp3',length:1500});
+  assert.equal(await c.queuePlayable('test-series::sound.mp3','https://relay.example',{iaChannel:'11'},['movies']),null);
+  assert.equal(await c.queuePlayable('test-series::'+file,'https://relay.example',{iaChannel:'11'},['audio']),null);
+  const audio=await c.queuePlayable('test-series::sound.mp3','https://relay.example',{iaChannel:'911'},['audio']);
+  assert.equal(audio.type,'audio');
+  assert.equal(audio.url,'https://'+direct+dir+'/sound.mp3');
   metadata.alternate_locations.workable.length=3;
   assert.deepEqual([...c.queueFileUrls('test-series',metadata,file,'11')],[original,fallback]);
 });

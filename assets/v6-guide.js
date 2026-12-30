@@ -277,6 +277,7 @@
       if (entry.number === selected) selectedSnapshot = s;
       if (entry.number !== tuned && s.state === 'pending' && !s.current && !s.starting && !s.next) pending.push(entry.number);
       updateRow(rowRefs[entry.number], s);
+      if (s.current && api.published) api.published(s);
     });
     details(selectedSnapshot);
     if (listings) listings.show(pending, schedulePaint);

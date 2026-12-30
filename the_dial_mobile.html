@@ -9368,9 +9368,22 @@ function guidePlaybackSnapshot(ch,viewing){
         queue=iaPilotBuffered(ch,slotFor(ch,0,{preview:true}));
         var handoff=tuneIARepair.guideHandoff;
         if(handoff?.token===token&&handoff.channel===ch.num)queue.unshift(handoff.item);
-        if(!queue.length&&current&&(ch.num===10||ch.num===11)){
-          var loading=iaRerunLoading(ch,slotFor(ch,0,{preview:true}));
-          if(loading)queue.push({...loading,preparing:true});
+        if(current&&(ch.num===10||ch.num===11)&&handoff?.token!==token){
+          // Only a rendered guide row makes a promise. Keep it across close + Next
+          // while the transfer is valid, even if another request overtakes it.
+          var offer=tuneIARepair.guideOffer, slNext=slotFor(ch,0,{preview:true});
+          if(offer?.token===token&&offer.channel===ch.num&&offer.current===current.id&&offer.until>Date.now()){
+            var at=queue.findIndex(row=>row.identifier===offer.id);
+            if(at>0)queue.unshift(queue.splice(at,1)[0]);
+            if(at<0){
+              var pending=iaRerunLoading(ch,slNext,offer.id);
+              if(pending)queue.unshift({...pending,preparing:true});
+            }
+          }
+          if(!queue.length){
+            var loading=iaRerunLoading(ch,slNext);
+            if(loading)queue.push({...loading,preparing:true});
+          }
         }
         if(!queue.length&&current&&(ch.num===10||ch.num===79)&&window.RealSignalIAShelf.readyBackup?.(ch.num)){
           var waiting=iaRepairSpare(ch,current.id);
@@ -10518,10 +10531,11 @@ function iaPilotBuffered(ch,sl){
   // A later file becoming ready must not replace the title already displayed.
   return prepared.sort(function(a,b){return a.order-b.order;}).map(function(row){return row.item;});
 }
-function iaRerunLoading(ch,sl){
+function iaRerunLoading(ch,sl,onlyId){
   var api=window.RealSignalIAShelf;
   if(!api.rerunRefill?.(ch.num))return null;
-  return api.loadingRerun(api.client().rows(iaQueueKey(ch)),
+  var rows=api.client().rows(iaQueueKey(ch));
+  return api.loadingRerun(onlyId?rows.filter(row=>row.identifier===onlyId):rows,
     row=>iaMediaWarmers[iaMediaWarmKey(ch,row)],row=>iaCachedProgramAllowed(ch,row,sl));
 }
 function iaRepairSpare(ch,currentId){

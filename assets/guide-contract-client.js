@@ -26,6 +26,13 @@
           favorite: isFav(ch.num), recentIndex: recent.indexOf(String(ch.num)) };
       }).sort(function (a, b) { return a.number - b.number; });
     },
+    published: function (row) {
+      var number = row.channel && row.channel.number;
+      if ((number !== 10 && number !== 11) || number !== curNum || !row.current) return;
+      // Hold only an actually displayed, still-loading program across close + Next.
+      tuneIARepair.guideOffer = row.next && row.next.preparing ?
+        { token, channel: number, current: row.current.id, id: row.next.id, until: Date.now() + 1500 } : null;
+    },
     snapshot: function (channel) {
       var ch = channel && typeof channel === 'object' ? channel : byNum(Number(channel == null ? curNum : channel));
       return guidePlaybackSnapshot(ch, channel == null);

@@ -7684,6 +7684,19 @@ function stageIAMediaWarmer(ch,item,pl,onStall,onDecoded){
     },90000)};
     iaMediaWarmers[key]=warmer;iaMediaWarmerOrder.push(key);iaMediaWarmByChannel[ck]=key;
     if(pilot){
+      if(window.RealSignalIAShelf?.rerunRefill?.(ch.num)){
+        const updateTransfer=function(event){
+          if(iaMediaWarmers[key]!==warmer)return;
+          if(event.type==="loadstart")warmer.requested=true;
+          if(event.type==="progress")warmer.receiving=true;
+          if(event.type==="stalled")warmer.requested=warmer.receiving=false;
+          if(warmer.onDecoded&&!warmer.readyOrder)window.RealSignalGuide?.refresh?.();
+        };
+        el.addEventListener("loadstart",updateTransfer,{once:true});
+        el.addEventListener("stalled",updateTransfer,{once:true});
+        el.addEventListener("progress",updateTransfer,{once:true});
+        el.addEventListener("loadedmetadata",updateTransfer,{once:true});
+      }
       el.addEventListener("loadeddata",function(){
         if(iaMediaWarmers[key]!==warmer||el.readyState<2||!ch.audio&&!(el.videoWidth>0))return;
         if(keepBackup&&(!(el.videoWidth>el.videoHeight)||!(Number.isFinite(el.duration)&&el.duration>0)))return;
@@ -9311,6 +9324,10 @@ function guidePlaybackSnapshot(ch,viewing){
         queue=iaPilotBuffered(ch,slotFor(ch,0,{preview:true}));
         var handoff=tuneIARepair.guideHandoff;
         if(handoff?.token===token&&handoff.channel===ch.num)queue.unshift(handoff.item);
+        if(!queue.length&&current&&ch.num===11){
+          var loading=iaRerunLoading(ch,slotFor(ch,0,{preview:true}));
+          if(loading)queue.push({...loading,preparing:true});
+        }
         if(!queue.length&&current&&(ch.num===10||ch.num===79)&&window.RealSignalIAShelf.readyBackup?.(ch.num)){
           var waiting=iaRepairSpare(ch,current.id);
           if(waiting)queue.push({...waiting,preparing:true});
@@ -10449,6 +10466,12 @@ function iaPilotBuffered(ch,sl){
   // A later file becoming ready must not replace the title already displayed.
   return prepared.sort(function(a,b){return a.order-b.order;}).map(function(row){return row.item;});
 }
+function iaRerunLoading(ch,sl){
+  var api=window.RealSignalIAShelf;
+  if(ch.num!==11||!api.rerunRefill?.(ch.num))return null;
+  return api.loadingRerun(api.client().rows(iaQueueKey(ch)),
+    row=>iaMediaWarmers[iaMediaWarmKey(ch,row)],row=>iaCachedProgramAllowed(ch,row,sl));
+}
 function iaRepairSpare(ch,currentId){
   return window.RealSignalIAShelf.client().rows(iaQueueKey(ch)).find(function(item){
     return item.identifier!==currentId&&item.media.type===(ch.audio?"audio":"video")&&(!window.RealSignalIAShelf.readyBackup?.(ch.num)||!iaWarmDeferred(ch,item));
@@ -10463,14 +10486,15 @@ async function tuneIARepair(ch,sl,my){
     for(var attempt=0;attempt<3;attempt++){
       if(my!==token||!powered||curNum!==ch.num)return;
       var buffered=nextBuffered||iaPilotBuffered(ch,sl)[0];nextBuffered=null;
-      var item=buffered||nextReservation();
+      var loading=!attempt&&!buffered&&ch.num===11&&iaRerunLoading(ch,sl);
+      var item=buffered||loading||nextReservation();
       if(!item){
         await shelf.reserve(key,iaRepairBody(ch,sl));if(my!==token||!powered||curNum!==ch.num)return;
         buffered=iaPilotBuffered(ch,sl)[0];item=buffered||nextReservation();
       }
       if(!item||!buffered&&startDeadline&&Date.now()>=startDeadline)break;
       var media={...(window.RealSignalIAShelf.rankedMedia?.(ch.num,item)||item.media),id:item.identifier,title:iaDisplayTitle(item,ch),year:item.year,subject:item.subject||item.subjects,meta:item};
-      var provisional=!buffered&&(ch.num===10||ch.num===79)&&readyBackup&&typeof curItem!=="undefined"&&
+      var provisional=!!loading||!buffered&&(ch.num===10||ch.num===79)&&readyBackup&&typeof curItem!=="undefined"&&
         Number(curItem?.ch)===ch.num&&iaRepairSpare(ch,curItem.id)?.identifier===item.identifier;
       var handoff={allowBuffered:!buffered&&!provisional,listed:!!buffered||provisional,provisional:provisional,preparedStart:shelf.hasPreparedStart?.(key),startDeadline:buffered?0:startDeadline};
       if(buffered||provisional){

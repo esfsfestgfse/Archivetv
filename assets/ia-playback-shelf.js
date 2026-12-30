@@ -249,6 +249,30 @@
     return String(channel) === '11' && enabledForChannel(channel) &&
       !(typeof navigator !== 'undefined' && navigator.connection?.saveData);
   }
+  // Guide and Next consult the same live transfer. A URL alone never qualifies.
+  function preparingRerun(item, warm) {
+    var media = item.media, el = warm?.el;
+    if (!warm?.onDecoded || !el || el.error || el.readyState >= 2) return false;
+    // A fresh transport check can name an active browser request as Preparing
+    // before the first progress event. Never advertise a queued URL or a stall.
+    var active = el.networkState === 2 && (warm.receiving ||
+      warm.requested && el.currentSrc && el.currentSrc === media?.url);
+    if (!(el.readyState === 1 || active)) return false;
+    var age = Date.now() - Number(media?.verifiedAt);
+    return media?.verification === 'transport' && age >= 0 && age < 86400_000 &&
+      media.type === 'video' && Number(media.width) > Number(media.height) && Number(media.height) > 0 &&
+      Number(media.runtime) > 0 && !!archiveRoute(item, el.currentSrc || el.src);
+  }
+  function loadingRerun(rows, warmer, allowed) {
+    var loading = null, best = 0;
+    for (var row of rows) {
+      var warm = warmer(row);
+      if (!preparingRerun(row, warm) || !allowed(row)) continue;
+      var score = warm.el.readyState === 1 ? 3 : warm.receiving ? 2 : 1;
+      if (score > best) { loading = row; best = score; }
+    }
+    return loading;
+  }
   function readyBackup(channel) {
     if (['2', '3', '10', '108', '502'].includes(String(channel)) || reviewedBroadcastChannel(channel)) {
       return enabled && (wholeLineup || optIn === '1' || promoted.includes(String(channel))) && query.get('castReceiver') !== '1';
@@ -318,7 +342,7 @@
   }
   window.RealSignalIAShelf = {
     enabled: enabled, fullRollout: wholeLineup, enabledForChannel: enabledForChannel, beginTune: beginTune, fallbackForChannel: fallbackForChannel, create: create, lifecycle: lifecycle, sameFileAlternate: sameFileAlternate,
-    nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup, rerunRefill: rerunRefill,
+    nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup, rerunRefill: rerunRefill, loadingRerun: loadingRerun,
     tracksRoutes: tracksRoutes, rankedMedia: rankedMedia, recordRoute: recordRoute, warmMirror: warmMirror,
     queue: function (body) {
       var prepared = query.get('iaPrepared');

@@ -21,11 +21,17 @@ async function watch(page, surface, n){
     const prior=curItem?.id;
     const next=n?guidePlaybackSnapshot(byNum(11)).next:null;
     const warm=Object.values(iaMediaWarmers).filter(w=>String(w.channel)==='11').map(w=>w.el.readyState);
-    const inventory=RealSignalIAShelf.client().rows('11').map(i=>({series:i.identifier.split('::')[0],deferred:iaWarmDeferred(byNum(11),i)}));
+    const ch=byNum(11);
+    const inventory=RealSignalIAShelf.client().rows('11').map(i=>{
+      const w=iaMediaWarmers[iaMediaWarmKey(ch,i)];
+      return {series:i.identifier.split('::')[0],deferred:iaWarmDeferred(ch,i),state:w?.el.readyState,
+        network:w?.el.networkState,progress:!!w?.receiving,rolling:!!w?.onDecoded,proof:i.media.verification,
+        allowed:iaCachedProgramAllowed(ch,i,slotFor(ch,0,{preview:true})),requested:w?.requested,exact:w?.el.currentSrc===i.media.url};
+    });
     const start=performance.now();
     if(n)void skipOne();
     else{powered=true;muted=true;document.body.classList.add('atv-powered');void tuneNum(11);}
-    return {prior,next:next?.id,title:next?.title,start,warm,inventory};
+    return {prior,next:next?.id,title:next?.title,preparing:next?.preparing,start,warm,inventory};
   },n);
   let decoded, lit, result;
   for(let until=Date.now()+18000; Date.now()<until;){
@@ -52,9 +58,9 @@ async function watch(page, surface, n){
     }
     await wait(85);
   }
-  const outcome={surface,n,decoded,lit,played:result?.title,listed:action.title,host:result?.host,repair:result?.repair,
+  const outcome={surface,n,decoded,lit,played:result?.title,listed:action.title,preparing:!!action.preparing,host:result?.host,repair:result?.repair,
     guide:!n?'opening':!action.next?'pending':result?.id===action.next?'match':'mismatch',ready:action.warm};
-  print('picture',outcome);if(n)print('candidates',action.inventory);
+  print('picture',outcome);if(n&&outcome.guide!=='match')print('candidates',action.inventory);
   return {...outcome,id:result?.id};
 }
 

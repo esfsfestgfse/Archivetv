@@ -690,6 +690,50 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   complete(true); await playing;
   assert.equal(duringRecovery.id, next.id, 'reopening the guide retains the in-flight episode');
   assert.equal(scope.guidePlaybackSnapshot(channel).next.id, waiting.identifier, 'the next reservation takes over once the handoff ends');
+  scope.refreshGuideData=()=>{};
+  scope.curItem={ch:11,id:'playing',title:'On air'};
+  const transfer={identifier:'test::Episode.mp4', title:'Episode', media:{type:'video', runtime:1400, width:720, height:480,
+    url:'https://archive.org/download/test/Episode.mp4',verifiedAt:Date.now(),verification:'transport'}};
+  shelf.rows=()=>[waiting,transfer];
+  scope.iaMediaWarmers={};
+  const warming={el:{src:transfer.media.url,networkState:2,readyState:0},onDecoded(){}};
+  scope.iaMediaWarmers['11:'+transfer.identifier]=warming;
+  const snapshot=()=>scope.guidePlaybackSnapshot(channel);
+  assert.equal(snapshot().next,null,'a URL and open connection are insufficient');
+  warming.requested=true;
+  warming.el.currentSrc=transfer.media.url;
+  assert.equal(snapshot().next.id,transfer.identifier,'the verified file is actively requested');
+  assert.equal(snapshot().next.preparing,true);
+  const other={identifier:'test::Other.mp4',title:'Other episode',
+    media:{...transfer.media,url:transfer.media.url.replace('Episode','Other')}};
+  const second={el:{src:other.media.url,networkState:2,readyState:0},onDecoded(){},receiving:true};
+  scope.iaMediaWarmers['11:'+other.identifier]=second;
+  shelf.rows=()=>[transfer,other];
+  assert.equal(snapshot().next.id,other.identifier,'prefer an episode receiving data to a request that just started');
+  second.el.error={code:2};
+  assert.equal(snapshot().next.id,transfer.identifier,'ignore a failed transfer');
+  warming.el.networkState=1;
+  assert.equal(snapshot().next,null,'idle requests are not eligible');
+  warming.el.networkState=2;
+  warming.el.currentSrc='';
+  warming.requested=false;
+  warming.el.readyState=1;
+  assert.equal(snapshot().next.id,transfer.identifier,'metadata updates the guide even before a progress event');
+  warming.el.readyState=0;
+  warming.receiving=true;
+  assert.equal(snapshot().next.id,transfer.identifier);
+  assert.equal(snapshot().next.preparing,true);
+  assert.equal(snapshot().ready,1,'only the current program is ready');
+  warming.el.src=transfer.media.url.replace('Episode','Other');
+  assert.equal(snapshot().next,null,'the actual transfer must match the reservation');
+  warming.el.src=transfer.media.url;
+  transfer.media.verifiedAt-=86400001;
+  assert.equal(snapshot().next,null,'an expired check cannot be advertised');
+  transfer.media.verifiedAt=Date.now();
+  scope.curItem=null; // clearScreen can release the old element before tune.
+  const nextPlay=scope.tuneIARepair(channel,{},1);
+  assert.deepEqual(calls.at(-1),[transfer.identifier,true]);
+  complete(true);await nextPlay;
 });
 
 test('Sports Vault reserves extra events while other Archive shelves keep their normal request size', async () => {

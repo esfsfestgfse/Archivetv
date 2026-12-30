@@ -20,7 +20,11 @@
           try { acknowledgement = await options.report(packet); }
           catch (error) {
             // An evicted saved start can no longer be committed. Retire its replay so newer starts can drain.
-            if (!(entry.restored && packet.event === 'started' && error?.status === 400)) {
+            // A rejected terminal report has no active reservation left to
+          // release. Don't leave it blocking the next real start in the outbox.
+          var obsoleteEnd = error?.status === 400 && error.unreserved &&
+            (packet.event === 'skipped' || packet.event === 'completed');
+          if (!obsoleteEnd && !(entry.restored && packet.event === 'started' && error?.status === 400)) {
               acknowledgement = await options.report(packet);
             }
           }
@@ -341,6 +345,10 @@
       if (!response.ok) {
         var error = Error('IA repair ' + response.status);
         error.status = response.status;
+        if (response.status === 400 && path === '/ia/playback') {
+          try { error.unreserved = (await response.json()).error === 'playback identity not reserved'; }
+          catch (_) { /* Unknown errors retain the normal retry path. */ }
+        }
         throw error;
       }
       return await response.json();

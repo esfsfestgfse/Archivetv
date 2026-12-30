@@ -88,7 +88,8 @@ async function visit(browser,surface){
         const result=await fetch(base+url.pathname,{method:'POST',headers:{'content-type':'application/json'},body:req.postData(),signal:AbortSignal.timeout(11000)});
         const raw=await result.text();
         if(payload.event==='started'&&result.ok){starts++;started.add(payload.id);}
-        if(payload.event&&!result.ok)print('reportMiss',{surface,channel:payload.channel,status:result.status,event:payload.event});
+        if(payload.event&&!result.ok)print('reportMiss',{surface,channel:payload.channel,status:result.status,event:payload.event,
+          reason:raw.includes('playback identity not reserved')?'unreserved':'other'});
         if(!payload.event&&!payload.sessionRefill)print('resume',{surface,channel:payload.channel,history:payload.viewerRecentIds?.length||0});
         if(url.pathname.endsWith('/queue')){
           const data=JSON.parse(raw), items=data.items||[];

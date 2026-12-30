@@ -225,6 +225,19 @@ test('retry an acknowledgement without losing it; released failures cannot be re
   assert.equal(reports, 2); assert.equal(api.peek('10').identifier, 'B');
 });
 
+for (const terminal of ['skipped','completed']) test(terminal + ' for an expired reservation cannot block the next start', async () => {
+  const calls = [];
+  const api = runtime().create({queue: async () => ({items:[item('a'),item('b')]}),report: async packet => {
+    calls.push(packet.event);
+    if(packet.event === terminal) throw Object.assign(Error('gone'), {status:400,unreserved:true});
+  }});
+  await api.reserve('10',{});
+  await api.event('10',item('a'),'started');
+  await api.event('10',item('a'),terminal);
+  await api.event('10',item('b'),'started');
+  assert.deepEqual(calls,['started',terminal,'started']);
+});
+
 test('failed acknowledgements remain queued for the next refill attempt', async () => {
   let online = false, reports = 0;
   const api = runtime().create({ queue: async () => ({ items: [item('A'), item('B')] }), report: async () => { reports++; if (!online) throw Error('offline'); } });

@@ -41,7 +41,7 @@ async function watch(page, surface, n, channel, pass){
         getComputedStyle(v).visibility==='hidden'||getComputedStyle(v).opacity==='0')return;
       const {x,y,width,height}=v.getBoundingClientRect();
       if(width<8||height<8)return;
-      return {id:curItem.id,title:curItem.title,host:new URL(v.currentSrc).hostname,repair:iaRepairEnabled(byNum(channel)),
+      return {id:curItem.id,title:curItem.title,host:new URL(v.currentSrc).hostname,cue:new URL(v.currentSrc).hash.match(/^#t=([0-9.]+)$/)?.[1],repair:iaRepairEnabled(byNum(channel)),
         clip:{x,y,width,height},t:Math.round(performance.now()-start)};
     },action);
     if(frame){
@@ -58,7 +58,7 @@ async function watch(page, surface, n, channel, pass){
     }
     await wait(85);
   }
-  const outcome={surface,channel,pass,n,decoded,lit,played:result?.title,listed:action.title,preparing:!!action.preparing,host:result?.host,repair:result?.repair,
+  const outcome={surface,channel,pass,n,decoded,lit,played:result?.title,listed:action.title,preparing:!!action.preparing,host:result?.host,cue:result?.cue,repair:result?.repair,
     guide:!n?'opening':!action.next?'pending':result?.id===action.next?'match':'mismatch',ready:action.warm};
   print('picture',outcome);if(n&&outcome.guide!=='match')print('candidates',action.inventory);
   return {...outcome,id:result?.id};

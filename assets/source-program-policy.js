@@ -316,6 +316,9 @@
   // Exact derivatives only. Measured black/silent openings (seconds),
   // with at least 150 ms left before the earlier of picture or sound.
   var RERUN_OPENINGS = Object.freeze({
+    "allo-allo::01 - Allo Allo S1E00 - The British Are Coming [Pilot].mp4": {start:1.85}, // 2.33 / 2.03
+    "allo-allo::02 - Allo Allo S1E01 - The Fallen Madonna.mp4": {start:1.85}, // 2.70 / 2.02
+    "miss-marple-1984-92::Agatha Christie's Miss Marple (1984 - 92)/01 The Body in the Library (1984)/S01Ep01 The Body in the Library (Part One).mp4": {start:1.9}, // 2.09 / 2.12
     'Shogun_Miniseries::Shogun 1.mp4': {start:0.7}, // 0.88 / 1.16
     'mulaney-season-1-tv-show-2014-mkv::Mulaney - S01E01 - Pilot.mp4': {start:1.05}, // 1.25 / 1.27
     'mulaney-season-1-tv-show-2014-mkv::Mulaney - S01E02 - The Doula.mp4': {start:1.15}, // 1.42 / 1.37

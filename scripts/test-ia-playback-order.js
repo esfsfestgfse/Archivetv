@@ -358,21 +358,21 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
     assert.equal(scope.theVideo, newer.v);
   });
 
-  for (const [hasSpare, preparedStart, listed, sports, fullRollout] of [[false,false,false], [true,false,false], [true,true,false], [true,false,true], [true,false,false,true], [true,false,false,false,true]]) test(file + (fullRollout ? ': rollout stations prepare their cold backup without a cache hit' : sports ? ': Sports Vault promotes a decoded backup on an unlisted start' : listed ? ': a listed episode gets its own alternate even when another episode is ready' : hasSpare
+  for (const [hasSpare, preparedStart, listed, sports, fullRollout, classic] of [[false,false,false], [true,false,false], [true,true,false], [true,false,true], [true,false,false,true], [true,false,false,false,true],[true,false,false,false,true,true]]) test(file + (classic ? ': Classic Rerun leaves the primary alone before one delayed cold standby' : fullRollout ? ': rollout stations prepare their cold backup without a cache hit' : sports ? ': Sports Vault promotes a decoded backup on an unlisted start' : listed ? ': a listed episode gets its own alternate even when another episode is ready' : hasSpare
     ? ': a cold reserve takes over as soon as its qualified picture is ready' + (preparedStart ? ' on the prepared canary' : '')
     : ': a stalled origin can still try its alternate when no reserve is ready'), async () => {
     const source = fs.readFileSync(path.join(root, file), 'utf8'), timers = [], handlers = {};
     const video = { tagName: 'VIDEO', readyState: 0, style: {}, classList: { toggle() {} }, pause() {}, removeAttribute() {}, load() {}, remove() {}, setAttribute() {}, play: () => Promise.resolve(), addEventListener: (type, fn) => { handlers[type] = fn; } };
     const spare = { ...item('different-reserved-episode'), ...(sports ? { title: 'NBA Finals 1998 Game 6 Full Game' } : {}) }, primary = { identifier:'series::Season 1/Pilot.mp4',
       media:{ type:'video', url:'https://dn600301.us.archive.org/0/items/series/Season%201/Pilot.mp4' } };
-    const channel = sports ? 53 : 11, warmer = {}, load = [], mirrorLoads = [];
+    const channel = sports ? 53 : classic ? 10 : 11, warmer = {}, load = [], mirrorLoads = [];
     const spareVideo = Object.assign(new EventTarget(), {
       readyState: 0, videoWidth: 0, videoHeight: 0, duration: 0, src: spare.media.url,
     });
-    const scope = { window: { RealSignalSports: sports ? require('../assets/sports-programs.js') : null, RealSignalIAShelf: { ...runtime(), fullRollout, tracksRoutes: () => hasSpare,
+    const scope = { window: { RealSignalSports: sports ? require('../assets/sports-programs.js') : null, RealSignalIAShelf: { ...runtime(), fullRollout, readyBackup: () => !!classic, tracksRoutes: () => hasSpare,
         warmMirror: (row, url) => { mirrorLoads.push(url); return { video: {}, release() {} }; },
-        client: () => ({ rows: () => hasSpare ? [primary, spare] : [primary] }) } },
-      iaQueueKey: ch => String(ch.num), iaMediaWarmKey: (ch, row) => ch.num + ':' + row.identifier, iaMediaWarmers: warmer, iaWarmWanted: {},
+        client: () => ({ rows: () => fullRollout ? [primary,spare,item('extra-reserve')] : hasSpare ? [primary, spare] : [primary] }) } },
+      iaQueueKey: ch => String(ch.num), iaMediaWarmKey: (ch, row) => ch.num + ':' + row.identifier, iaMediaWarmers: warmer, iaWarmWanted: {}, iaWarmDeferred: () => false,
       stageIAMediaWarmer: (ch, row, media) => {
         load.push(media.url);
         const staged = warmer[ch.num + ':' + row.identifier] = { el: spareVideo, channel: String(ch.num) };

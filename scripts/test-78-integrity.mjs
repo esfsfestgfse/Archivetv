@@ -293,6 +293,9 @@ test('only the measured silent black lead-ins can advance on Modern Rerun TV', (
   const c={};vm.runInNewContext(between(read('assets/source-program-policy.js'),'var SOUL_TRAIN_OPENINGS','function archiveJazzMaster('),c);
   const id='Shogun_Miniseries::Shogun 1.mp4';
   assert.equal(c.archiveProgramOpening(11,id).start,0.7);
+  assert.equal(c.archiveProgramOpening(11,"allo-allo::01 - Allo Allo S1E00 - The British Are Coming [Pilot].mp4").start,1.85);
+  assert.equal(c.archiveProgramOpening(11,"allo-allo::02 - Allo Allo S1E01 - The Fallen Madonna.mp4").start,1.85);
+  assert.equal(c.archiveProgramOpening(11,"miss-marple-1984-92::Agatha Christie's Miss Marple (1984 - 92)/01 The Body in the Library (1984)/S01Ep01 The Body in the Library (Part One).mp4").start,1.9);
   assert.equal(c.archiveProgramOpening(10,id),null);
   assert.equal(c.archiveProgramOpening(11,id.replace('1.mp4','2.mp4')),null);
   assert.equal(c.archiveProgramOpening(11,'freakylinks-complete-series-2000::Freakylinks S01E02 Subject Three Thirteen.mp4'),null);

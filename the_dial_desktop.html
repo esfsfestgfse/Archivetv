@@ -10853,6 +10853,9 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
   const boundedIaStart=iaRepairEnabled(ch)&&(!isAudio||routeHealth?.fullRollout)&&!it.isAd&&!it.isSignoff;
   const canUseBuffered=(learnRoute||boundedIaStart&&isAudio)&&archiveHandoff?.allowBuffered&&!prepared;
   const fastUnlisted=canUseBuffered&&routeHealth.fullRollout;
+  // Give a cold rerun the connection first. A single delayed standby can
+  // win the tune. The rest of the shelf still fills after the first frame.
+  const coldRerun=fastUnlisted&&!preservePicture&&(ch.num===10||ch.num===11);
   const fastArchiveStartup=fastUnlisted||archiveHandoff?.provisional;
   let done=false,to,adRecoveryTimer,spareTimer,mirror,cancelCold;
   const startTimeout=warStart?Math.max(0,archiveHandoff.startDeadline-Date.now()):sportsControl?.startTimeout??(ch?.source==="onthisday"?3000:(boundedIaStart||sportsControl)?(prepared?1800:fastArchiveStartup?2500:4000):(it.isAd?900:(ch&&ch.source==="v2preview"&&/peertube/i.test(String(it.provider||""))?15000:(isFallback>0?7000:(isAudio?9000:12000)))));
@@ -10934,9 +10937,9 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
         mirror=routeHealth.warmMirror?.(it,altQ[0],function(){if(v.readyState<2)moveToMirror();});
         if(mirror){if(nativeAudit)nativeAudit("archive-mirror-preload",{id:it.id});return;}
       }
-      if(!spare||routeHealth?.readyBackup?.(ch.num))return;
+      if(!spare||!coldRerun&&routeHealth?.readyBackup?.(ch.num))return;
       iaWarmWanted[iaQueueKey(ch)]=Date.now()+120000;
-      const backups=sportsControl||fastUnlisted?routeHealth.client().rows(iaQueueKey(ch)).filter(function(row){
+      const backups=!coldRerun&&(sportsControl||fastUnlisted)?routeHealth.client().rows(iaQueueKey(ch)).filter(function(row){
         return row.identifier!==it.id&&row.media.type===expectedType;
       }).slice(0,2):[spare];
       for(const backup of backups){
@@ -11097,7 +11100,7 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
       if(warmer.channel===iaQueueKey(ch))watchBufferedProgram(warmer);
     }
   }
-  if(!done&&archiveHandoff&&routeHealth?.readyBackup?.(ch.num)){
+  if(!done&&archiveHandoff&&!coldRerun&&routeHealth?.readyBackup?.(ch.num)){
     preloadNext(ch,sl,my,it.id,canUseBuffered?watchBufferedProgram:null);
   }
   if(!done)tryPlay(); // FIX: was v.play().catch(()=>{}) — a swallowed rejection left the video paused forever

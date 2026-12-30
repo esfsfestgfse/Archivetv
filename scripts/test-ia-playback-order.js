@@ -897,7 +897,7 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   assert.equal(await scope.playFile(watched, ch), true, 'the normal fallback keeps its current behavior');
 });
 
-for (const [channel, query] of [['502', '?iaProgramIdentity=1'], ['108', ''], ['2', ''], ['3', ''], ['10', ''], ['14', ''], ['15', ''], ['17', ''], ['57', ''], ['60', ''], ['61', ''], ['62', ''], ['63', ''], ['65', ''], ['68', ''], ['69', ''], ['70', ''], ['234', ''], ['241', ''], ['251', ''], ['502', '']]) test(channel + ': opens with three reservations and fills backup slots in the background', async () => {
+for (const [channel, query] of [['502', '?iaProgramIdentity=1'], ['108', ''], ['2', ''], ['3', ''], ['10', ''], ['11', ''], ['14', ''], ['15', ''], ['17', ''], ['57', ''], ['60', ''], ['61', ''], ['62', ''], ['63', ''], ['65', ''], ['68', ''], ['69', ''], ['70', ''], ['234', ''], ['241', ''], ['251', ''], ['502', '']]) test(channel + ': opens with three reservations and fills backup slots in the background', async () => {
   const requests = [];
   const pilot = runtime(query, '*');
   assert.equal(runtime('?castReceiver=1', '*').readyBackup(channel), false);
@@ -913,7 +913,7 @@ for (const [channel, query] of [['502', '?iaProgramIdentity=1'], ['108', ''], ['
 });
 
 for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
-for (const [num, query] of [[502, '?iaProgramIdentity=1'], [108, ''], [2, ''], [3, ''], [10, ''], [227, ''], [234, ''], [241, ''], [251, ''], [502, '']]) test(file + ' ' + num + ': Next skips unresponsive warmups and plays the backup shown in the guide', async () => {
+for (const [num, query] of [[502, '?iaProgramIdentity=1'], [108, ''], [2, ''], [3, ''], [10, ''], [11, ''], [227, ''], [234, ''], [241, ''], [251, ''], [502, '']]) test(file + ' ' + num + ': Next skips unresponsive warmups and plays the backup shown in the guide', async () => {
   const reservations = ['slow-a','slow-b','early-backup','later-backup','last-backup'].map(item);
   const media = [], timers = new Map(), played = [];
   const key = row => num + ':' + row.identifier;
@@ -947,6 +947,11 @@ for (const [num, query] of [[502, '?iaProgramIdentity=1'], [108, ''], [2, ''], [
   const channel = { num };
   scope.curItem = { id: "on-air", ch: num, title: "On air" };
   await scope.preloadNext(channel, {}, 1);
+  if(num===11) {
+    assert.equal(api.readyBackup(num),false,'no new work on the opening tune');
+    assert.equal(media.length,2,'wait for a usable frame before expanding');
+    assert.equal(scope.guidePlaybackSnapshot(channel).next,null);
+  }
   const early = [227, 234, 241, 251, 502].includes(num);
   const stalls = [...timers.values()].filter(timer => timer.ms === (early ? 1200 : 2200));
   assert.equal(stalls.length, 2, 'both unresolved media slots have a bounded warmup');
@@ -957,6 +962,19 @@ for (const [num, query] of [[502, '?iaProgramIdentity=1'], [108, ''], [2, ''], [
   const backup = scope.iaMediaWarmers[key(reservations[2])];
   Object.assign(backup.el, { readyState: 2, videoWidth: 640, videoHeight: 480, duration: 1800 });
   backup.el.dispatchEvent(new Event('loadeddata'));
+  if(num===11) {
+    assert.deepEqual(Object.keys(scope.iaMediaWarmers).sort(),reservations.slice(2).map(key).sort(),
+      'one decoded episode opens one preparation slot');
+    const third=scope.iaMediaWarmers[key(reservations[4])].el;
+    Object.assign(third,{readyState:2,videoWidth:640,videoHeight:480,duration:1800});
+    third.dispatchEvent(new Event('loadeddata'));
+    assert.equal(media.length,5,'the two stalled downloads were released and only three remain');
+    assert.equal(scope.guidePlaybackSnapshot(channel).later.id,'last-backup');
+    const expiry=timers.get(scope.iaMediaWarmers[key(reservations[2])].timer);
+    assert.equal(expiry.ms,90000);
+    expiry.fn();
+    assert.equal(scope.guidePlaybackSnapshot(channel).next.id,'early-backup','a long show retains its backup');
+  }
   assert.equal(scope.guidePlaybackSnapshot(channel).next.id, 'early-backup');
   await scope.tuneIARepair(channel, {}, 2);
   assert.deepEqual(played, ['early-backup']);

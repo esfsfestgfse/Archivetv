@@ -20,11 +20,12 @@ async function watch(page, surface, n){
   const action=await page.evaluate(n=>{
     const prior=curItem?.id;
     const next=n?guidePlaybackSnapshot(byNum(11)).next:null;
-    const warm=Object.values(iaMediaWarmers).filter(w=>String(w.channel)==='11').map(w=>[w.el.readyState,Math.round(performance.now()-(w.startTime||performance.now()))]);
+    const warm=Object.values(iaMediaWarmers).filter(w=>String(w.channel)==='11').map(w=>w.el.readyState);
+    const inventory=RealSignalIAShelf.client().rows('11').map(i=>[i.identifier.slice(0,10),i.media?.verification||i.verification,i.media?.verifiedAt||i.verifiedAt,i.media?.runtime,i.media?.width,i.media?.height,iaWarmDeferred(byNum(11),i)]);
     const start=performance.now();
     if(n)void skipOne();
     else{powered=true;muted=true;document.body.classList.add('atv-powered');void tuneNum(11);}
-    return {prior,next:next?.id,title:next?.title,start,warm};
+    return {prior,next:next?.id,title:next?.title,start,warm,inventory};
   },n);
   let decoded, lit, result;
   for(let until=Date.now()+18000; Date.now()<until;){
@@ -52,8 +53,8 @@ async function watch(page, surface, n){
     await wait(85);
   }
   const outcome={surface,n,decoded,lit,played:result?.title,listed:action.title,host:result?.host,repair:result?.repair,
-    guide:!n?'opening':!action.next?'pending':result?.id===action.next?'match':'mismatch',ready:action.warm.map(w=>w[0])};
-  print('picture',outcome);
+    guide:!n?'opening':!action.next?'pending':result?.id===action.next?'match':'mismatch',ready:action.warm};
+  print('picture',outcome);if(n)print('candidates',action.inventory);
   return {...outcome,id:result?.id};
 }
 
@@ -101,6 +102,24 @@ async function visit(browser,surface){
       const r=await watch(page,surface,n);plays.push(r);
       if(!r.lit||!queues)break;
       ids.add(r.id);
+    }
+    if(plays.length===5&&plays[4].lit) {
+      await wait(750);
+      const row=await page.evaluate(async()=>{
+        const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        const t=performance.now();
+        openGuide();await tick();
+        const opened=performance.now();
+        const now=document.getElementById('rsV6GuideNow-11')?.textContent;
+        const next=document.getElementById('rsV6GuideNext-11')?.textContent;
+        const visible=!!document.getElementById('rsV6GuideRow-11')?.getClientRects().length;
+        closeGuide();await tick();
+        return {now,next,visible,open:Math.round(opened-t),close:Math.round(performance.now()-opened)};
+      });
+      const follow=await watch(page,surface,5);
+      const matched=row.visible&&row.now===plays[4].played&&row.next===follow.played&&follow.guide==='match';
+      print('guide',{surface,...row,matched});
+      if(!matched||!follow.lit||ids.has(follow.id)||!follow.repair)process.exitCode=1;
     }
     const summary={surface,queues,visible:plays.filter(x=>x.lit).length,distinct:ids.size,
       matched:plays.filter(x=>x.guide==='match').length,missing:plays.filter(x=>x.guide==='pending').length};

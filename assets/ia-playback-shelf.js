@@ -72,7 +72,7 @@
       var revision;
       value.inflight = waitForReports(value, overlap).then(function () {
         revision = value.revision;
-        var count = String(key) === '53' || sustainedRefill || sessionRefill && readyBackup(key) ? 5 : 3;
+        var count = String(key) === '53' || sustainedRefill || sessionRefill && (readyBackup(key) || rerunRefill(key)) ? 5 : 3;
         var request = { channel: String(key), count: count, iaRepair: true, sessionRefill: sessionRefill };
         if (overlap) request.pendingPlaybackIds = pendingPlaybackIds(value);
         if (tracksFallbackHistory(key) && reviewedBroadcastChannel(key)) request.viewerRecentIds = options.viewerRecentIds?.(key) || [];
@@ -243,6 +243,12 @@
       ['150', '502', '929'].includes(String(channel));
   }
   function reviewedBroadcastChannel(channel) { return ['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '68', '69', '70', '71', '72', '73', '74', '75', '76', '79', '81', '82', '119', '122', '127', '129', '134', '202', '205', '208', '227', '234', '241', '251'].includes(String(channel)); }
+  // The rerun pilot may use extra reservations only after a program starts.
+  // Keep the cold path unchanged and respect reduced-data connections.
+  function rerunRefill(channel) {
+    return String(channel) === '11' && enabledForChannel(channel) &&
+      !(typeof navigator !== 'undefined' && navigator.connection?.saveData);
+  }
   function readyBackup(channel) {
     if (['2', '3', '10', '108', '502'].includes(String(channel)) || reviewedBroadcastChannel(channel)) {
       return enabled && (wholeLineup || optIn === '1' || promoted.includes(String(channel))) && query.get('castReceiver') !== '1';
@@ -312,7 +318,7 @@
   }
   window.RealSignalIAShelf = {
     enabled: enabled, fullRollout: wholeLineup, enabledForChannel: enabledForChannel, beginTune: beginTune, fallbackForChannel: fallbackForChannel, create: create, lifecycle: lifecycle, sameFileAlternate: sameFileAlternate,
-    nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup,
+    nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup, rerunRefill: rerunRefill,
     tracksRoutes: tracksRoutes, rankedMedia: rankedMedia, recordRoute: recordRoute, warmMirror: warmMirror,
     queue: function (body) {
       var prepared = query.get('iaPrepared');

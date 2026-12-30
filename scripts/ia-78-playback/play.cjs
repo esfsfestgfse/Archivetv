@@ -70,6 +70,23 @@ async function visit(browser,surface){
     isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
   const page=await context.newPage();
   let queues=0, viewer, starts=0;
+  // Queue health cannot diagnose Archive edge outages. Keep only host,
+  // response status and elapsed time. Never log media URLs or session data.
+  const media=new WeakMap(), status={};
+  page.on('request',r=>{
+    if(r.resourceType()==='media'&&/(^|\.)archive\.org$/.test(new URL(r.url()).hostname))media.set(r,Date.now());
+  });
+  page.on('response',r=>{
+    if(!media.has(r.request()))return;
+    const ms=Date.now()-media.get(r.request()),code=r.status();
+    status[code]=(status[code]||0)+1;
+    if(code>=400||ms>=2000)print('edge',{surface,host:new URL(r.url()).hostname,code,ms});
+  });
+  page.on('requestfailed',r=>{
+    if(!media.has(r))return;
+    const code=r.failure()?.errorText||'unknown';
+    status[code]=(status[code]||0)+1;
+  });
   const seen=new Set();
   const started=new Set();
   page.on('pageerror',e=>print('error',e.message.slice(0,110)));
@@ -97,7 +114,7 @@ async function visit(browser,surface){
           const returned=items.filter(i=>deferred.has(i.identifier)).length;
           if(returned)process.exitCode=1;
           if(result.ok&&items.length&&(process.env.RS_LAB||result.headers.get('x-rs-preview')==='7.8'))queues++;
-          print('queue',{surface,channel:payload.channel,deferred:deferred.size,returned,ms:Date.now()-t,status:result.status,source:result.headers.get('x-realsignal-source'),
+          print('queue',{surface,repair:payload.iaRepair===true,channel:payload.channel,deferred:deferred.size,returned,ms:Date.now()-t,status:result.status,source:result.headers.get('x-realsignal-source'),
             ready:items.length,hosts:items.map(i=>i.media?.url&&new URL(i.media.url).hostname),error:data.error});
         }
         return route.fulfill({status:result.status,body:raw,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'}});
@@ -157,7 +174,7 @@ async function visit(browser,surface){
       }
     }
     await wait(450);
-    print('history',{surface,queues,starts,distinct:seen.size});
+    print('history',{surface,queues,starts,distinct:seen.size,status});
     const missing=[...seen].filter(id=>!started.has(id));
     if(missing.length)print('unconfirmed',{surface,series:missing.map(id=>id.split('::')[0])});
     if(!queues||starts<14||seen.size!==14||missing.length)process.exitCode=1;

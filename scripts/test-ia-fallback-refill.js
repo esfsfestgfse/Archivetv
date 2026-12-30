@@ -62,6 +62,23 @@ async function test(file) {
   await vm.runInContext('refillIAQueue({num:12},{})',s);
   assert.equal(s.iaProgramQueues['12'][0],fresh,file+': fresh rotation must replace—not append behind—the temporary shelf');
   assert.equal(s.iaQueueRetries['12'],0,file+': fresh rotation resets refresh retries');
+  // Even when the relay always advertises more, stop repeating a partial
+  // request. Superseded timers and old channels cannot restart the loop.
+  timers.length=0;
+  s.curNum=12;
+  const partial={identifier:"still-playable",media:fresh.media};
+  s.iaQueueRequest=async()=>Object.assign([partial],{rotation:4,candidates:15,partial:true});
+  for(let i=0;i<6;i++)await s.refillIAQueue({num:12},{});
+  assert.deepEqual(timers.map(t=>t.ms),[2200,2200,2200]);
+  assert.equal(s.iaProgramQueues['12'][0],partial);
+  const saved=s.refillIAQueue;
+  let retries=0;s.refillIAQueue=()=>retries++;
+  timers.forEach(t=>t.fn());assert.equal(retries,0,'old retries stop after another request');
+  s.scheduleIARefill({num:12},{},3,160);s.scheduleIARefill({num:12},{},3,160);
+  assert.equal(timers.length,4,'overlapping misses schedule one retry');
+  s.curNum=11;timers.at(-1).fn();assert.equal(retries,0);
+  s.curNum=12;s.scheduleIARefill({num:12},{},3,160);timers.at(-1).fn();assert.equal(retries,1);
+  s.refillIAQueue=saved;s.scheduleIARefill({num:12},{},3,160);
   s.powered=false; let called=false; s.refillIAQueue=()=>{called=true;};
   timers.at(-1).fn(); assert.equal(called,false,'standby blocks scheduled refill');
   console.log(file+': local fallback recovery passed');

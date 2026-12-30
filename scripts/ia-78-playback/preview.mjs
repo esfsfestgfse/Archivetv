@@ -4,6 +4,7 @@ import relay from './afterglow_ais_relay_worker.js';
 import memory from './scripts/ia-storage-test-helper.js';
 
 const kv = new Map(), sessions = new Map();
+let previewInstance;
 const ROTATION = { getByName(key) {
   if (!sessions.has(key)) sessions.set(key, new SessionRotation(memory.rotationContext(), {}));
   return sessions.get(key);
@@ -29,6 +30,9 @@ export default {
     const result = await api.fetch(request, {RELAY,ROTATION},ctx);
     const headers = new Headers(result.headers);
     headers.set('x-rs-preview','7.8');
+    // Real rotation state is durable. Flag a temporary test isolate reset
+    // independently of a guide mismatch or an Archive transport failure.
+    headers.set('x-rs-test-instance',previewInstance ||= crypto.randomUUID());
     return new Response(result.body, {status:result.status, headers});
   }
 };

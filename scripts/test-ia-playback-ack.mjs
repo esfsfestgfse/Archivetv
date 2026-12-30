@@ -136,6 +136,22 @@ test('a fresh unknown start is rejected and retained in the journal', async () =
   assert.deepEqual(f.watched, []);
 });
 
+test('a rejected start keeps its journal slot without blocking the next real frame', async () => {
+  const f = fixture(), shelf = f.browser();
+  await shelf.reserve(channel, {});
+  const rejected = shelf.event(channel, obsolete, 'started');
+  const alreadyQueued = shelf.event(channel, valid, 'started');
+  await assert.rejects(Promise.all([rejected, alreadyQueued]), { status: 400 });
+  await Promise.all(f.pending);
+  assert.deepEqual(f.acks.map(ack => ack.status), [400, 400, 202]);
+  assert.deepEqual(f.journal().map(row => row.id), [obsolete.identifier]);
+  assert.deepEqual(f.storage.snapshot().seen, [valid.identifier]);
+  assert.deepEqual(f.watched, [valid.identifier]);
+  await f.browser().reserve(channel, {});
+  assert.deepEqual(f.journal(), []);
+  assert.deepEqual(f.acks.map(ack => ack.status), [400, 400, 202, 400]);
+});
+
 test('a restored start evicted from the catalog drains before the next saved start and refill', async () => {
   const f = fixture();
   await f.select({ mode: 'reserve', items: [obsolete] });

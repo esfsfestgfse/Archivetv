@@ -70,6 +70,7 @@ async function visit(browser,surface){
     isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
   const page=await context.newPage();
   let queues=0, viewer, starts=0;
+  const instances=new Set();
   // Queue health cannot diagnose Archive edge outages. Keep only host,
   // response status and elapsed time. Never log media URLs or session data.
   const media=new WeakMap(), status={};
@@ -104,6 +105,11 @@ async function visit(browser,surface){
       try{
         const result=await fetch(base+url.pathname,{method:'POST',headers:{'content-type':'application/json'},body:req.postData(),signal:AbortSignal.timeout(11000)});
         const raw=await result.text();
+        const worker=result.headers.get('x-rs-test-instance');
+        if(worker&&!instances.has(worker)){
+          instances.add(worker);
+          print('instance',{surface,number:instances.size,event:payload.event||'queue',channel:payload.channel});
+        }
         if(payload.event==='started'&&result.ok){starts++;started.add(payload.id);}
         if(payload.event&&!result.ok)print('reportMiss',{surface,channel:payload.channel,status:result.status,event:payload.event,
           reason:raw.includes('playback identity not reserved')?'unreserved':'other'});
@@ -174,7 +180,7 @@ async function visit(browser,surface){
       }
     }
     await wait(450);
-    print('history',{surface,queues,starts,distinct:seen.size,status});
+    print('history',{surface,queues,starts,distinct:seen.size,instances:instances.size,status});
     const missing=[...seen].filter(id=>!started.has(id));
     if(missing.length)print('unconfirmed',{surface,series:missing.map(id=>id.split('::')[0])});
     if(!queues||starts<14||seen.size!==14||missing.length)process.exitCode=1;

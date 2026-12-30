@@ -15,17 +15,29 @@
     function flush(value) {
       if (value.flushing) return value.flushing;
       value.flushing = (async function () {
+        let rejectedStart;
         while (value.outbox.length) {
           var entry = value.outbox[0], packet = entry.packet, acknowledgement;
           try { acknowledgement = await options.report(packet); }
           catch (error) {
-            // An evicted saved start can no longer be committed. Retire its replay so newer starts can drain.
-            // A rejected terminal report has no active reservation left to
-          // release. Don't leave it blocking the next real start in the outbox.
-          var obsoleteEnd = error?.status === 400 && error.unreserved &&
-            (packet.event === 'skipped' || packet.event === 'completed');
-          if (!obsoleteEnd && !(entry.restored && packet.event === 'started' && error?.status === 400)) {
-              acknowledgement = await options.report(packet);
+            // A rejected end has no reservation left to release. An evicted
+            // journal entry gets one replay before newer reports can drain.
+            const obsoleteEnd = error?.status === 400 && error.unreserved &&
+              (packet.event === 'skipped' || packet.event === 'completed');
+            if (!obsoleteEnd && !(entry.restored && packet.event === 'started' && error?.status === 400)) {
+              try { acknowledgement = await options.report(packet); }
+              catch (retry) {
+                // Two definitive rejections cannot be fixed by retrying ahead
+                // of every subsequent episode. Retain the saved start for the
+                // next visit. Never acknowledge it or retire a network failure.
+                if (packet.event === 'started' && error?.status === 400 && error.unreserved &&
+                    retry?.status === 400 && retry.unreserved && options.journal) {
+                  value.outbox.shift();
+                  rejectedStart = retry;
+                  continue;
+                }
+                throw retry;
+              }
             }
           }
           if (packet.event === 'started') options.journal?.remove(packet.channel, packet);
@@ -37,6 +49,7 @@
           }
           value.outbox.shift();
         }
+        if (rejectedStart) throw rejectedStart;
       })().finally(function () { value.flushing = null; });
       return value.flushing;
     }

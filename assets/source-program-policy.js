@@ -313,7 +313,16 @@
     'SoulTrainWithTheFatBoysTheTemptations151985::Soul Train with The Fat Boys The Temptations 1 5 1985.mp4': {start:5.85},
     'soul-train-aired-on-may-19-1979-with-the-gap-band-carrie-lucas-gq::Soul Train - aired on May 19, 1979 - with The Gap Band, Carrie Lucas & GQ.mp4': {start:5.25,audioBeforePicture:true}
   });
+  // Exact derivatives only. Measured black/silent openings (seconds),
+  // with at least 150 ms left before the earlier of picture or sound.
+  var RERUN_OPENINGS = Object.freeze({
+    'Shogun_Miniseries::Shogun 1.mp4': {start:0.7}, // 0.88 / 1.16
+    'mulaney-season-1-tv-show-2014-mkv::Mulaney - S01E01 - Pilot.mp4': {start:1.05}, // 1.25 / 1.27
+    'mulaney-season-1-tv-show-2014-mkv::Mulaney - S01E02 - The Doula.mp4': {start:1.15}, // 1.42 / 1.37
+    'pride-and-prejudice-1995-miniseries::Pride.and.Prejudice.1995.S01E01.720p.BluRay.x264-GalaxyTV.mp4': {start:1.95} // 2.17 / 3.08
+  });
   function archiveProgramOpening(channel,fileId) {
+    if (String(channel) === '11' && Object.hasOwn(RERUN_OPENINGS,fileId)) return RERUN_OPENINGS[fileId];
     // This cut opens with a black musical overture. Start just before the first fade.
     if (String(channel) === '624' && fileId === 'the-sand-pebbles-1966::The Sand Pebbles (1966)/The Sand Pebbles - 1966.mp4') {
       return {start:146, audioBeforePicture:true};

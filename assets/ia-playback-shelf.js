@@ -129,7 +129,7 @@
     return route && route.source === id.replace(/^ia:/i, '') ? route.source + '::' + route.file : id;
   }
   function nativeMediaURL(channel,item,url) {
-    if (!['927','624'].includes(String(channel)) || !url || url.includes('#') || query.get('castReceiver') === '1') return url;
+    if (!['927','624','11'].includes(String(channel)) || !url || url.includes('#') || query.get('castReceiver') === '1') return url;
     var identity = item.identifier || item.id;
     if (String(channel) === '624') {
       if (!String(identity).startsWith('ia-war:')) return url;
@@ -246,7 +246,7 @@
   // The rerun pilot may use extra reservations only after a program starts.
   // Keep the cold path unchanged and respect reduced-data connections.
   function rerunRefill(channel) {
-    return String(channel) === '11' && enabledForChannel(channel) &&
+    return ['10','11'].includes(String(channel)) && enabledForChannel(channel) &&
       !(typeof navigator !== 'undefined' && navigator.connection?.saveData);
   }
   // Guide and Next consult the same live transfer. A URL alone never qualifies.
@@ -256,7 +256,7 @@
     // A fresh transport check can name an active browser request as Preparing
     // before the first progress event. Never advertise a queued URL or a stall.
     var active = el.networkState === 2 && (warm.receiving ||
-      warm.requested && el.currentSrc && el.currentSrc === media?.url);
+      warm.requested && el.currentSrc && el.currentSrc.split('#')[0] === media?.url);
     if (!(el.readyState === 1 || active)) return false;
     var age = Date.now() - Number(media?.verifiedAt);
     return media?.verification === 'transport' && age >= 0 && age < 86400_000 &&
@@ -272,6 +272,12 @@
       if (score > best) { loading = row; best = score; }
     }
     return loading;
+  }
+  // Capture this at the click. Retuning can clear the prior player before
+  // it gets to select the file, or another download may finish in between.
+  function rerunReservation(channel, id, rows) {
+    if (!id || !['10','11'].includes(String(channel))) return null;
+    return rows.find(row => row.identifier === id && row.media?.type === 'video') || null;
   }
   function readyBackup(channel) {
     if (['2', '3', '10', '108', '502'].includes(String(channel)) || reviewedBroadcastChannel(channel)) {
@@ -342,7 +348,7 @@
   }
   window.RealSignalIAShelf = {
     enabled: enabled, fullRollout: wholeLineup, enabledForChannel: enabledForChannel, beginTune: beginTune, fallbackForChannel: fallbackForChannel, create: create, lifecycle: lifecycle, sameFileAlternate: sameFileAlternate,
-    nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup, rerunRefill: rerunRefill, loadingRerun: loadingRerun,
+    nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup, rerunRefill: rerunRefill, loadingRerun: loadingRerun, rerunReservation: rerunReservation,
     tracksRoutes: tracksRoutes, rankedMedia: rankedMedia, recordRoute: recordRoute, warmMirror: warmMirror,
     queue: function (body) {
       var prepared = query.get('iaPrepared');

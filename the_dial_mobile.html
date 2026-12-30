@@ -9368,7 +9368,7 @@ function guidePlaybackSnapshot(ch,viewing){
         queue=iaPilotBuffered(ch,slotFor(ch,0,{preview:true}));
         var handoff=tuneIARepair.guideHandoff;
         if(handoff?.token===token&&handoff.channel===ch.num)queue.unshift(handoff.item);
-        if(!queue.length&&current&&ch.num===11){
+        if(!queue.length&&current&&(ch.num===10||ch.num===11)){
           var loading=iaRerunLoading(ch,slotFor(ch,0,{preview:true}));
           if(loading)queue.push({...loading,preparing:true});
         }
@@ -10242,6 +10242,8 @@ async function tuneNum(n,requestedProgramId,sourceRecovery,castResume){
 
 
 
+  if(requestedProgramId&&(ch.num===10||ch.num===11)&&iaRepairEnabled(ch))
+    return tuneIARepair(ch,sl,my,requestedProgramId);
   return tuneIA(ch,sl,my);
 }
 
@@ -10518,7 +10520,7 @@ function iaPilotBuffered(ch,sl){
 }
 function iaRerunLoading(ch,sl){
   var api=window.RealSignalIAShelf;
-  if(ch.num!==11||!api.rerunRefill?.(ch.num))return null;
+  if(!api.rerunRefill?.(ch.num))return null;
   return api.loadingRerun(api.client().rows(iaQueueKey(ch)),
     row=>iaMediaWarmers[iaMediaWarmKey(ch,row)],row=>iaCachedProgramAllowed(ch,row,sl));
 }
@@ -10527,7 +10529,7 @@ function iaRepairSpare(ch,currentId){
     return item.identifier!==currentId&&item.media.type===(ch.audio?"audio":"video")&&(!window.RealSignalIAShelf.readyBackup?.(ch.num)||!iaWarmDeferred(ch,item));
   });
 }
-async function tuneIARepair(ch,sl,my){
+async function tuneIARepair(ch,sl,my,requestedId){
   var shelf=window.RealSignalIAShelf.client(),key=iaQueueKey(ch),nextBuffered;
   var startDeadline=window.RealSignalIAShelf.fullRollout?Date.now()+8500:0;
   var readyBackup=window.RealSignalIAShelf.readyBackup?.(ch.num);
@@ -10535,8 +10537,10 @@ async function tuneIARepair(ch,sl,my){
   try{
     for(var attempt=0;attempt<3;attempt++){
       if(my!==token||!powered||curNum!==ch.num)return;
-      var buffered=nextBuffered||iaPilotBuffered(ch,sl)[0];nextBuffered=null;
-      var loading=!attempt&&!buffered&&ch.num===11&&iaRerunLoading(ch,sl);
+      var listed=!attempt&&requestedId&&window.RealSignalIAShelf.rerunReservation(ch.num,requestedId,shelf.rows(key));
+      var preparedRows=iaPilotBuffered(ch,sl);
+      var buffered=nextBuffered||(listed?preparedRows.find(row=>row.identifier===listed.identifier):preparedRows[0]);nextBuffered=null;
+      var loading=!attempt&&!buffered&&(listed||(ch.num===10||ch.num===11)&&iaRerunLoading(ch,sl));
       var item=buffered||loading||nextReservation();
       if(!item){
         await shelf.reserve(key,iaRepairBody(ch,sl));if(my!==token||!powered||curNum!==ch.num)return;
@@ -10544,7 +10548,7 @@ async function tuneIARepair(ch,sl,my){
       }
       if(!item||!buffered&&startDeadline&&Date.now()>=startDeadline)break;
       var media={...(window.RealSignalIAShelf.rankedMedia?.(ch.num,item)||item.media),id:item.identifier,title:iaDisplayTitle(item,ch),year:item.year,subject:item.subject||item.subjects,meta:item};
-      var provisional=!!loading||!buffered&&(ch.num===10||ch.num===79)&&readyBackup&&typeof curItem!=="undefined"&&
+      var provisional=!!loading||!buffered&&!!requestedId&&attempt>0||!buffered&&(ch.num===10||ch.num===79)&&readyBackup&&typeof curItem!=="undefined"&&
         Number(curItem?.ch)===ch.num&&iaRepairSpare(ch,curItem.id)?.identifier===item.identifier;
       var handoff={allowBuffered:!buffered&&!provisional,listed:!!buffered||provisional,provisional:provisional,preparedStart:shelf.hasPreparedStart?.(key),startDeadline:buffered?0:startDeadline};
       if(buffered||provisional){
@@ -10941,7 +10945,8 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
         stageIAMediaWarmer(ch,backup,routeHealth?.rankedMedia?.(ch.num,backup)||backup.media);
         watchBufferedProgram(iaMediaWarmers[iaMediaWarmKey(ch,backup)]);
       }
-    },canUseBuffered&&(fastUnlisted||sportsControl||!preservePicture&&archiveHandoff.preparedStart)?500:1500);
+    },archiveHandoff?.provisional&&routeHealth?.rerunRefill?.(ch.num)?350:
+      canUseBuffered&&(fastUnlisted||sportsControl||!preservePicture&&archiveHandoff.preparedStart)?500:1500);
   }
   const nativeAudit=window.__rsPlaybackAudit?.source(ch.num);
   if(nativeAudit)nativeAudit("native-source",{id:it.id,provider:it.provider,hls:!!sourceHls,preloadedReadyState:staged?staged.readyState:null});
@@ -16157,7 +16162,11 @@ async function playBumper(ch,sl,my){
 /* ===== v10.1: skip — next item on the same channel, on demand ===== */
 async function skipOne(){ if(!powered){quickBanner("TURN THE TV ON FIRST");return;}if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()&&typeof window.__rsCastCommand==="function")window.__rsCastCommand("NEXT");
   var sc=byNum(curNum);
-  if(iaRepairEnabled(sc)){if(curItem&&!curItem.isAd)iaRepairEvent(sc,curItem,"skipped");adQueue=0;fastTuneDrop(sc.num);resetProgress();tuneNum(curNum);return;}
+  if(iaRepairEnabled(sc)){
+    const nextId=(sc.num===10||sc.num===11)&&curItem&&!curItem.isAd?guidePlaybackSnapshot(sc).next?.id:null;
+    if(curItem&&!curItem.isAd)iaRepairEvent(sc,curItem,"skipped");
+    adQueue=0;fastTuneDrop(sc.num);resetProgress();tuneNum(curNum,nextId);return;
+  }
   if(sc&&sc.source==="v2preview"&&typeof window.__v2PreviewNext==="function"){window.__v2PreviewNext(true);return;}
   if(sc&&sc.source==="weather"&&typeof window.__weatherNext==="function"){window.__weatherNext();return;}
   if(sc)schedClear(sc); /* 1.2: SKIP = manual re-roll of the slot */

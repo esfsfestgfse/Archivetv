@@ -40,7 +40,8 @@ test('Modern Rerun resolves an exact workable replica from existing metadata and
   assert.equal(verified.fileName,file);
   assert.equal(verified.verification,'transport');
   assert.equal(reads,1);
-  for(const channel of [undefined,'10','150']) assert.deepEqual([...c.queueFileUrls('test-series',metadata,file,channel)],[original,fallback]);
+  assert.deepEqual([...c.queueFileUrls('test-series',metadata,file,'10')],[item.url,original,fallback]);
+  for(const channel of [undefined,'150']) assert.deepEqual([...c.queueFileUrls('test-series',metadata,file,channel)],[original,fallback]);
   metadata.files.push({name:'sound.mp3',length:1500});
   assert.equal(await c.queuePlayable('test-series::sound.mp3','https://relay.example',{iaChannel:'11'},['movies']),null);
   assert.equal(await c.queuePlayable('test-series::'+file,'https://relay.example',{iaChannel:'11'},['audio']),null);
@@ -265,4 +266,34 @@ test('legacy guide wakes only while open and visible',()=>{
   c.document.hidden=true;visibility();assert.equal(timers.size,0);
   c.document.hidden=false;visibility();assert.equal(timers.size,1);
   open=false;watch();assert.equal(timers.size,0);
+});
+test('an opening rerun can start with two checks while the full candidate list keeps verifying', async () => {
+  const inputs=['a','b','c'].map(id=>({identifier:id,seriesId:id,media:{url:id,type:'video',runtime:1300,width:720,height:480}}));
+  let complete;
+  const slow=new Promise(resolve=>{complete=resolve;});
+  const jobs=[];
+  const c={iaAdaptiveHydrationConcurrency:()=>3,iaFileRuntimeSeconds:m=>m.runtime,
+    verifyIaTransport:m=>m.url==='c'?slow:m,iaPlayableIdentity:r=>r.identifier,
+    iaRuntimeAllowed:()=>true,mergeIaCatalogCandidates:p=>p.candidateItems,clearTimeout,setTimeout};
+  vm.runInNewContext(between(read('afterglow_ais_relay_worker.js'),'async function hydrateIaQueue(', 'function scheduleCachedIaHydration('),c);
+  const exec=opening=>c.hydrateIaQueue({candidateItems:inputs},3,'https://example.org',
+    {iaRepair:true,rerunOpening:opening,waitUntil:p=>jobs.push(p)},['movies']);
+  const initial=await exec(true);
+  assert.equal(initial.ready,2);
+  assert.equal(initial.items.length,2);
+  assert.equal(initial.candidateItems.length,3);
+  const refill=exec(false);
+  complete(inputs[2].media);
+  assert.equal((await refill).ready,3);
+  await Promise.all(jobs);
+  assert.equal(initial.items.length,2,'background completion must not mutate a published shelf');
+});
+
+test('only the measured silent black lead-ins can advance on Modern Rerun TV', () => {
+  const c={};vm.runInNewContext(between(read('assets/source-program-policy.js'),'var SOUL_TRAIN_OPENINGS','function archiveJazzMaster('),c);
+  const id='Shogun_Miniseries::Shogun 1.mp4';
+  assert.equal(c.archiveProgramOpening(11,id).start,0.7);
+  assert.equal(c.archiveProgramOpening(10,id),null);
+  assert.equal(c.archiveProgramOpening(11,id.replace('1.mp4','2.mp4')),null);
+  assert.equal(c.archiveProgramOpening(11,'freakylinks-complete-series-2000::Freakylinks S01E02 Subject Three Thirteen.mp4'),null);
 });

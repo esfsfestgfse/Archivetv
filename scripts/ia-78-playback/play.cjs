@@ -16,13 +16,13 @@ async function boot(){
   throw Error('Isolated Worker unavailable');
 }
 
-async function watch(page, surface, n){
-  const action=await page.evaluate(n=>{
+async function watch(page, surface, n, channel, pass){
+  const action=await page.evaluate(({n,channel})=>{
     const prior=curItem?.id;
-    const next=n?guidePlaybackSnapshot(byNum(11)).next:null;
-    const warm=Object.values(iaMediaWarmers).filter(w=>String(w.channel)==='11').map(w=>w.el.readyState);
-    const ch=byNum(11);
-    const inventory=RealSignalIAShelf.client().rows('11').map(i=>{
+    const next=n?guidePlaybackSnapshot(byNum(channel)).next:null;
+    const warm=Object.values(iaMediaWarmers).filter(w=>Number(w.channel)===channel).map(w=>w.el.readyState);
+    const ch=byNum(channel);
+    const inventory=RealSignalIAShelf.client().rows(String(channel)).map(i=>{
       const w=iaMediaWarmers[iaMediaWarmKey(ch,i)];
       return {series:i.identifier.split('::')[0],deferred:iaWarmDeferred(ch,i),state:w?.el.readyState,
         network:w?.el.networkState,progress:!!w?.receiving,rolling:!!w?.onDecoded,proof:i.media.verification,
@@ -30,18 +30,18 @@ async function watch(page, surface, n){
     });
     const start=performance.now();
     if(n)void skipOne();
-    else{powered=true;muted=true;document.body.classList.add('atv-powered');void tuneNum(11);}
-    return {prior,next:next?.id,title:next?.title,preparing:next?.preparing,start,warm,inventory};
-  },n);
+    else{powered=true;muted=true;document.body.classList.add('atv-powered');void tuneNum(channel);}
+    return {channel,prior,next:next?.id,title:next?.title,preparing:next?.preparing,start,warm,inventory};
+  },{n,channel});
   let decoded, lit, result;
   for(let until=Date.now()+18000; Date.now()<until;){
-    const frame=await page.evaluate(({prior,start})=>{
+    const frame=await page.evaluate(({prior,start,channel})=>{
       const v=curVideo;
-      if(!v||v.paused||v.readyState<2||v.currentTime<0.1||v.videoWidth<=0||curItem?.id===prior||curItem?.ch!==11||
+      if(!v||v.paused||v.readyState<2||v.currentTime<0.1||v.videoWidth<=0||curItem?.id===prior||curItem?.ch!==channel||
         getComputedStyle(v).visibility==='hidden'||getComputedStyle(v).opacity==='0')return;
       const {x,y,width,height}=v.getBoundingClientRect();
       if(width<8||height<8)return;
-      return {id:curItem.id,title:curItem.title,host:new URL(v.currentSrc).hostname,repair:iaRepairEnabled(byNum(11)),
+      return {id:curItem.id,title:curItem.title,host:new URL(v.currentSrc).hostname,repair:iaRepairEnabled(byNum(channel)),
         clip:{x,y,width,height},t:Math.round(performance.now()-start)};
     },action);
     if(frame){
@@ -58,7 +58,7 @@ async function watch(page, surface, n){
     }
     await wait(85);
   }
-  const outcome={surface,n,decoded,lit,played:result?.title,listed:action.title,preparing:!!action.preparing,host:result?.host,repair:result?.repair,
+  const outcome={surface,channel,pass,n,decoded,lit,played:result?.title,listed:action.title,preparing:!!action.preparing,host:result?.host,repair:result?.repair,
     guide:!n?'opening':!action.next?'pending':result?.id===action.next?'match':'mismatch',ready:action.warm};
   print('picture',outcome);if(n&&outcome.guide!=='match')print('candidates',action.inventory);
   return {...outcome,id:result?.id};
@@ -69,7 +69,9 @@ async function visit(browser,surface){
   const context=await browser.newContext({viewport:mobile?{width:412,height:870}:{width:1440,height:900},
     isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
   const page=await context.newPage();
-  let queues=0;
+  let queues=0, viewer, starts=0;
+  const seen=new Set();
+  const started=new Set();
   page.on('pageerror',e=>print('error',e.message.slice(0,110)));
   await page.route('**/*',async route=>{
     const req=route.request(), url=new URL(req.url());
@@ -78,17 +80,21 @@ async function visit(browser,surface){
       if(/^(the_dial_(mobile|desktop)\.html|assets\/[a-zA-Z0-9._/-]+|[a-z0-9_-]+\.js)$/.test(name)&&!name.includes('..')&&fs.existsSync(name))return route.fulfill({path:name});
     }
     if(/^\/api\/v3\/ia\/(queue|playback)$/.test(url.pathname)&&req.method()==='POST'){
+      const payload=req.postDataJSON();
+      viewer ||= payload.sessionId;
+      if(!viewer||payload.sessionId!==viewer)throw Error('Viewer continuity lost');
       const t=Date.now();
       try{
         const result=await fetch(base+url.pathname,{method:'POST',headers:{'content-type':'application/json'},body:req.postData(),signal:AbortSignal.timeout(11000)});
         const raw=await result.text();
+        if(payload.event==='started'&&result.ok){starts++;started.add(payload.id);}
         if(url.pathname.endsWith('/queue')){
           const data=JSON.parse(raw), items=data.items||[];
           const deferred=new Set(req.postDataJSON()?.warmDeferredIds||[]);
           const returned=items.filter(i=>deferred.has(i.identifier)).length;
           if(returned)process.exitCode=1;
           if(result.ok&&items.length&&(process.env.RS_LAB||result.headers.get('x-rs-preview')==='7.8'))queues++;
-          print('queue',{surface,deferred:deferred.size,returned,ms:Date.now()-t,status:result.status,source:result.headers.get('x-realsignal-source'),
+          print('queue',{surface,channel:payload.channel,deferred:deferred.size,returned,ms:Date.now()-t,status:result.status,source:result.headers.get('x-realsignal-source'),
             ready:items.length,hosts:items.map(i=>i.media?.url&&new URL(i.media.url).hostname),error:data.error});
         }
         return route.fulfill({status:result.status,body:raw,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'}});
@@ -98,42 +104,56 @@ async function visit(browser,surface){
     return route.abort();
   });
   try{
-    await page.goto(player+'the_dial_'+surface+'.html?channel=11&build=7.8.0&telemetry=0&remoteTelemetry=0&r2Telemetry=0&playbackAudit=1&silentCheck=1',{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>typeof tuneNum==='function'&&typeof skipOne==='function'&&window.RealSignalGuideContract!=null);
-    await page.evaluate(()=>document.getElementById('splashGo')?.click());
-    await wait(400);
-    const build=await page.evaluate(()=>window.__ATV_BUILD);
-    if(!build?.startsWith('7.8.0-'))throw Error('Unexpected player version');
-    print('version',build);
-    const plays=[], ids=new Set();
-    for(let n=0;n<=4;n++){
-      if(n)await wait(750);
-      const r=await watch(page,surface,n);plays.push(r);
-      if(!r.lit||!queues)break;
-      ids.add(r.id);
+    for(const pass of ['initial','return']){
+      if(pass==='return'){
+        await wait(450);
+        const stored=await page.evaluate(()=>localStorage.getItem('realsignal:v2-session'));
+        if(!stored||stored!==viewer)throw Error('Viewer was not persisted');
+        await page.goto('about:blank');
+      }
+      await page.goto(player+'the_dial_'+surface+'.html?channel=11&build=7.8.0&telemetry=0&remoteTelemetry=0&r2Telemetry=0&playbackAudit=1&silentCheck=1',{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>typeof tuneNum==='function'&&typeof skipOne==='function'&&window.RealSignalGuideContract!=null);
+      await page.evaluate(()=>document.getElementById('splashGo')?.click());
+      await wait(400);
+      const build=await page.evaluate(()=>window.__ATV_BUILD);
+      if(!build?.startsWith('7.8.0-'))throw Error('Unexpected player version');
+      print('version',build);
+      for(const channel of [11,10]){
+        const count=pass==='return'?1:channel===11?5:3;
+        const plays=[];
+        for(let n=0;n<=count;n++){
+          if(n)await wait(750);
+          let row;
+          if(n===count){
+            row=await page.evaluate(async ch=>{
+              const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+              const t=performance.now();
+              openGuide();await tick();
+              const opened=performance.now();
+              const now=document.getElementById('rsV6GuideNow-'+ch)?.textContent;
+              const next=document.getElementById('rsV6GuideNext-'+ch)?.textContent;
+              const visible=!!document.getElementById('rsV6GuideRow-'+ch)?.getClientRects().length;
+              closeGuide();await tick();
+              return {now,next,visible,open:Math.round(opened-t),close:Math.round(performance.now()-opened)};
+            },channel);
+          }
+          const r=await watch(page,surface,n,channel,pass);
+          if(row){
+            const matched=row.visible&&row.now===plays.at(-1).played&&row.next===r.played&&r.guide==='match';
+            print('guide',{surface,channel,pass,...row,matched});
+            if(!matched)process.exitCode=1;
+          }
+          if(!r.lit||!r.repair||n&&r.guide!=='match')process.exitCode=1;
+          if(!r.lit)break;
+          if(seen.has(r.id)){print('repeat',{channel,pass,title:r.played});process.exitCode=1;}
+          seen.add(r.id);plays.push(r);
+        }
+        print('summary',{surface,channel,pass,visible:plays.length,matched:plays.filter(x=>x.guide==='match').length});
+      }
     }
-    if(plays.length===5&&plays[4].lit) {
-      await wait(750);
-      const row=await page.evaluate(async()=>{
-        const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-        const t=performance.now();
-        openGuide();await tick();
-        const opened=performance.now();
-        const now=document.getElementById('rsV6GuideNow-11')?.textContent;
-        const next=document.getElementById('rsV6GuideNext-11')?.textContent;
-        const visible=!!document.getElementById('rsV6GuideRow-11')?.getClientRects().length;
-        closeGuide();await tick();
-        return {now,next,visible,open:Math.round(opened-t),close:Math.round(performance.now()-opened)};
-      });
-      const follow=await watch(page,surface,5);
-      const matched=row.visible&&row.now===plays[4].played&&row.next===follow.played&&follow.guide==='match';
-      print('guide',{surface,...row,matched});
-      if(!matched||!follow.lit||ids.has(follow.id)||!follow.repair)process.exitCode=1;
-    }
-    const summary={surface,queues,visible:plays.filter(x=>x.lit).length,distinct:ids.size,
-      matched:plays.filter(x=>x.guide==='match').length,missing:plays.filter(x=>x.guide==='pending').length};
-    print('summary',summary);
-    if(!queues||ids.size!==5||summary.matched!==4||plays.some(x=>!x.repair))process.exitCode=1;
+    await wait(450);
+    print('history',{surface,queues,starts,distinct:seen.size});
+    if(!queues||starts<14||seen.size!==14||[...seen].some(id=>!started.has(id)))process.exitCode=1;
   }finally{await context.close();}
 }
 (async()=>{

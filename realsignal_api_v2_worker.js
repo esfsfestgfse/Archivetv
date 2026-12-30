@@ -2138,13 +2138,17 @@ async function handleQueue(request, env, ctx, id) {
       // it directly keeps a fresh Archive discovery request off that path.
       const quickVerifiedRefill = ["79", "81", "82", "119", "122", "127", "129", "134"].includes(String(body.channel));
       const reviewedBroadcastBatch = ["2", "3", "10", "14", "15", "17", "18", "19", "20", "57", "60", "61", "62", "63", "65"].includes(String(body.channel));
+      // Reopening a rerun station can reuse a full, still-verified unseen selection.
+      // A new viewer, partial selection or exhausted history still goes to discovery.
+      const returningRerun = body.sessionRefill === false && ["10","11"].includes(String(body.channel)) &&
+        state.seenIds?.length > 0 && state.exhaustion?.unseenBeforeSelection >= count;
       const hasDeepSession = quickVerifiedRefill ? state.catalogSize >= 3 : reviewedBroadcastBatch ? state.catalogSize >= 16 : warmDeferredIds.length > 0 || (preparedStart
         ? state.catalogSize > IA_PREPARED_START_MAX_ITEMS : String(body.channel) === "150");
       // A qualified unseen program can start while the rest refills in the background.
       const readyTarget = quickVerifiedRefill ? 1 : warmDeferredIds.length ? 2 : count;
-      if (body.sessionRefill === true && hasDeepSession && state.exhaustion?.unseenBeforeSelection >= readyTarget) {
+      if (returningRerun || (body.sessionRefill === true && hasDeepSession && state.exhaustion?.unseenBeforeSelection >= readyTarget)) {
         const refill = await rotateShelf(env, { ...body, deferCycleReset: true }, { items: [], ready: 0 }, request);
-        if (refill.payload.ready >= readyTarget) {
+        if (refill.payload.ready >= (returningRerun ? count : readyTarget)) {
           if (shouldRefreshShallowCatalog(body.channel, 300_000)) ctx.waitUntil(refreshShallowCatalog(env, request, body, id, state.catalogSize));
           const { items, ready, candidates, v2 } = refill.payload;
           return json({ items, ready, candidates, v2, apiVersion, release: apiVersion === "v3" ? V3_RELEASE : undefined }, 200, {

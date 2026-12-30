@@ -21,7 +21,7 @@ export default {
     if (request.method !== 'POST' || !/^\/api\/v3\/ia\/(queue|playback)$/.test(path))
       return new Response(null, { status:404 });
     const body = await request.clone().json();
-    if (String(body.channel) !== '11') return new Response(null,{status:400});
+    if (!['10','11'].includes(String(body.channel))) return new Response(null,{status:400});
     const RELAY = { fetch(r) {
       if (new URL(r.url).pathname !== '/ia/queue') return Response.json({suppressed:true},{status:202});
       return relay.fetch(r, bindings, ctx);

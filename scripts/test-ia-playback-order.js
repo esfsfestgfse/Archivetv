@@ -701,7 +701,7 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   const snapshot=()=>scope.guidePlaybackSnapshot(channel);
   assert.equal(snapshot().next,null,'a URL and open connection are insufficient');
   warming.requested=true;
-  warming.el.currentSrc=transfer.media.url;
+  warming.el.currentSrc=transfer.media.url+'#t=0.7';
   assert.equal(snapshot().next.id,transfer.identifier,'the verified file is actively requested');
   assert.equal(snapshot().next.preparing,true);
   const other={identifier:'test::Other.mp4',title:'Other episode',
@@ -734,6 +734,16 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   const nextPlay=scope.tuneIARepair(channel,{},1);
   assert.deepEqual(calls.at(-1),[transfer.identifier,true]);
   complete(true);await nextPlay;
+  // A selected transfer remains the target across clearScreen, even if
+  // another episode decoded while the handoff was in progress.
+  second.el={src:other.media.url,readyState:4,videoWidth:640,videoHeight:480,duration:1400};
+  second.readyOrder=1;
+  const selected=scope.tuneIARepair(channel,{},1,transfer.identifier);
+  assert.deepEqual(calls.at(-1),[transfer.identifier,true]);
+  complete(true);await selected;
+  const expired=scope.tuneIARepair(channel,{},1,'absent::unknown.mp4');
+  assert.deepEqual(calls.at(-1),[other.identifier,true]);
+  complete(true);await expired;
 });
 
 test('Sports Vault reserves extra events while other Archive shelves keep their normal request size', async () => {
@@ -775,6 +785,12 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   assert.equal(view.next?.id, first.identifier);
   assert.equal(view.next.preparing, true);
   assert.equal(view.ready, 1, 'the warming reservation does not count as decoded media');
+  scope.window.RealSignalIAShelf.rerunReservation=runtime().rerunReservation;
+  scope.curItem=null;
+  await scope.tuneIARepair(ch, {}, 1,view.next.id);
+  assert.deepEqual(calls, [[first.identifier, true, true], [second.identifier, true, true]]);
+  rows=[first,second];calls.length=0;
+  scope.curItem={ch:10,id:'on-air',title:'On air'};
   await scope.tuneIARepair(ch, {}, 1);
   assert.deepEqual(calls, [[first.identifier, true, true], [second.identifier, true, true]]);
 });

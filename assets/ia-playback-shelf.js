@@ -75,7 +75,7 @@
         var count = String(key) === '53' || sustainedRefill || sessionRefill && (readyBackup(key) || rerunRefill(key)) ? 5 : 3;
         var request = { channel: String(key), count: count, iaRepair: true, sessionRefill: sessionRefill };
         if (overlap) request.pendingPlaybackIds = pendingPlaybackIds(value);
-        if (tracksFallbackHistory(key) && reviewedBroadcastChannel(key)) request.viewerRecentIds = options.viewerRecentIds?.(key) || [];
+        if (tracksFallbackHistory(key) && (reviewedBroadcastChannel(key) || ['10','11'].includes(String(key)))) request.viewerRecentIds = options.viewerRecentIds?.(key) || [];
         return options.queue(Object.assign({}, body, request));
       }).then(async function (payload) {
         if (overlap) flush(value).catch(function () {});
@@ -286,7 +286,7 @@
     return false;
   }
   function tracksFallbackHistory(channel) {
-    return identityPilot(channel) || (enabled && wholeLineup && reviewedBroadcastChannel(channel) && query.get('castReceiver') !== '1');
+    return identityPilot(channel) || (enabled && wholeLineup && (reviewedBroadcastChannel(channel) || ['10','11'].includes(String(channel))) && query.get('castReceiver') !== '1');
   }
   function repeatInIdentityFallback(channel, id, url) {
     if (!tracksFallbackHistory(channel) || !(fallbackUntil[channel] > Date.now()) || typeof id !== 'string') return false;

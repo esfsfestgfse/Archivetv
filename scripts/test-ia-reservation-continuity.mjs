@@ -467,3 +467,15 @@ test('Soul Train leaves a measured slow transfer behind other unseen episodes wi
  for(const other of others)await call(r,{...body,mode:'commit',event:'started',id:other.identifier});
  assert.equal((await (await call(r,body)).json()).items[0].identifier,late.identifier,'remaining unseen file stays playable');
 });
+for(const channel of ['10','11']) test(channel+' respects browser history after losing server reservations',async()=>{
+  const rows=(channel==='10'?['Benson','Green Acres','The Munsters']:['Mulaney','FreakyLinks','Keeping Up Appearances']).map(name=>{
+    const row=archiveCopy(name.toLowerCase().replaceAll(' ','-'),'S01E01.mp4',name+' · S01E01',{verifiedAt:Date.now(),year:channel==='10'?1966:1998,seriesTitle:name,subject:'television series sitcom full episode',language:'eng'});
+    Object.assign(row.media,{width:720,height:480,runtime:1500,verification:'transport'});
+    return row;
+  });
+  const rotation=new SessionRotation(rotationContext(),{});
+  const result=await(await call(rotation,{mode:'reserve',items:rows,count:3,rules:{channel,iaRepair:true,mediaTypes:['movies'],viewerRecentIds:[rows[0].identifier]}})).json();
+  assert.equal(result.catalogSize,3);
+  assert.deepEqual(result.items.map(r=>r.identifier).sort(),rows.slice(1).map(r=>r.identifier).sort());
+  assert.equal(result.seen,0,'a client hint cannot insert fabricated server plays');
+});

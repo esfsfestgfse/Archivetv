@@ -88,6 +88,8 @@ async function visit(browser,surface){
         const result=await fetch(base+url.pathname,{method:'POST',headers:{'content-type':'application/json'},body:req.postData(),signal:AbortSignal.timeout(11000)});
         const raw=await result.text();
         if(payload.event==='started'&&result.ok){starts++;started.add(payload.id);}
+        if(payload.event&&!result.ok)print('reportMiss',{surface,channel:payload.channel,status:result.status,event:payload.event});
+        if(!payload.event&&!payload.sessionRefill)print('resume',{surface,channel:payload.channel,history:payload.viewerRecentIds?.length||0});
         if(url.pathname.endsWith('/queue')){
           const data=JSON.parse(raw), items=data.items||[];
           const deferred=new Set(req.postDataJSON()?.warmDeferredIds||[]);
@@ -153,7 +155,9 @@ async function visit(browser,surface){
     }
     await wait(450);
     print('history',{surface,queues,starts,distinct:seen.size});
-    if(!queues||starts<14||seen.size!==14||[...seen].some(id=>!started.has(id)))process.exitCode=1;
+    const missing=[...seen].filter(id=>!started.has(id));
+    if(missing.length)print('unconfirmed',{surface,series:missing.map(id=>id.split('::')[0])});
+    if(!queues||starts<14||seen.size!==14||missing.length)process.exitCode=1;
   }finally{await context.close();}
 }
 (async()=>{

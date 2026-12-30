@@ -963,7 +963,7 @@ for (const [channel, query] of [['502', '?iaProgramIdentity=1'], ['108', ''], ['
   assert.equal(runtime('?castReceiver=1', '*').readyBackup(channel), false);
   assert.equal(runtime('?iaRepair=0', '*').readyBackup(channel), false);
   const shelf = pilot.create({ viewerRecentIds: key => [key+'-watched'], queue: async body => {
-    if (['14','15','17','57','60','61','62','63','65','68','69','70'].includes(channel)) assert.deepEqual(Array.from(body.viewerRecentIds), [channel+'-watched']);
+    if (['10','11','14','15','17','57','60','61','62','63','65','68','69','70'].includes(channel)) assert.deepEqual(Array.from(body.viewerRecentIds), [channel+'-watched']);
     requests.push([body.count, body.sessionRefill]);
     return { items: [item('opening')] };
   } });

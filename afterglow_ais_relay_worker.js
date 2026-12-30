@@ -11965,6 +11965,12 @@ async function qualifyIaQueueResponse(response, body, cacheOrigin, ctx, env) {
     }
     ordered = first.concat(ordered.filter(item => !firstIds.has(identity(item))));
   }
+  // A new Worker can lose its session cache while the browser still
+  // knows what actually started. Retain those files behind unseen ones.
+  if (["10","11"].includes(String(body.channel)) && Array.isArray(body.viewerRecentIds) && body.viewerRecentIds.length) {
+    const recent = new Set(body.viewerRecentIds.slice(-256).filter(id => typeof id === "string" && id.length <= 500).map(identity));
+    ordered = ordered.filter(row=>!recent.has(identity(row))).concat(ordered.filter(row=>recent.has(identity(row))));
+  }
   let qualified = await hydrateIaQueue({ ...payload,
     candidateItems: ordered, hydrationFamilyLimit,
     minRuntimeSeconds: iaEffectiveVideoMinRuntimeSeconds(String(body.channel), mediaTypes, Number(body.minRuntimeSeconds) || 0),

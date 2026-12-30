@@ -662,7 +662,7 @@ export class SessionRotation {
     // unreachable. Keep that actual play out of the next shelf when other
     // programs are available. The server ledger remains authoritative.
     const viewerHistory = body.rules?.viewerRecentIds;
-    const locallyPlayed = new Set(REVIEWED_BROADCAST_CHANNELS.has(channel) && Array.isArray(viewerHistory)
+    const locallyPlayed = new Set((REVIEWED_BROADCAST_CHANNELS.has(channel) || channel === '10' || channel === '11') && Array.isArray(viewerHistory)
       ? viewerHistory.slice(-256).filter(id => typeof id === 'string' && id.length > 0 && id.length <= 500)
         .map(id => keyFor(canonicalId(id))) : []);
     const selectUnseen = locallyPlayed.size > 0 && catalog.some(item =>

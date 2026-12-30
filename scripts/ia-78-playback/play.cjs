@@ -136,14 +136,16 @@ async function visit(browser,surface){
               const now=document.getElementById('rsV6GuideNow-'+ch)?.textContent;
               const next=document.getElementById('rsV6GuideNext-'+ch)?.textContent;
               const visible=!!document.getElementById('rsV6GuideRow-'+ch)?.getClientRects().length;
+              const offered=tuneIARepair.guideOffer;
+              const preparing=!!offered&&offered.token===token&&offered.channel===ch&&offered.until>Date.now();
               closeGuide();await tick();
-              return {now,next,visible,open:Math.round(opened-t),close:Math.round(performance.now()-opened)};
+              return {now,next,visible,preparing,open:Math.round(opened-t),close:Math.round(performance.now()-opened)};
             },channel);
           }
           const r=await watch(page,surface,n,channel,pass);
           if(row){
             const matched=row.visible&&row.now===plays.at(-1).played&&row.next===r.played&&r.guide==='match';
-            print('guide',{surface,channel,pass,...row,matched});
+            print('guide',{surface,channel,pass,...row,atClick:r.listed,matched});
             if(!matched)process.exitCode=1;
           }
           if(!r.lit||!r.repair||n&&r.guide!=='match')process.exitCode=1;

@@ -21,7 +21,7 @@ async function watch(page, surface, n){
     const prior=curItem?.id;
     const next=n?guidePlaybackSnapshot(byNum(11)).next:null;
     const warm=Object.values(iaMediaWarmers).filter(w=>String(w.channel)==='11').map(w=>w.el.readyState);
-    const inventory=RealSignalIAShelf.client().rows('11').map(i=>[i.identifier.slice(0,10),i.media?.verification||i.verification,i.media?.verifiedAt||i.verifiedAt,i.media?.runtime,i.media?.width,i.media?.height,iaWarmDeferred(byNum(11),i)]);
+    const inventory=RealSignalIAShelf.client().rows('11').map(i=>({series:i.identifier.split('::')[0],deferred:iaWarmDeferred(byNum(11),i)}));
     const start=performance.now();
     if(n)void skipOne();
     else{powered=true;muted=true;document.body.classList.add('atv-powered');void tuneNum(11);}
@@ -78,8 +78,11 @@ async function visit(browser,surface){
         const raw=await result.text();
         if(url.pathname.endsWith('/queue')){
           const data=JSON.parse(raw), items=data.items||[];
+          const deferred=new Set(req.postDataJSON()?.warmDeferredIds||[]);
+          const returned=items.filter(i=>deferred.has(i.identifier)).length;
+          if(returned)process.exitCode=1;
           if(result.ok&&items.length&&(process.env.RS_LAB||result.headers.get('x-rs-preview')==='7.8'))queues++;
-          print('queue',{surface,ms:Date.now()-t,status:result.status,source:result.headers.get('x-realsignal-source'),
+          print('queue',{surface,deferred:deferred.size,returned,ms:Date.now()-t,status:result.status,source:result.headers.get('x-realsignal-source'),
             ready:items.length,hosts:items.map(i=>i.media?.url&&new URL(i.media.url).hostname),error:data.error});
         }
         return route.fulfill({status:result.status,body:raw,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'}});

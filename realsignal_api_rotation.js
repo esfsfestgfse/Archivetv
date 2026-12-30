@@ -630,7 +630,7 @@ export class SessionRotation {
       return copyAware ? canonicalId(raw) : keyFor(canonicalId(raw));
     };
     const requestedDeferrals = body.rules?.warmDeferredIds || body.warmDeferredIds;
-    const deferred = new Set((['2', '3', '10', '108', '234', '241', '251', '502'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel)) && body.mode === 'reserve' && Array.isArray(requestedDeferrals)
+    const deferred = new Set((['2', '3', '10', '11', '108', '234', '241', '251', '502'].includes(channel) || REVIEWED_BROADCAST_CHANNELS.has(channel)) && body.mode === 'reserve' && Array.isArray(requestedDeferrals)
       ? requestedDeferrals.slice(0,32).filter(id => typeof id === 'string' && id.length > 0 && id.length <= 500).map(copyKey)
       : []);
     const rejectionKey = copyAware ? copyKey : keyFor;

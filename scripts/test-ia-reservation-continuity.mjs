@@ -322,7 +322,7 @@ test('the hosted preview separates its reservations and failure reports from the
  const unchanged=await(await send('queue',base)).json();
  assert.equal(unchanged.items[0].identifier,regularFile);
 });
-for (const [channel, pilot] of [['502', true], ['108', false], ['234', false], ['241', false], ['502', false]]) test(channel + ': warmup can release slow reservations without watching or removing the files',async()=>{
+for (const [channel, pilot] of [['11', false], ['502', true], ['108', false], ['234', false], ['241', false], ['502', false]]) test(channel + ': warmup can release slow reservations without watching or removing the files',async()=>{
  const rows=['watchable-a','watchable-b','watchable-c','watchable-d'].map(name=>archiveCopy(name,'tape.mp4',name+' · VHS recording'));
  const ctx=rotationContext(), session=new SessionRotation(ctx,{});
  const select=async body=>(await call(session,{stationChannel:channel,archiveProgramIdentity:pilot,...body})).json();

@@ -43,12 +43,39 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
     assert.equal(audio.video.style.opacity, '0');
   });
 }
-function runtime(search = '?iaRepair=1', pilot = '', castConnected, localStorage, clock = Date, iaViewerRecentIds) {
-  const scope = { window: { __rsCastIsConnected: castConnected, RealSignalSourcePrograms: require('../assets/source-program-policy.js') }, URL, URLSearchParams, location: { search }, document: { querySelector: () => pilot ? { content: pilot } : null }, Date:clock, localStorage, iaViewerRecentIds, Promise, setTimeout, clearTimeout };
+function runtime(search = '?iaRepair=1', pilot = '', castConnected, localStorage, clock = Date, iaViewerRecentIds, iaReviewedFileAllowed) {
+  const scope = { window: { __rsCastIsConnected: castConnected, RealSignalSourcePrograms: require('../assets/source-program-policy.js') }, URL, URLSearchParams, location: { search }, document: { querySelector: () => pilot ? { content: pilot } : null }, Date:clock, localStorage, iaViewerRecentIds, iaReviewedFileAllowed, Promise, setTimeout, clearTimeout };
   vm.createContext(scope);
   vm.runInContext(fs.readFileSync(path.join(root, 'assets/ia-playback-shelf.js'), 'utf8'), scope);
   return scope.window.RealSignalIAShelf;
 }
+test('Classic Rerun defers stale event rows and makes at most one retry without marking them watched', async () => {
+  const { iaReviewedFileAllowed } = await import('../ia_file_contract.js');
+  const api = runtime('', '*', null, undefined, Date, () => [], iaReviewedFileAllowed);
+  const packets = [];
+  const event = item('2016_House_v_Senate_Softball_Game');
+  const show = item('The Honeymooners');
+  const client = api.create({
+    queue: async request => {
+      packets.push(request);
+      return { items: packets.length === 2 ? [event, show] : [event] };
+    },
+    report: () => assert.fail('no viewing event expected')
+  });
+  const result = await client.reserve('10', {warmDeferredIds:['other-slow-title']});
+  assert.equal(packets.length,2);
+  assert.equal(packets[1].sessionRefill,true);
+  assert.deepEqual([...packets[1].warmDeferredIds],[event.identifier,'other-slow-title']);
+  assert.equal(result.length,1);
+  assert.equal(client.peek('10').identifier,show.identifier);
+  await client.reserve('10', {});
+  assert.equal(packets.length,4, 'a stale upstream cannot loop');
+  assert.equal(client.peek('10'),null);
+  await client.reserve('11',{});
+  assert.equal(packets.length,5);
+  assert.equal(packets[4].warmDeferredIds,undefined,'deferrals stay on channel 10');
+});
+
 test('same-file fallback restores an Archive download URL for a precise reserved file only', () => {
   const make = (identifier, url) => ({ identifier, media: { url } });
   const alternate = runtime().sameFileAlternate;
@@ -57,6 +84,27 @@ test('same-file fallback restores an Archive download URL for a precise reserved
   assert.equal(alternate(make('series::Season 1/Other.mp4', primary)), '');
   assert.equal(alternate(make('series::Pilot.mp4', 'https://other.example/0/items/series/Pilot.mp4')), '');
   assert.equal(alternate(make('series', primary)), '');
+  const split = make('series', primary);
+  Object.assign(split.media, {sourceIdentifier:'series',fileName:'Season 1/Pilot.mp4'});
+  const exact = 'https://archive.org/download/series/Season%201/Pilot.mp4';
+  assert.equal(alternate(split,10),exact);
+  assert.equal(alternate(split,11),'');
+  const shelf=runtime();
+  assert.equal(shelf.rankedMedia(10,split).alts[0],exact);
+  shelf.recordRoute(10,split,primary,null);
+  assert.equal(shelf.rankedMedia(10,split).url,exact);
+  assert.equal(split.identifier,'series');
+  Object.assign(split.media,{type:'video',verification:'transport',verifiedAt:Date.now(),width:640,height:480,runtime:1400});
+  const warm={onDecoded(){},requested:true,el:{currentSrc:exact,readyState:0,networkState:2}};
+  const loading=channel=>shelf.loadingRerun([split],()=>warm,()=>true,split.identifier,channel);
+  assert.equal(loading(10),split,'the guide keeps the exact listed episode on a proven mirror');
+  assert.equal(loading(11),null);
+  warm.el.currentSrc=exact.replace('Pilot','Other');
+  assert.equal(loading(10),null,'a different episode cannot hold the guide reservation');
+  split.media.fileName='Season 1/Other.mp4';
+  assert.equal(alternate(split,10),'');
+  split.media.sourceIdentifier='unrelated';split.media.fileName='Season 1/Pilot.mp4';
+  assert.equal(alternate(split,10),'');
   assert.equal(alternate(make('series::Season 1/Pilot.mp4', 'https://archive.org/download/series/Season%201/Pilot.mp4')), '');
 });
 
@@ -410,6 +458,17 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
       assert.ok(standby, 'start preparing one spare before the primary times out');
       assert.equal(standby.ms, preparedStart || sports || fullRollout ? 500 : 1500, 'slow-start standby deadline');
       standby.fn();
+      if (classic && fullRollout) {
+        const refill = timers.find(timer => timer.ms === 1250);
+        assert.ok(refill, 'a cold Classic Rerun can replenish a slow pair before its deadline');
+        let refills=0;
+        scope.preloadNext = (ch, sl, token, opening, onReady) => {
+          assert.equal(ch.num,10); assert.equal(opening,primary.identifier);
+          assert.equal(typeof onReady,'function'); refills++;
+        };
+        scope.document.hidden=true; refill.fn(); assert.equal(refills,0);
+        scope.document.hidden=false; refill.fn(); assert.equal(refills,1);
+      }
       assert.deepEqual(load, [spare.media.url], 'cold power-on prepares a distinct verified episode');
       assert.deepEqual(mirrorLoads, [], 'one spare uses the whole background media budget');
       assert.equal(handoff.buffered, undefined, 'metadata alone cannot take over the player');

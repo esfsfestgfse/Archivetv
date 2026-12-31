@@ -8344,7 +8344,27 @@ function iaReviewedFileAllowed(item, channel) {
   }
   // Actor/show names also appear in long discussion programs. Their format
   // identity must not pass as an episode merely because the subject names a sitcom.
-  if (String(channel) === '10' && /\b(?:american tv with mitchell hadley|(?:television|tv|sitcom) (?:history )?(?:discussion|retrospective|video essay|analysis)|(?:discussion|retrospective|video essay) (?:about|of) (?:classic )?(?:television|tv|sitcoms?))\b/.test(identity)) return false;
+  if (station === '10') {
+    // Check the file as well as the collection label. Upload year and topic
+    // tags alone cannot distinguish a recently digitized sitcom from an event.
+    const label = [source, title, file, media.sourceTitle, item.meta?.title, item.name]
+      .filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+    if (/\b(?:american tv with mitchell hadley|(?:television|tv|sitcom) (?:history )?(?:discussion|retrospective|video essay|analysis)|(?:discussion|retrospective|video essay) (?:about|of) (?:classic )?(?:television|tv|sitcoms?))\b/.test(label)) return false;
+    if (/\b(?:mufon|ufo (?:conference|convention|symposium)|(?:assembly|congressional|legislative|capitol) (?:update|report|briefing)|teamsters charity show|mtv guest vj hour|nelvanamation|(?:city council|school board|town hall|county commission) (?:meeting|session)|(?:house|senate) (?:v|vs|versus) (?:senate|house))\b/.test(label)) return false;
+    const episode = /\b(?:s\d{1,2}\s*e\d{1,3}|\d{1,2}x\d{1,3}|episodes?|season\s*(?:\d+|one|two|three)|complete series|sitcom|airdate)\b/.test(label);
+    if (!episode) {
+      // Broad comedy and actor tags match theatrical features as well as TV.
+      const subjects = [item.subject, item.subjects, item.meta?.subject, item.meta?.subjects, item.collection].filter(Boolean).join(' ')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const tv = /\b(?:classic (?:television|tv)|sitcoms?|situation comedy|(?:tv|television) (?:series|show|comedy|drama|episode)|(?:anthology|comedy|detective|western) series|variety (?:show|hour)|kinescope|golden age television)\b/;
+      if (/\b(?:ordinary people vhs|change of habit 1969|college holiday 1936|pray for the wildcats 1974|\d+ years of (?:tv|television)\d*|feature film|full movie|motion picture|theatrical release)\b/.test(label)) return false;
+      if (!tv.test(label) && !tv.test(subjects) &&
+          /\b(?:feature films?|motion pictures?|theatrical films?|movies?|film noir|vhs rip|dvd rip|full length film|public affairs|community events?|local news|conferences?|sports coverage|press briefings?)\b/.test(subjects)) return false;
+    }
+    const event = /\b(?:softball|baseball|basketball|football|volleyball|hockey|soccer) (?:game|match|tournament|championship|playoffs?)\b/;
+    if (event.test(label) && /\b(?:19[0-9]{2}|20[0-9]{2}|congressional|varsity|high school|vs?|versus|college|charity|annual|little league|state finals)\b/.test(label)
+        && !episode) return false;
+  }
   // Classify the selected program's format, including persisted subject tags.
   // Incidental description links are not genre evidence. Real eyewitness
   // interviews remain eligible; gaming streams and movie publicity do not.
@@ -10478,7 +10498,7 @@ function iaRerunLoading(ch,sl,onlyId){
   if(!api.rerunRefill?.(ch.num))return null;
   var rows=api.client().rows(iaQueueKey(ch));
   return api.loadingRerun(onlyId?rows.filter(row=>row.identifier===onlyId):rows,
-    row=>iaMediaWarmers[iaMediaWarmKey(ch,row)],row=>iaCachedProgramAllowed(ch,row,sl),onlyId);
+    row=>iaMediaWarmers[iaMediaWarmKey(ch,row)],row=>iaCachedProgramAllowed(ch,row,sl),onlyId,ch.num);
 }
 function iaRepairSpare(ch,currentId){
   return window.RealSignalIAShelf.client().rows(iaQueueKey(ch)).find(function(item){
@@ -10489,7 +10509,12 @@ async function tuneIARepair(ch,sl,my,requestedId){
   var shelf=window.RealSignalIAShelf.client(),key=iaQueueKey(ch),nextBuffered;
   var startDeadline=window.RealSignalIAShelf.fullRollout?Date.now()+8500:0;
   var readyBackup=window.RealSignalIAShelf.readyBackup?.(ch.num);
-  function nextReservation(){return (readyBackup&&iaRepairSpare(ch,""))||shelf.peek(key);}
+  function nextReservation(){
+    // The head can be a transfer just retired by the background player.
+    // Request a fresh reservation instead of trying it again on a rapid skip.
+    if(ch.num===10&&readyBackup)return iaRepairSpare(ch,"");
+    return (readyBackup&&iaRepairSpare(ch,""))||shelf.peek(key);
+  }
   try{
     for(var attempt=0;attempt<3;attempt++){
       if(my!==token||!powered||curNum!==ch.num)return;
@@ -10499,7 +10524,12 @@ async function tuneIARepair(ch,sl,my,requestedId){
       var loading=!attempt&&!buffered&&(listed||(ch.num===10||ch.num===11)&&iaRerunLoading(ch,sl));
       var item=buffered||loading||nextReservation();
       if(!item){
-        await shelf.reserve(key,iaRepairBody(ch,sl));if(my!==token||!powered||curNum!==ch.num)return;
+        let request=iaRepairBody(ch,sl);
+        if(ch.num===10&&readyBackup){
+          const deferred=shelf.rows(key).filter(row=>iaWarmDeferred(ch,row)).map(row=>row.identifier);
+          if(deferred.length)request={...request,warmDeferredIds:deferred};
+        }
+        await shelf.reserve(key,request);if(my!==token||!powered||curNum!==ch.num)return;
         buffered=iaPilotBuffered(ch,sl)[0];item=buffered||nextReservation();
       }
       if(!item||!buffered&&startDeadline&&Date.now()>=startDeadline)break;
@@ -10816,7 +10846,7 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
   // win the tune. The rest of the shelf still fills after the first frame.
   const coldRerun=fastUnlisted&&!preservePicture&&(ch.num===10||ch.num===11);
   const fastArchiveStartup=fastUnlisted||archiveHandoff?.provisional;
-  let done=false,to,adRecoveryTimer,spareTimer,mirror,cancelCold;
+  let done=false,to,adRecoveryTimer,spareTimer,refillTimer,mirror,cancelCold;
   const startTimeout=warStart?Math.max(0,archiveHandoff.startDeadline-Date.now()):sportsControl?.startTimeout??(ch?.source==="onthisday"?3000:(boundedIaStart||sportsControl)?(prepared?1800:fastArchiveStartup?2500:4000):(it.isAd?900:(ch&&ch.source==="v2preview"&&/peertube/i.test(String(it.provider||""))?15000:(isFallback>0?7000:(isAudio?9000:12000)))));
   function finishAd(){if(!it.isAd||my!==token||!powered||curVideo!==v)return false;clearTimeout(adRecoveryTimer);try{v.pause();}catch(e){}v.dispatchEvent(new Event("ended"));return true;}
   function warStartActive(){return my===token&&powered&&curNum===ch.num&&!window.__rsCastIsConnected?.();}
@@ -10906,7 +10936,7 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
       // A cold tune can prepare a different episode. During a handoff,
       // give the guide's listed episode first use of the extra media slot.
       if(!sportsControl&&(archiveHandoff?.listed||!spare||preservePicture&&!fastUnlisted)&&learnRoute&&archiveHandoff&&v.readyState<2&&altQ.length){
-        mirror=routeHealth.warmMirror?.(it,altQ[0],function(){if(v.readyState<2)moveToMirror();});
+        mirror=routeHealth.warmMirror?.(it,altQ[0],function(){if(v.readyState<2)moveToMirror();},ch.num);
         if(mirror){if(nativeAudit)nativeAudit("archive-mirror-preload",{id:it.id});return;}
       }
       if(!spare||!coldRerun&&routeHealth?.readyBackup?.(ch.num))return;
@@ -10947,7 +10977,7 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
       {type:"video",runtime:v.duration,width:v.videoWidth,height:v.videoHeight})});
     return !iaKnownVideoPolicyViolation(decoded,{channel:ch.num,minRuntimeSeconds:sl&&sl.program&&sl.program.minRuntimeSeconds});
   }
-  function fin(ok){ if(done)return; if(ok&&(!programFits()||warStart&&!warStartActive()))ok=false; done=true; clearTimeout(to); clearTimeout(spareTimer);
+  function fin(ok){ if(done)return; if(ok&&(!programFits()||warStart&&!warStartActive()))ok=false; done=true; clearTimeout(to); clearTimeout(spareTimer); clearTimeout(refillTimer);
     cancelCold?.();
       if(warStart&&window.__rsCancelArchiveWarStartup===cancelWarStart)window.__rsCancelArchiveWarStartup=null;
     if(mirror){mirror.release(false);mirror=null;}
@@ -11071,6 +11101,15 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
     for(const warmer of Object.values(iaMediaWarmers)){
       if(warmer.channel===iaQueueKey(ch))watchBufferedProgram(warmer);
     }
+  }
+  // Classic reruns can arrive as just two files from the same slow edge.
+  // Keep the usual single standby on fast tunes. If neither has decoded,
+  // let the existing bounded refill replace stalled files before fallback.
+  if(!done&&coldRerun&&ch.num===10&&routeHealth.rerunRefill?.(10)){
+    refillTimer=setTimeout(function(){
+      if(done||my!==token||!powered||curNum!==10||document.hidden||v.readyState>=2||!iaRepairEnabled(ch))return;
+      preloadNext(ch,sl,my,it.id,watchBufferedProgram);
+    },1250);
   }
   if(!done&&archiveHandoff&&!coldRerun&&routeHealth?.readyBackup?.(ch.num)){
     preloadNext(ch,sl,my,it.id,canUseBuffered?watchBufferedProgram:null);

@@ -84,7 +84,8 @@
       var value = state(key);
       if (value.inflight) return value.inflight;
       var sustainedRefill = wholeLineup && ['119', '122', '127', '129', '134', '202', '205', '208'].includes(String(key));
-      var sessionRefill = value.items.length > 0 || sustainedRefill && value.established === true;
+      var classic = String(key) === '10' && typeof iaReviewedFileAllowed === 'function';
+      var sessionRefill = value.items.length > 0 || sustainedRefill && value.established === true || classic && !!value.excluded?.size;
       var overlap = wholeLineup && sessionRefill && (['2', '3', '10', '502'].includes(String(key)) || reviewedBroadcastChannel(key));
       var revision;
       value.inflight = waitForReports(value, overlap).then(function () {
@@ -93,7 +94,28 @@
         var request = { channel: String(key), count: count, iaRepair: true, sessionRefill: sessionRefill };
         if (overlap) request.pendingPlaybackIds = pendingPlaybackIds(value);
         if (tracksFallbackHistory(key) && (reviewedBroadcastChannel(key) || ['10','11'].includes(String(key)))) request.viewerRecentIds = options.viewerRecentIds?.(key) || [];
-        return options.queue(Object.assign({}, body, request));
+        if (!classic) return options.queue(Object.assign({}, body, request));
+        // A stale queue may keep sending the same non-programs in every
+        // reservation. Defer those IDs on refill without recording a view.
+        const excluded = value.excluded || (value.excluded = new Set());
+        async function fetchReruns(retry) {
+          const packet = Object.assign({}, body, request);
+          if (excluded.size) {
+            packet.sessionRefill = true;
+            packet.count = 5;
+            packet.warmDeferredIds = [...new Set([...excluded, ...(body?.warmDeferredIds || [])])].slice(0,32);
+          }
+          const payload = await options.queue(packet);
+          const accepted = (payload.items || []).filter(item => {
+            if (iaReviewedFileAllowed(item, key)) return true;
+            if (id(item)) excluded.add(id(item));
+            if (excluded.size > 16) excluded.delete(excluded.values().next().value);
+            return false;
+          });
+          if (!retry && payload.items?.length && !accepted.length && excluded.size) return fetchReruns(true);
+          return { ...payload, items: accepted };
+        }
+        return fetchReruns(false);
       }).then(async function (payload) {
         if (overlap) flush(value).catch(function () {});
         else await flush(value);
@@ -133,10 +155,18 @@
     } catch (_) {}
     return null;
   }
-  function archiveRoute(item, url) {
+  function archiveRoute(item, url, channel) {
     var identifier = String(item.identifier || item.id || ''), separator = identifier.indexOf('::');
-    if (separator <= 0 || !url) return null;
+    if (!identifier || !url) return null;
     var route = archiveUrlParts(url);
+    // Some Classic Rerun reservations name the parent, with the exact file
+    // stored separately. Keep the original reservation ID for acknowledgements.
+    if (separator < 0 && String(channel) === '10') {
+      var media = item.media || item;
+      return route && media.sourceIdentifier === identifier && route.source === identifier &&
+        media.fileName === route.file ? route : null;
+    }
+    if (separator <= 0) return null;
     return route && route.source === identifier.slice(0, separator).replace(/^ia:/i, '') &&
       route.file === identifier.slice(separator + 2) ? route : null;
   }
@@ -157,8 +187,8 @@
     var start = window.RealSignalSourcePrograms?.archiveProgramOpening?.(channel,id)?.start;
     return start > 0 ? url + '#t=' + start : url;
   }
-  function sameFileAlternate(item) {
-    var route = archiveRoute(item, (item.media || item).url);
+  function sameFileAlternate(item, channel) {
+    var route = archiveRoute(item, (item.media || item).url, channel);
     if (!route || route.host === 'archive.org') return '';
     return 'https://archive.org/download/' + encodeURIComponent(route.source) + '/' + route.file.split('/').map(encodeURIComponent).join('/');
   }
@@ -184,7 +214,7 @@
   }
   function recordRoute(channel, item, url, firstFrameMs) {
     if (!tracksRoutes(channel)) return '';
-    var route = archiveRoute(item, url);
+    var route = archiveRoute(item, url, channel);
     if (!route || (firstFrameMs !== null && !Number.isFinite(firstFrameMs))) return '';
     var stats = routeStats(), key = routeKey(route), now = Date.now(), old = routeSample(key, now);
     var measured = firstFrameMs === null ? 5000 : Math.max(600, Math.min(4000, firstFrameMs));
@@ -199,11 +229,11 @@
   }
   function rankedMedia(channel, item) {
     var media = item.media || item;
-    if (!tracksRoutes(channel) || !archiveRoute(item, media.url)) return media;
+    if (!tracksRoutes(channel) || !archiveRoute(item, media.url, channel)) return media;
     var now = Date.now(), used = new Set();
-    var choices = [media.url].concat(media.alts || (media.alt ? [media.alt] : []), sameFileAlternate(item))
+    var choices = [media.url].concat(media.alts || (media.alt ? [media.alt] : []), sameFileAlternate(item, channel))
       .flatMap(function (url) {
-        var route = archiveRoute(item, url);
+        var route = archiveRoute(item, url, channel);
         if (!route || used.has(route.host)) return [];
         used.add(route.host);
         var sample = routeSample(routeKey(route), now);
@@ -211,8 +241,8 @@
       }).sort(function (a, b) { return a.score - b.score; });
     return Object.assign({}, media, { url: choices[0].url, alts: choices.slice(1).map(function (choice) { return choice.url; }) });
   }
-  function warmMirror(item, url, onReady) {
-    if (!archiveRoute(item, url)) return null;
+  function warmMirror(item, url, onReady, channel) {
+    if (!archiveRoute(item, url, channel)) return null;
     var video = document.createElement('video');
     video.preload = 'auto';
     video.muted = true;
@@ -267,7 +297,7 @@
       !(typeof navigator !== 'undefined' && navigator.connection?.saveData);
   }
   // Guide and Next consult the same live transfer. A URL alone never qualifies.
-  function preparingRerun(item, warm, offeredId) {
+  function preparingRerun(item, warm, offeredId, channel) {
     var media = item.media, el = warm?.el;
     if (!warm?.onDecoded || !el || el.error) return false;
     // The browser can update readyState before dispatching loadeddata. Bridge
@@ -286,7 +316,7 @@
     var age = Date.now() - Number(media?.verifiedAt);
     return media?.verification === 'transport' && age >= 0 && age < 86400_000 &&
       media.type === 'video' && Number(media.width) > Number(media.height) && Number(media.height) > 0 &&
-      Number(media.runtime) > 0 && !!archiveRoute(item, el.currentSrc || el.src);
+      Number(media.runtime) > 0 && !!archiveRoute(item, el.currentSrc || el.src, channel);
   }
   function extendListedRerun(channel, item, warm, offer, tuneToken, current) {
     if (!offer || offer.channel !== channel || offer.token !== tuneToken || offer.current !== current ||
@@ -294,13 +324,13 @@
     // Refill can verify a previously staged file or withdraw it altogether.
     // Use the live reservation, never the proof captured when staging began.
     var live = rerunReservation(channel, offer.id, window.RealSignalIAShelf.client().rows(String(channel)));
-    return !!live && preparingRerun(live, warm);
+    return !!live && preparingRerun(live, warm, offer.id, channel);
   }
-  function loadingRerun(rows, warmer, allowed, offeredId) {
+  function loadingRerun(rows, warmer, allowed, offeredId, channel) {
     var loading = null, best = 0;
     for (var row of rows) {
       var warm = warmer(row);
-      if (!preparingRerun(row, warm, offeredId) || !allowed(row)) continue;
+      if (!preparingRerun(row, warm, offeredId, channel) || !allowed(row)) continue;
       var score = warm.el.readyState === 1 ? 3 : warm.receiving ? 2 : 1;
       if (score > best) { loading = row; best = score; }
     }

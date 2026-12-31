@@ -7192,7 +7192,27 @@ function iaReviewedFileAllowed(item, channel) {
   }
   // Actor/show names also appear in long discussion programs. Their format
   // identity must not pass as an episode merely because the subject names a sitcom.
-  if (String(channel) === '10' && /\b(?:american tv with mitchell hadley|(?:television|tv|sitcom) (?:history )?(?:discussion|retrospective|video essay|analysis)|(?:discussion|retrospective|video essay) (?:about|of) (?:classic )?(?:television|tv|sitcoms?))\b/.test(identity)) return false;
+  if (station === '10') {
+    // Check the file as well as the collection label. Upload year and topic
+    // tags alone cannot distinguish a recently digitized sitcom from an event.
+    const label = [source, title, file, media.sourceTitle, item.meta?.title, item.name]
+      .filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+    if (/\b(?:american tv with mitchell hadley|(?:television|tv|sitcom) (?:history )?(?:discussion|retrospective|video essay|analysis)|(?:discussion|retrospective|video essay) (?:about|of) (?:classic )?(?:television|tv|sitcoms?))\b/.test(label)) return false;
+    if (/\b(?:mufon|ufo (?:conference|convention|symposium)|(?:assembly|congressional|legislative|capitol) (?:update|report|briefing)|teamsters charity show|mtv guest vj hour|nelvanamation|(?:city council|school board|town hall|county commission) (?:meeting|session)|(?:house|senate) (?:v|vs|versus) (?:senate|house))\b/.test(label)) return false;
+    const episode = /\b(?:s\d{1,2}\s*e\d{1,3}|\d{1,2}x\d{1,3}|episodes?|season\s*(?:\d+|one|two|three)|complete series|sitcom|airdate)\b/.test(label);
+    if (!episode) {
+      // Broad comedy and actor tags match theatrical features as well as TV.
+      const subjects = [item.subject, item.subjects, item.meta?.subject, item.meta?.subjects, item.collection].filter(Boolean).join(' ')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const tv = /\b(?:classic (?:television|tv)|sitcoms?|situation comedy|(?:tv|television) (?:series|show|comedy|drama|episode)|(?:anthology|comedy|detective|western) series|variety (?:show|hour)|kinescope|golden age television)\b/;
+      if (/\b(?:ordinary people vhs|change of habit 1969|college holiday 1936|pray for the wildcats 1974|\d+ years of (?:tv|television)\d*|feature film|full movie|motion picture|theatrical release)\b/.test(label)) return false;
+      if (!tv.test(label) && !tv.test(subjects) &&
+          /\b(?:feature films?|motion pictures?|theatrical films?|movies?|film noir|vhs rip|dvd rip|full length film|public affairs|community events?|local news|conferences?|sports coverage|press briefings?)\b/.test(subjects)) return false;
+    }
+    const event = /\b(?:softball|baseball|basketball|football|volleyball|hockey|soccer) (?:game|match|tournament|championship|playoffs?)\b/;
+    if (event.test(label) && /\b(?:19[0-9]{2}|20[0-9]{2}|congressional|varsity|high school|vs?|versus|college|charity|annual|little league|state finals)\b/.test(label)
+        && !episode) return false;
+  }
   // Classify the selected program's format, including persisted subject tags.
   // Incidental description links are not genre evidence. Real eyewitness
   // interviews remain eligible; gaming streams and movie publicity do not.
@@ -12849,7 +12869,8 @@ async function getIaQueue(request, url, env, ctx) {
     ...(channel === "76" ? { stationSportsPolicy: "stockcar-programs-7632" } : {}),
     ...(["77","78","79"].includes(channel) ? { stationSportsPolicy: channel === "79" ? "recreation-matches-7634" : "final-sports-programs-6130" } : {}),
     ...(["131", "502", "575", "709"].includes(channel) ? { reviewedArchiveFiles: ["502", "709"].includes(channel) ? "743" : "742" } : {}),
-    ...(["2", "3", "10"].includes(channel) ? { stationPolicy: "classic-broadcast-catalog-760" } : {}),
+    ...(["2", "3"].includes(channel) ? { stationPolicy: "classic-broadcast-catalog-760" } : {}),
+    ...(channel === "10" ? { stationPolicy: "classic-rerun-7100" } : {}),
     ...(["11", "12", "13"].includes(channel) ? { stationPolicy: "reruns-games-commercials-762" } : {}),
     ...(channel === "14" ? { stationPolicy: "computing-provenance-766" } : {}),
     ...(channel === "17" ? { stationPolicy: "late-night-series-766" } : {}),

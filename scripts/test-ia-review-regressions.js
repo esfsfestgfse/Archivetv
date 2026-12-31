@@ -1002,6 +1002,14 @@ test('upscale and reviewed Archive stations keep mislabeled, off-genre files out
     media:{type:'video',url:'https://archive.org/download/'+source+'/'+encodeURIComponent(file),runtime:5100,width,height,verification:'transport',verifiedAt:Date.now()}
   });
   const samples=[
+    ['10',archive('community','2016 House v Senate Softball Game.mp4','Classic Television',640,480),false],
+    ['10',archive('music','recording.mp4','2016 House v Senate Softball Game',640,480),false],
+    ['10',archive('2004-tristate-mufon-conference-kenny-young','talk.mp4','Classic TV',640,480),false],
+    ['10',archive('theatrical','film.mp4','College Holiday (1936)',640,480),false],
+    ['10',archive('test-transfer','film.mp4','Comedy from 1969',640,480,{subject:'Motion picture, feature film'}),false],
+    ['10',archive('1680690618850','show.mp4','Lost Honeymooners: Finders Keepers. Airdate: December 15,1956',640,480,{year:2023}),true],
+    ['10',archive('family-sitcom','S02E10.mp4','The Softball Game (1979)',640,480),true],
+    ['10',archive('13queensboulevard','tv.mp4','13 Queens Boulevard (1979 ABC-TV Sitcom)',640,480),true],
     ['575',archive('notre-4-k','Notre4K.ia.mp4','The Hunchback of Notre Dame (1923)',3412,2560),true],
     ['575',archive('notre-4-k','Notre4K.ia.mp4','The Hunchback of Notre Dame (1923)',640,480),false],
     ['575',archive('notre-4-k','unrelated.mp4','The Hunchback of Notre Dame (1923)',3412,2560),false],

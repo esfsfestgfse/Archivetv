@@ -7,7 +7,7 @@
   var listings = preview && window.RealSignalGuidePreviews;
   var active = {}, tuned = null;
   var panel, list, refs = {}, rowRefs = {}, entries = [], selected = null, opener, timer, opened = false;
-  var scrollFrame = null;
+  var scrollFrame = null, expanded = false, lastTuned = null;
   var category = 'all', view = 'all', search = '', scroll = 0, focusId = '', renderedKey = '';
   var oldOpen = window.openGuide, oldClose = window.closeGuide;
   function el(tag, id, text, parent, cls) {
@@ -49,7 +49,8 @@
       ? new Date(program.startsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   }
   function programs(s) {
-    return { first: s.available || s.current || s.starting || s.next || null, second: s.current || s.starting ? s.next : s.later,
+    return { first: s.available || s.current || s.starting || s.next || null,
+      second: s.available ? s.available.alternative : s.current || s.starting ? s.next : s.later,
       label: s.available ? 'Available' : s.live ? 'Live' : s.current ? (s.current.isAd ? 'Commercial break' : 'Playing') : s.starting ? 'Starting' : 'Coming up' };
   }
   function updateRow(row, s) {
@@ -57,13 +58,36 @@
     if (preview) {
       row.host.classList.toggle('is-pending', !p.first);
       row.host.classList.toggle('has-preview', !!s.available);
+      row.host.classList.toggle('has-next', !!p.second);
+      if (s.current && s.current.durationSeconds > 0 && s.position != null) {
+        if (!row.progress) {
+          row.progress = el('progress', '', '', row.playing);
+          row.progress.setAttribute('aria-hidden', 'true');
+        }
+        row.progress.hidden = false;
+        row.progress.max = s.current.durationSeconds;
+        row.progress.value = s.position;
+      } else if (row.progress) row.progress.hidden = true;
     }
     if (p.first && !row.meta) row.meta = el('small', '', '', row.playing);
     if (p.second && !row.nextMeta) row.nextMeta = el('small', '', '', row.following);
-    put(row.now, p.first ? p.first.title : preview ? 'Pending' : 'Program information pending');
+    put(row.now, p.first ? p.first.title : preview ? (expanded ? 'Details on tune' : row.about || 'Listing pending') : 'Program information pending');
+    if (preview) {
+      row.now.title = p.first ? p.first.title : row.about || 'Program details pending';
+      row.next.title = p.second ? p.second.title : '';
+    }
     put(row.next, p.second ? p.second.title : preview ? '—' : s.live ? 'Program information unavailable' : 'Next program pending');
-    if (row.meta) put(row.meta, preview && !p.first ? '' : [p.label, runtime(p.first)].filter(Boolean).join(' · '));
-    if (row.nextMeta) put(row.nextMeta, [airTime(p.second), runtime(p.second), p.second && p.second.preparing ? 'Preparing' : ''].filter(Boolean).join(' · '));
+    if (row.meta) {
+      var meta = [p.label, runtime(p.first)].filter(Boolean).join(' · ');
+      if (preview && !p.first) meta = '';
+      else if (preview && s.current && s.remainingSeconds > 0) meta = runtime({ durationSeconds: s.remainingSeconds }) + ' left';
+      put(row.meta, meta);
+    }
+    if (row.nextMeta) {
+      var preparing = p.second && p.second.preparing;
+      row.nextMeta.hidden = preview && !preparing;
+      put(row.nextMeta, preview ? (preparing ? 'Preparing' : '') : [airTime(p.second), runtime(p.second), preparing ? 'Preparing' : ''].filter(Boolean).join(' · '));
+    }
   }
   function markTuned(row, on) {
     row.button.setAttribute('aria-current', on ? 'true' : 'false');
@@ -78,6 +102,7 @@
       tuned = number;
       if (rowRefs[tuned]) markTuned(rowRefs[tuned], true);
     }
+    put(refs.rsGuideClock, new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
     var screen = document.getElementById('screenArea');
     var video = screen && screen.querySelector('video');
     var picture = s.state === 'playing' && screen && (video && video.videoWidth > 0 || screen.querySelector('iframe'));
@@ -111,18 +136,20 @@
     put(refs.rsV6GuideNumber, entry ? 'CH ' + entry.number : 'PROGRAM DETAILS');
     put(refs.rsV6GuideDescription, entry ? entry.description || entry.categoryLabel : 'Search or choose a category to browse.');
     var s = entry ? currentSnapshot || (preview && entry.number === tuned ? active : snapshot(entry.number)) : {}, p = programs(s);
-    put(refs.rsV6GuideProgram, p.first ? p.first.title : 'Program information pending');
-    put(refs.rsV6GuideRuntime, [p.label, preview && p.first && p.first.year, runtime(p.first), p.first && p.first.provider].filter(Boolean).join(' · '));
+    put(refs.rsV6GuideProgram, p.first ? p.first.title : preview && entry ? entry.name : 'Program information pending');
+    put(refs.rsV6GuideRuntime, [preview && !p.first ? (s.state === 'standby' ? 'Standby' : 'Program details pending') : p.label, preview && p.first && p.first.year, runtime(p.first), p.first && p.first.provider].filter(Boolean).join(' · '));
     refs.rsV6GuideFollowing.hidden = preview && !p.second;
-    put(refs.rsV6GuideFollowing, p.second ? ['Next', airTime(p.second), p.second.title, runtime(p.second), p.second.preparing ? 'Preparing' : ''].filter(Boolean).join(' · ') : s.live ? 'Program information unavailable' : 'Next program pending');
+    put(refs.rsV6GuideFollowing, p.second ? [s.available ? 'Also available' : 'Next', airTime(p.second), p.second.title, runtime(p.second), p.second.preparing ? 'Preparing' : ''].filter(Boolean).join(' · ') : s.live ? 'Program information unavailable' : 'Next program pending');
     var remaining = s.remainingSeconds;
     put(refs.rsV6GuideRemaining, remaining != null && Number.isFinite(Number(remaining)) ?
       preview ? remaining === 0 ? 'Ending now' : runtime({ durationSeconds: remaining }) + ' remaining' :
       Math.ceil(remaining / 60) + ' min remaining' : '');
     put(refs.rsV6GuideWatch, preview && active.state === 'standby' ? 'Press Power to watch' :
-      preview && entry && entry.number === tuned && active.current ? 'Return to watching ↗' :
+      preview && entry && entry.number === tuned && active.current ? 'Watch' :
       entry ? 'Watch channel ' + entry.number + ' →' : 'Watch channel');
     if (preview) {
+      refs.rsGuideTransport.hidden = !entry || entry.number !== tuned || !active.current;
+      refs.rsV6GuideWatch.setAttribute('aria-label', entry && entry.number === tuned && active.current ? 'Return to watching' : refs.rsV6GuideWatch.textContent);
       var progress = refs.rsGuidePreviewProgress, duration = s.current && s.current.durationSeconds;
       progress.hidden = !(duration > 0 && s.position != null);
       if (!progress.hidden) { progress.max = duration; progress.value = s.position; }
@@ -132,7 +159,8 @@
     var focus = document.activeElement, oldScroll = list.scrollTop;
     api.command('favorite', number); render(); list.scrollTop = oldScroll; refresh();
     var row = rowRefs[number];
-    if (row && focus && focus.id === 'rsV6GuideFav-' + number) row.favorite.focus({ preventScroll: true });
+    if (row && focus && focus.id === 'rsV6GuideRow-' + number) row.button.focus({ preventScroll: true });
+    else if (row && focus && focus.id === 'rsV6GuideFav-' + number) row.favorite.focus({ preventScroll: true });
     else if (focus && !panel.contains(focus)) refs.rsV6GuideFavorites.focus();
   }
   function render() {
@@ -143,7 +171,7 @@
       if (!needle) return true;
       var s = snapshot(entry.number);
       return [entry.number, entry.name, entry.categoryLabel, entry.description,
-        s.available && s.available.title, s.current && s.current.title, s.next && s.next.title, s.later && s.later.title].join(' ').toLowerCase().includes(needle);
+        s.available && s.available.title, s.available && s.available.alternative && s.available.alternative.title, s.current && s.current.title, s.next && s.next.title, s.later && s.later.title].join(' ').toLowerCase().includes(needle);
     });
     if (view === 'recent') entries.sort(function (a, b) { return a.recentIndex - b.recentIndex; });
     if (!entries.some(function (entry) { return entry.number === selected; })) selected = entries.length ? entries[0].number : null;
@@ -153,7 +181,10 @@
     var hosts = []; rowRefs = {};
     entries.forEach(function (entry) {
       var host = el('div', '', '', null, 'rsg-row'); host.dataset.channelNum = entry.number; hosts.push(host);
-      var choose = button('rsV6GuideRow-' + entry.number, '', host, function () { select(entry.number, false); }, 'rsg-select');
+      var choose = button('rsV6GuideRow-' + entry.number, '', host, function () {
+        select(entry.number, false);
+        if (preview && active.state !== 'standby') watch(entry.number);
+      }, 'rsg-select');
       var identity = el('span', '', '', choose, 'rsg-channel');
       el('strong', '', String(entry.number), identity, 'rsg-digits');
       var name = el('span', '', entry.name, identity, 'rsg-channel-name');
@@ -165,14 +196,14 @@
       var fav = button('rsV6GuideFav-' + entry.number, entry.favorite ? '★' : '☆', host, function () { favorite(entry.number); }, 'rsg-favorite');
       fav.setAttribute('aria-label', (entry.favorite ? 'Remove ' : 'Save ') + entry.name + (entry.favorite ? ' from favorites' : ' to favorites'));
       fav.setAttribute('aria-pressed', entry.favorite);
-      rowRefs[entry.number] = { host: host, button: choose, favorite: fav, now: now, playing: playing, next: next, following: following, tuned: marker };
+      rowRefs[entry.number] = { host: host, button: choose, favorite: fav, now: now, playing: playing, next: next, following: following, tuned: marker, about: entry.description || entry.categoryLabel };
       markSelected(rowRefs[entry.number], entry.number === selected);
       if (preview) markTuned(rowRefs[entry.number], entry.number === tuned);
       if (!preview) updateRow(rowRefs[entry.number], {});
     });
     list.replaceChildren.apply(list, hosts);
     refs.rsV6GuideEmpty.hidden = entries.length > 0;
-    put(refs.rsV6GuideCount, entries.length + ' channels');
+    put(refs.rsV6GuideCount, entries.length + (entries.length === 1 ? ' channel' : ' channels'));
     ['All', 'Favorites', 'Recent'].forEach(function (name) {
       refs['rsV6Guide' + name].setAttribute('aria-pressed', view === name.toLowerCase());
     });
@@ -181,6 +212,20 @@
     select(selected, false);
   }
   function filter() { render(); list.scrollTop = 0; refresh(); }
+  // The two layouts share the same rows, scroll container, player and snapshots.
+  function toggleLayout() {
+    var top = list.getBoundingClientRect().top;
+    var first = entries[firstVisibleRow(top)];
+    var selectedBox = rowRefs[selected] && rowRefs[selected].host.getBoundingClientRect();
+    var keepSelection = selectedBox && selectedBox.top >= top && selectedBox.bottom <= list.getBoundingClientRect().bottom;
+    expanded = !expanded;
+    document.documentElement.classList.toggle('rs-guide-expanded', expanded);
+    refs.rsGuideLayout.setAttribute('aria-pressed', expanded);
+    put(refs.rsGuideLayout, expanded ? 'Sidecar' : 'Expand');
+    if (first) list.scrollTop += rowRefs[first.number].host.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (keepSelection) revealSelection();
+    refresh();
+  }
   function keydown(event) {
     if (!opened) return;
     event.stopPropagation(); // Keep existing page shortcuts out of this dialog.
@@ -194,6 +239,11 @@
     }
     var row = entries.findIndex(function (entry) { return event.target === rowRefs[entry.number].button; });
     var input = refs.rsV6GuideSearch;
+    if (preview && event.target !== input && event.target !== refs.rsV6GuideCategory && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (/^e$/i.test(event.key)) { event.preventDefault(); toggleLayout(); return; }
+      if (/^g$/i.test(event.key)) { event.preventDefault(); close(); return; }
+      if (/^f$/i.test(event.key) && row >= 0) { event.preventDefault(); favorite(selected); return; }
+    }
     if (preview && event.key === 'Enter' && row >= 0) {
       event.preventDefault(); watch(entries[row].number);
     } else if (preview && event.target === input && event.key === 'Enter' && /^\d{1,3}$/.test(search.trim())) {
@@ -208,7 +258,14 @@
       event.preventDefault();
       var index = event.key === 'Home' ? 0 : event.key === 'End' ? entries.length - 1 : Math.max(0, Math.min(entries.length - 1, row + (event.key === 'ArrowDown' ? 1 : -1)));
       select(entries[index].number, true);
-    } else if (row >= 0 && event.key === 'ArrowRight') { event.preventDefault(); refs.rsV6GuideWatch.focus(); }
+    } else if (row >= 0 && event.key === 'ArrowRight') {
+      event.preventDefault();
+      if (expanded || refs.rsV6GuideWatch.disabled) rowRefs[selected].favorite.focus();
+      else refs.rsV6GuideWatch.focus();
+    }
+    else if (rowRefs[selected] && event.target === rowRefs[selected].favorite && event.key === 'ArrowLeft') {
+      event.preventDefault(); rowRefs[selected].button.focus();
+    }
     else if (event.target === refs.rsV6GuideWatch && event.key === 'ArrowLeft' && selected != null) { event.preventDefault(); rowRefs[selected].button.focus(); }
   }
   function mount() {
@@ -216,43 +273,75 @@
     if (preview) panel.classList.add('rsg-preview');
     panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-labelledby', 'rsV6GuideHeading');
     var header = el('header', '', '', panel, 'rsg-header');
-    el('h1', 'rsV6GuideHeading', 'Program guide', header);
-    if (guideMode === '1') el('span', '', 'PREVIEW', header, 'rsg-preview-tag');
-    el('span', 'rsV6GuideCount', '', header, 'rsg-count');
-    button('rsV6GuideClose', 'Close ✕', header, close);
+    var heading = el('h1', 'rsV6GuideHeading', preview ? 'RealSignal' : 'Program guide', header);
+    if (preview) {
+      heading.setAttribute('aria-label', 'RealSignal program guide');
+      el('time', 'rsGuideClock', '', header);
+      var layout = button('rsGuideLayout', 'Expand', header, toggleLayout);
+      layout.setAttribute('aria-label', 'Expanded guide');
+      layout.setAttribute('aria-pressed', 'false');
+      layout.title = 'Switch between Sidecar and expanded guide (E)';
+    } else el('span', 'rsV6GuideCount', '', header, 'rsg-count');
+    button('rsV6GuideClose', preview ? '×' : 'Close ✕', header, close).setAttribute('aria-label', 'Close guide');
     var toolbar = el('div', '', '', panel, 'rsg-toolbar');
     var label = el('label', '', preview ? '' : 'Search the lineup', toolbar, 'rsg-search-label');
-    var input = el('input', 'rsV6GuideSearch', '', label); input.type = 'search'; input.placeholder = preview ? 'Search channels or enter a number' : 'Channel, genre or program'; input.autocomplete = 'off';
+    var input = el('input', 'rsV6GuideSearch', '', label); input.type = 'search'; input.placeholder = preview ? 'Channel or show' : 'Channel, genre or program'; input.autocomplete = 'off';
     if (preview) input.setAttribute('aria-label', 'Search channels or enter a channel number');
     input.addEventListener('input', function () { search = input.value; filter(); });
     var modes = el('nav', '', '', toolbar, 'rsg-views'); modes.setAttribute('aria-label', 'Channel views');
-    ['All','Favorites','Recent'].forEach(function (name) { button('rsV6Guide' + name, name, modes, function () { view = name.toLowerCase(); filter(); }); });
+    ['All','Favorites','Recent'].forEach(function (name) { button('rsV6Guide' + name, preview && name === 'All' ? 'All channels' : name, modes, function () { view = name.toLowerCase(); filter(); }); });
     var body = el('div', '', '', panel, 'rsg-body');
     var categories = el('nav', '', '', preview ? toolbar : body, 'rsg-categories'); categories.setAttribute('aria-label', 'Guide categories');
     var categoryLabel = el('label', '', preview ? '' : 'Category', categories, 'rsg-mobile-category');
     var selectCategory = el('select', 'rsV6GuideCategory', '', categoryLabel);
     if (preview) selectCategory.setAttribute('aria-label', 'Guide category');
     api.categories().forEach(function (group) {
-      var option = el('option', '', group.label, selectCategory); option.value = group.id;
+      var option = el('option', '', preview && group.id === 'all' ? 'All genres' : group.label, selectCategory); option.value = group.id;
       if (!preview) button('rsV6GuideCat-' + group.id, group.label, categories, function () { category = group.id; filter(); });
     });
     selectCategory.addEventListener('change', function () { category = selectCategory.value; filter(); });
     var main = el('div', '', '', body, 'rsg-main');
     var columns = el('div', '', '', main, 'rsg-columns'); columns.setAttribute('aria-hidden', 'true');
-    ['Channel', preview ? 'Playing / ready' : 'Playing / coming up', preview ? 'Up next' : 'Next'].forEach(function (title) { el('span', '', title, columns); });
+    ['Channel', preview ? 'Playing / ready' : 'Playing / coming up', preview ? 'Up next / More' : 'Next'].forEach(function (title) { el('span', '', title, columns); });
     list = el('div', 'rsV6GuideList', '', main); list.setAttribute('aria-label', 'Channels');
     list.addEventListener('scroll', schedulePaint, { passive: true });
     el('p', 'rsV6GuideEmpty', 'No channels match. Try All or clear the search.', main);
     var detail = el('aside', '', '', body, 'rsg-detail'); detail.setAttribute('aria-label', 'Selected channel');
-    if (preview) el('div', '', '', detail, 'rsg-preview-video').setAttribute('aria-hidden', 'true');
+    if (preview) {
+      var footer = el('footer', '', '', panel, 'rsg-footer');
+      el('span', 'rsV6GuideCount', '', footer, 'rsg-count');
+      button('rsGuideReturn', 'Return to TV', footer, close);
+    }
     var copy = el('div', '', '', detail, 'rsg-detail-copy');
     el('small', 'rsV6GuideNumber', '', copy); el('h2', 'rsV6GuideChannelName', '', copy);
     el('p', 'rsV6GuideDescription', '', copy);
     el('h3', 'rsV6GuideProgram', '', copy); el('p', 'rsV6GuideRuntime', '', copy);
-    if (preview) el('progress', 'rsGuidePreviewProgress', '', copy).setAttribute('aria-label', 'Selected program progress');
-    el('p', 'rsV6GuideRemaining', '', copy); el('p', 'rsV6GuideFollowing', '', copy);
+    var timing = preview ? el('div', '', '', copy, 'rsg-timing') : copy;
+    if (preview) el('progress', 'rsGuidePreviewProgress', '', timing).setAttribute('aria-label', 'Selected program progress');
+    el('p', 'rsV6GuideRemaining', '', timing); el('p', 'rsV6GuideFollowing', '', copy);
     button('rsV6GuideWatch', 'Watch channel →', detail, function () { watch(selected); }, 'rsg-watch');
+    if (preview) {
+      var transport = el('nav', 'rsGuideTransport', '', detail);
+      transport.setAttribute('aria-label', 'Playback');
+      function control(id, text, label, cmd, value) {
+        button('rsGuide' + id, text, transport, function () {
+          close(); api.command(cmd, value);
+        }).setAttribute('aria-label', label);
+      }
+      control('Down', '−', 'Previous channel', 'channel-step', -1);
+      control('Up', '+', 'Next channel', 'channel-step', 1);
+      control('Skip', 'Next', 'Next program', 'next');
+    }
     panel.addEventListener('keydown', keydown);
+  }
+  function firstVisibleRow(top) {
+    var start = 0, end = entries.length;
+    while (start < end) {
+      var middle = (start + end) >> 1;
+      if (rowRefs[entries[middle].number].host.getBoundingClientRect().bottom <= top) start = middle + 1;
+      else end = middle;
+    }
+    return start;
   }
   function refresh(currentSnapshot) {
     if (!opened) return;
@@ -263,14 +352,8 @@
     var bounds = list.getBoundingClientRect(), selectedSnapshot;
     // Rows are ordered vertically. Measure only two boundaries and the rows
     // between them, while retaining every keyboard and favorite target.
-    var start = 0, end = entries.length, pending = [];
-    function rectAt(i) { return rowRefs[entries[i].number].host.getBoundingClientRect(); }
-    while (start < end) {
-      var middle = (start + end) >> 1;
-      if (rectAt(middle).bottom < bounds.top) start = middle + 1;
-      else end = middle;
-    }
-    while (end < entries.length && rectAt(end).top <= bounds.bottom) end++;
+    var start = firstVisibleRow(bounds.top), end = start, pending = [];
+    while (end < entries.length && rowRefs[entries[end].number].host.getBoundingClientRect().top < bounds.bottom) end++;
     var visible = entries.slice(start, end);
     visible.forEach(function (entry) {
       var s = snapshot(entry.number);
@@ -304,7 +387,10 @@
     opener = document.activeElement; opened = true; panel.hidden = false;
     if (preview) {
       document.documentElement.classList.add('rs-guide-browsing');
+      document.documentElement.classList.toggle('rs-guide-expanded', expanded);
       updateActive(snapshot());
+      if (tuned !== lastTuned && tuned != null) { markSelected(rowRefs[selected], false); selected = tuned; focusId = ''; }
+      lastTuned = tuned;
     }
     if (selected == null) { var current = preview ? active : api.snapshot(); selected = current.channel && current.channel.number; }
     render(); list.scrollTop = scroll;
@@ -327,6 +413,7 @@
     if (preview) {
       document.documentElement.classList.remove('rs-guide-browsing');
       document.documentElement.classList.remove('rs-guide-picture');
+      document.documentElement.classList.remove('rs-guide-expanded');
     }
     if (api.enabled && opener && opener.isConnected) opener.focus({ preventScroll: true });
     else if (panel.contains(document.activeElement)) document.activeElement.blur();

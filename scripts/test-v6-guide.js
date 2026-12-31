@@ -111,7 +111,7 @@ test('the cable guide distinguishes what is tuned from what is selected and keep
   const h = harness(''); h.context.openGuide();
   const current = h.ids.get('rsV6GuideRow-150'), other = h.ids.get('rsV6GuideRow-226');
   assert.equal(current.getAttribute('aria-current'), 'true');
-  other.click();
+  current.press('ArrowDown');
   assert.equal(other.getAttribute('aria-pressed'), 'true');
   assert.equal(current.getAttribute('aria-current'), 'true');
   assert.equal(h.ids.get('rsV6GuideNow-150').textContent, '<b>Duck Amuck</b>');
@@ -122,7 +122,44 @@ test('the cable guide distinguishes what is tuned from what is selected and keep
   assert.equal(h.ids.get('rsV6GuidePanel').hidden, true);
 });
 
-test('the cable guide tunes only on a confirmed number or Enter on a focused row', () => {
+test('the guide switches presentation without replacing the player, selection or filter, then tunes once on a tap', () => {
+  const h = harness('');
+  h.context.openGuide();
+  const layout = h.ids.get('rsGuideLayout');
+  const input = h.ids.get('rsV6GuideSearch');
+  assert.equal(layout.getAttribute('aria-pressed'), 'false');
+  input.value = 'earth'; input.dispatch('input');
+  const item = h.ids.get('rsV6GuideRow-226');
+  layout.click();
+  assert.equal(layout.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(h.visibleNumbers(), [226]);
+  assert.equal(h.ids.get('rsV6GuideRow-226'), item);
+  assert.equal(h.ids.get('rsV6GuideProgram').textContent, 'Earth and the Ocean');
+  assert.equal(item.getAttribute('aria-pressed'), 'true');
+  item.press('e');
+  assert.equal(layout.getAttribute('aria-pressed'), 'false');
+  assert.equal(input.value, 'earth');
+  assert.deepEqual(h.calls, []);
+  item.click();
+  assert.deepEqual(h.calls, [['tune',226]]);
+  assert.equal(h.ids.get('rsV6GuidePanel').hidden, true);
+});
+test('switching and closing the grid cleans up the stage and never retunes a playing program', () => {
+  const h = harness('');
+  h.context.openGuide();
+  h.ids.get('rsGuideLayout').click();
+  const root=h.document.documentElement;
+  assert.equal(root.classList.contains('rs-guide-expanded'),true);
+  h.ids.get('rsV6GuideRow-150').click();
+  assert.equal(root.classList.contains('rs-guide-expanded'),false);
+  assert.equal(root.classList.contains('rs-guide-browsing'),false);
+  h.context.openGuide();
+  assert.equal(root.classList.contains('rs-guide-expanded'),true);
+  h.ids.get('rsGuideLayout').press('Escape');
+  assert.equal(root.classList.contains('rs-guide-expanded'),false);
+  assert.deepEqual(h.calls, []);
+});
+test('the guide tunes on a confirmed number or Enter on a focused row', () => {
   const h = harness(''); h.context.openGuide();
   const input = h.ids.get('rsV6GuideSearch');
   input.value = '226'; input.dispatch('input');
@@ -293,10 +330,10 @@ for (const file of ['the_dial_mobile.html', 'the_dial_desktop.html']) {
 
 if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
   test('offline Guide and Settings browser regressions', async t => {
-    const { chromium } = require('playwright');
+    const { chromium } = require('playwright-core');
     const browser = await chromium.launch({
       executablePath: process.env.CHROME_PATH || undefined,
-      args: ['--disable-background-networking'],
+      args: ['--disable-background-networking', '--mute-audio'],
     });
     t.after(() => browser.close());
 
@@ -359,6 +396,48 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
         assert.equal(await star.getAttribute('aria-pressed'), 'false');
         assert.deepEqual(await state(), { powered: false, curNum, favorites: ['Sports Center'] });
         assert.deepEqual(requests, []);
+      });
+
+      await check('guide switches in place and preserves filters at narrow, landscape and desktop widths', async page => {
+        const tap = selector => build === 'mobile' ? page.tap(selector) : page.click(selector);
+        await tap('#rsV6Guide');
+        const layout = page.locator('#rsGuideLayout');
+        assert.equal(await layout.getAttribute('aria-pressed'), 'false');
+        const numbers = await page.locator('.rsg-row').evaluateAll(rows => rows.map(el => Number(el.dataset.channelNum)));
+        assert.ok(numbers.length > 200);
+        assert.ok(numbers.every((n,i) => !i || n > numbers[i-1]));
+        await page.locator('#rsV6GuideSearch').fill('cartoon');
+        const filtered = await page.locator('.rsg-row').count();
+        assert.ok(filtered > 0 && filtered < numbers.length);
+        for (const [width,height] of build === 'mobile' ? [[320,568],[390,844],[844,390]] : [[1366,768],[1024,576],[768,1024]]) {
+          await page.setViewportSize({width,height});
+          for (const expanded of [true,false]) {
+            await tap('#rsGuideLayout');
+            assert.equal(await layout.getAttribute('aria-pressed'),String(expanded));
+            assert.equal(await page.locator('.rsg-row').count(),filtered);
+            assert.equal(await page.locator('#rsV6GuideSearch').inputValue(),'cartoon');
+            assert.equal(await page.locator('.rsg-columns').isVisible(),expanded);
+            const fits = await page.evaluate(() => {
+              const list = document.getElementById('rsV6GuideList');
+              const panel = document.getElementById('rsV6GuidePanel');
+              return list.clientHeight >= 80 && list.scrollWidth <= list.clientWidth + 1 &&
+                panel.scrollWidth <= panel.clientWidth + 1 &&
+                ['rsV6GuideClose','rsGuideLayout','rsV6GuideSearch','rsV6GuideCategory','rsV6GuideAll','rsV6GuideList'].every(id => {
+                  const b = document.getElementById(id).getBoundingClientRect();
+                  return b.width > 0 && b.left >= -1 && b.right <= innerWidth + 1 && b.top >= -1 && b.bottom <= innerHeight + 1;
+                });
+            });
+            assert.ok(fits, 'fits ' + width + ' x ' + height + ' expanded=' + expanded);
+          }
+        }
+        await page.locator('#rsV6GuideSearch').fill('');
+        await page.selectOption('#rsV6GuideCategory',{index:1});
+        const count = await page.locator('.rsg-row').count();
+        assert.ok(count > 0 && count < numbers.length);
+        await tap('#rsGuideLayout');
+        assert.equal(await page.locator('.rsg-row').count(), count);
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('#rsV6GuidePanel').isVisible(), false);
       });
 
       await check('Settings wraps Tab and restores focus through Picture', async page => {

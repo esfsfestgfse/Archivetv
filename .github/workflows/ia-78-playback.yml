@@ -1,8 +1,8 @@
-name: IA 7.8 playback preview
+name: RealSignal playback and guide preview
 on:
   push:
-    branches: [release/realsignal-7.8.0]
-    paths: ['scripts/ia-78-playback/**', '.github/workflows/ia-78-playback.yml']
+    branches: [release/realsignal-7.8.0, release/realsignal-7.9.0]
+    paths: ['assets/v6-guide.*', 'assets/v6-watching-shell.*', 'assets/verified-guide-client.js', 'assets/guide-contract-client.js', 'scripts/test-v6-guide.js', 'scripts/ia-78-playback/**', '.github/workflows/ia-78-playback.yml']
 permissions:
   contents: read
 concurrency:
@@ -33,6 +33,11 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright-core@1 wrangler@4
           node_modules/.bin/wrangler deploy --dry-run
           google-chrome --version
+      - name: Exercise guide, favorites, touch and keyboard in muted Chrome
+        run: |
+          export NODE_PATH="$PWD/.screen/node_modules"
+          export CHROME_PATH="$(command -v google-chrome)"
+          ATV_GUIDE_BROWSER_TEST=1 node --test scripts/test-v6-guide.js
       - name: Check real Archive playback from temporary Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

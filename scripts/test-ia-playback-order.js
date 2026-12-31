@@ -729,6 +729,14 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   second.el.readyState=2;second.readyOrder=1;
   Object.assign(second.el,{videoWidth:640,videoHeight:480,duration:1800});
   assert.equal(snapshot().next.id,transfer.identifier,'decoding a competing file does not change the published promise');
+  warming.el.readyState=2;warming.readyOrder=2;
+  Object.assign(warming.el,{videoWidth:640,videoHeight:480,duration:1400});
+  const decodedOffer=snapshot();
+  assert.equal(decodedOffer.next.id,transfer.identifier);
+  assert.ok(!decodedOffer.next.preparing);
+  scope.window.RealSignalPresentation.published(decodedOffer);
+  assert.equal(snapshot().next.id,transfer.identifier,'a guide repaint after decode must not change the listed episode');
+  warming.el.readyState=0;delete warming.readyOrder;
   warming.el.error={code:2};
   assert.equal(snapshot().next.id,other.identifier,'a failed offer releases immediately');
   delete warming.el.error;second.el.readyState=0;delete second.readyOrder;

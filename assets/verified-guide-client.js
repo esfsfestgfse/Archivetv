@@ -101,8 +101,19 @@
       var entry = cache[previewKey(number)];
       if (!entry || Date.now() - entry.at >= ttl) return null;
       var item = entry.items && entry.items[0];
-      return item && item.title ? { id: item.id, title: item.title, provider: item.provider,
-        year: item.year, durationSeconds: item.duration || item.runtime || item.duration_seconds } : null;
+      if (!item || !item.title) return null;
+      function program(row) {
+        return { id: row.id, title: row.title, provider: row.provider,
+          year: row.year, durationSeconds: row.duration || row.runtime || row.duration_seconds };
+      }
+      // The second catalog entry is an alternative, never a Next reservation.
+      var offer = program(item);
+      var another = entry.items.find(function (other) {
+        return other && other.title && (!item.id || other.id !== item.id) &&
+          String(other.title).trim().toLowerCase() !== String(item.title).trim().toLowerCase();
+      });
+      if (another) offer.alternative = program(another);
+      return offer;
     }
   };
 

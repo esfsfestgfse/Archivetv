@@ -131,12 +131,12 @@ async function visit(browser,surface){
         if(!stored||stored!==viewer)throw Error('Viewer was not persisted');
         await page.goto('about:blank');
       }
-      await page.goto(player+'the_dial_'+surface+'.html?channel=11&build=7.8.0&telemetry=0&remoteTelemetry=0&r2Telemetry=0&playbackAudit=1&silentCheck=1',{waitUntil:'domcontentloaded'});
+      await page.goto(player+'the_dial_'+surface+'.html?channel=11&build=7.9.0&telemetry=0&remoteTelemetry=0&r2Telemetry=0&playbackAudit=1&silentCheck=1',{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>typeof tuneNum==='function'&&typeof skipOne==='function'&&window.RealSignalGuideContract!=null);
       await page.evaluate(()=>document.getElementById('splashGo')?.click());
       await wait(400);
       const build=await page.evaluate(()=>window.__ATV_BUILD);
-      if(!build?.startsWith('7.8.0-'))throw Error('Unexpected player version');
+      if(!build?.startsWith('7.9.0-'))throw Error('Unexpected player version');
       print('version',build);
       for(const channel of [11,10]){
         const count=pass==='return'?1:channel===11?5:3;
@@ -150,13 +150,25 @@ async function visit(browser,surface){
               const t=performance.now();
               openGuide();await tick();
               const opened=performance.now();
+              const video=curVideo;
+              const layout=document.getElementById('rsGuideLayout');
+              if(!layout)throw Error('No guide layout switch');
+              const expanded=ch===10;
+              if ((layout.getAttribute('aria-pressed')==='true')!==expanded)layout.click();
+              await tick();
+              const bounds=document.getElementById('rsV6GuideRow-'+ch)?.getBoundingClientRect();
+              const list=document.getElementById('rsV6GuideList').getBoundingClientRect();
+              if(!bounds||bounds.bottom<=list.top||bounds.top>=list.bottom||video!==curVideo||video.paused||
+                document.documentElement.classList.contains('rs-guide-expanded')!==expanded)
+                throw Error('Current row or player lost during layout switch');
+              const inspected=performance.now();
               const now=document.getElementById('rsV6GuideNow-'+ch)?.textContent;
               const next=document.getElementById('rsV6GuideNext-'+ch)?.textContent;
               const visible=!!document.getElementById('rsV6GuideRow-'+ch)?.getClientRects().length;
               const offered=tuneIARepair.guideOffer;
               const preparing=!!offered&&offered.token===token&&offered.channel===ch&&offered.until>Date.now();
               closeGuide();await tick();
-              return {now,next,visible,preparing,open:Math.round(opened-t),close:Math.round(performance.now()-opened)};
+              return {now,next,visible,preparing,expanded,open:Math.round(opened-t),close:Math.round(performance.now()-inspected)};
             },channel);
           }
           const r=await watch(page,surface,n,channel,pass);

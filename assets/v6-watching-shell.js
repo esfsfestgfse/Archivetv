@@ -22,7 +22,8 @@
     return el && !el.classList.contains('hide') && (id !== 'gwrap' || el.classList.contains('show'));
   }
   function keepAwake() {
-    return !state || (state.state !== 'playing' && (!preview || state.state !== 'live')) || dock.contains(document.activeElement) ||
+    return !state || (state.state !== 'playing' && (!preview || state.state !== 'live')) ||
+      dock.contains(document.activeElement) && (!preview || !document.activeElement.matches || document.activeElement.matches(':focus-visible')) ||
       visiblePanel('gwrap') || visiblePanel('infoPanel') || visiblePanel('osdMenu');
   }
   function wake() {
@@ -66,11 +67,11 @@
     element('div', 'rsV6Date', '', clock);
     var controls = element('nav', 'rsV6Controls', '', dock);
     controls.setAttribute('aria-label', 'Playback controls');
-    button('Power', '⏻ Power', 'power', null, controls);
+    button('Power', preview ? 'Power' : '⏻ Power', 'power', null, controls);
     button('ChDown', 'CH −', 'channel-step', -1, controls, 'Previous channel');
     button('ChUp', 'CH +', 'channel-step', 1, controls, 'Next channel');
     button('Guide', 'Guide', 'guide-open', null, controls);
-    button('Next', 'Next ▶', 'next', null, controls, 'Play the next program');
+    button('Next', preview ? 'Next' : 'Next ▶', 'next', null, controls, 'Play the next program');
     button('Menu', 'Menu', 'menu', null, controls);
     if (!preview) {
       button('Info', 'Info', 'info', null, controls);
@@ -90,6 +91,7 @@
     root.classList.toggle('rs-v6-watch', active);
     if (preview) root.classList.toggle('rs-guide-preview', active);
     if (!active) {
+      root.classList.remove('rs-watch-video');
       if (dock) { dock.hidden = true; clearTimeout(idleTimer); }
       guideWasOpen = false;
       guideWasV6 = false;
@@ -99,6 +101,7 @@
     var entering = dock.hidden;
     dock.hidden = false;
     state = api.snapshot();
+    if (preview) root.classList.toggle('rs-watch-video', state.state === 'playing' && !!document.getElementById('screenArea')?.querySelector?.('video,iframe'));
     text('rsV6Channel', state.state === 'standby' ? '—' : String(state.channel && state.channel.number || '—'));
     text('rsV6Title', state.current ? state.current.title : state.state === 'standby' ? 'Press Power to start watching' : state.channel ? state.channel.name : 'Select a channel');
     text('rsV6Status', state.state === 'standby' ? 'STANDBY' : [state.state.toUpperCase(), state.channel && state.channel.name].filter(Boolean).join(' · '));

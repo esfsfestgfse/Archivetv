@@ -131,12 +131,12 @@ async function visit(browser,surface){
         if(!stored||stored!==viewer)throw Error('Viewer was not persisted');
         await page.goto('about:blank');
       }
-      await page.goto(player+'the_dial_'+surface+'.html?channel=11&build=7.9.0&telemetry=0&remoteTelemetry=0&r2Telemetry=0&playbackAudit=1&silentCheck=1',{waitUntil:'domcontentloaded'});
+      await page.goto(player+'the_dial_'+surface+'.html?channel=11&build=7.10.0&telemetry=0&remoteTelemetry=0&r2Telemetry=0&playbackAudit=1&silentCheck=1',{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>typeof tuneNum==='function'&&typeof skipOne==='function'&&window.RealSignalGuideContract!=null);
       await page.evaluate(()=>document.getElementById('splashGo')?.click());
       await wait(400);
       const build=await page.evaluate(()=>window.__ATV_BUILD);
-      if(!build?.startsWith('7.9.0-'))throw Error('Unexpected player version');
+      if(!build?.startsWith('7.10.0-'))throw Error('Unexpected player version');
       print('version',build);
       for(const channel of [11,10]){
         const count=pass==='return'?1:channel===11?5:3;

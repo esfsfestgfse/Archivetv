@@ -357,10 +357,31 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
           });
           const page = await context.newPage();
           page.setDefaultTimeout(3000);
-          await page.goto(origin + '/the_dial_' + build + '.html');
+          await page.goto(origin + '/the_dial_' + build + '.html?autostart=0');
           await run(page);
         });
       }
+      await check('automatic startup restores only confirmed viewing and respects explicit links', async page => {
+        const url = page.url().split('?')[0];
+        await page.evaluate(() => {
+          localStorage.setItem('atv:lastPlayingChannel', '108');
+          localStorage.setItem('atv:muted', 'true');
+        });
+        await page.goto(url);
+        await page.waitForFunction(() => powered && curNum === 108 && muted);
+        await page.locator('#rsV6Guide').click();
+        await page.locator('#rsMovieRail button').first().waitFor({state:'attached'});
+        assert.equal(await page.locator('#rsMovieRail button[aria-current]').count(), 1);
+        await page.locator('#rsGuideLayout').click();
+        assert.equal(await page.locator('#rsMovieRail').isVisible(), false);
+        await page.goto(url + '?channel=11');
+        await page.waitForFunction(() => powered && curNum === 11);
+        // With media requests blocked, an attempted tune cannot count as a return visit.
+        assert.equal(await page.evaluate(() => store.get('lastPlayingChannel')), 108);
+        await page.evaluate(() => { powerOff(); powerOn(); });
+        await page.waitForTimeout(550);
+        assert.equal(await page.evaluate(() => powered && curNum === 11 && muted && !tube.classList.contains('off')), true);
+      });
       async function openSettings(page) {
         await page.locator('#rsV6Menu').click();
         await page.getByRole('button', { name: 'Settings', exact: true }).press('Enter');
@@ -416,7 +437,16 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
             assert.equal(await layout.getAttribute('aria-pressed'),String(expanded));
             assert.equal(await page.locator('.rsg-row').count(),filtered);
             assert.equal(await page.locator('#rsV6GuideSearch').inputValue(),'cartoon');
-            assert.equal(await page.locator('.rsg-columns').isVisible(),expanded);
+            const stacked = expanded && width <= 760 && width < height;
+            assert.equal(await page.locator('.rsg-columns').isVisible(),expanded && !stacked);
+            if (stacked) {
+              assert.ok(await page.locator('.rsg-select').first().evaluate(row => {
+                const bounds = selector => row.querySelector(selector).getBoundingClientRect();
+                const ch = bounds('.rsg-channel'), now = bounds('.rsg-program'), next = bounds('.rsg-next');
+                return ch.width >= innerWidth * .7 && ch.bottom <= now.top && now.bottom <= next.top &&
+                  next.bottom <= row.getBoundingClientRect().bottom;
+              }), 'expanded guide stacks station and titles at ' + width);
+            }
             const fits = await page.evaluate(() => {
               const list = document.getElementById('rsV6GuideList');
               const panel = document.getElementById('rsV6GuidePanel');

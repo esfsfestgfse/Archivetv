@@ -22,7 +22,9 @@
     return el && !el.classList.contains('hide') && (id !== 'gwrap' || el.classList.contains('show'));
   }
   function keepAwake() {
-    return !state || (state.state !== 'playing' && (!preview || state.state !== 'live')) ||
+    // A radio or live directory reserves room for the remote. Only fade it over a picture.
+    return !!waiting || !state || (state.state !== 'playing' && state.state !== 'live') ||
+      (state.state === 'live' && (!preview || !document.querySelector?.('#screenArea video, #screenArea iframe'))) ||
       dock.contains(document.activeElement) && (!preview || !document.activeElement.matches || document.activeElement.matches(':focus-visible')) ||
       visiblePanel('gwrap') || visiblePanel('infoPanel') || visiblePanel('osdMenu');
   }
@@ -46,6 +48,38 @@
     });
     return el;
   }
+  function volumeControls(list) {
+    const group = element('div', '', '', list);
+    group.className = 'rs-volume';
+    const label = element('span', '', '', group);
+    function update() {
+      textVolume();
+      label.textContent = 'Volume ' + Math.round(vol * 100) + '%';
+    }
+    for (const step of [-0.1, 0.1]) {
+      const key = element('button', '', step < 0 ? '−' : '+', group);
+      key.type = 'button';
+      key.setAttribute('aria-label', step < 0 ? 'Volume down' : 'Volume up');
+      key.addEventListener('click', () => { api.command('volume-step', step); update(); });
+    }
+    update();
+  }
+  function textVolume() {
+    if (!preview || !refs.rsSound) return;
+    const quiet = typeof muted !== 'undefined' && muted ||
+      typeof soundBlocked !== 'undefined' && soundBlocked || typeof vol !== 'undefined' && vol === 0;
+    text('rsSound', quiet ? 'Sound on' : 'Mute');
+    refs.rsSound.setAttribute('aria-label', quiet ? 'Turn sound on' : 'Mute sound');
+    refs.rsSound.setAttribute('aria-pressed', !!quiet);
+  }
+  let waiting;
+  function blocked(video, id) {
+    if (!preview || !api.enabled || !dock) return;
+    waiting = { video, id };
+    refs.rsPlay.textContent = 'Play';
+    refs.rsPlay.hidden = false;
+    wake();
+  }
   function mount() {
     dock = element('section', 'rsV6Dock', '', document.body);
     if (preview && typeof ResizeObserver === 'function') {
@@ -62,6 +96,24 @@
     element('div', 'rsV6Brand', 'REALSIGNAL / RETRO CABLE', copy);
     element('div', 'rsV6Title', 'Television is off', copy);
     element('div', 'rsV6Status', 'STANDBY', copy);
+    if (preview) {
+      const play = element('button', 'rsPlay', 'Play', readout);
+      play.type = 'button'; play.hidden = true;
+      play.addEventListener('click', () => {
+        const pending = waiting;
+        if (!pending || pending.id !== token || !powered) return;
+        pending.video.play().then(() => {
+          if (waiting === pending) { play.hidden = true; waiting = null; }
+        }, () => { if (waiting === pending) play.textContent = 'Retry'; });
+      });
+      const audio = element('button', 'rsSound', 'Sound on', readout);
+      audio.type = 'button';
+      audio.addEventListener('click', () => {
+        if (vol === 0) api.command('volume-step', .1);
+        else api.command('mute');
+        refresh(); wake();
+      });
+    }
     var clock = element('div', 'rsV6Clock', '', readout);
     element('time', 'rsV6Time', '', clock);
     element('div', 'rsV6Date', '', clock);
@@ -91,7 +143,7 @@
     root.classList.toggle('rs-v6-watch', active);
     if (preview) root.classList.toggle('rs-guide-preview', active);
     if (!active) {
-      root.classList.remove('rs-watch-video');
+      root.classList.remove('rs-watch-video'); root.classList.remove('rs-after-hours');
       if (dock) { dock.hidden = true; clearTimeout(idleTimer); }
       guideWasOpen = false;
       guideWasV6 = false;
@@ -101,6 +153,14 @@
     var entering = dock.hidden;
     dock.hidden = false;
     state = api.snapshot();
+    if (preview) {
+      if (waiting && (!powered || waiting.id !== token || !waiting.video.isConnected || !waiting.video.paused)) {
+        waiting = null; refs.rsPlay.hidden = true;
+      }
+      const station = state.state !== 'standby' && state.channel && typeof byNum === 'function' && byNum(state.channel.number);
+      root.classList.toggle('rs-after-hours', !!window.RealSignalViewer?.movie(station));
+      textVolume();
+    }
     if (preview) root.classList.toggle('rs-watch-video', state.state === 'playing' && !!document.getElementById('screenArea')?.querySelector?.('video,iframe'));
     text('rsV6Channel', state.state === 'standby' ? '—' : String(state.channel && state.channel.number || '—'));
     text('rsV6Title', state.current ? state.current.title : state.state === 'standby' ? 'Press Power to start watching' : state.channel ? state.channel.name : 'Select a channel');
@@ -125,8 +185,16 @@
       refresh();
     });
   }
-  window.RealSignalWatchingShell = { refresh: refresh, scheduleRefresh: scheduleRefresh };
+  window.RealSignalWatchingShell = { refresh, scheduleRefresh, volumeControls, blocked };
   refresh();
   wake();
   setInterval(refresh, 1000);
+  if (window.RealSignalViewer?.automatic) {
+    const boot = () => window.RealSignalViewer.start(powered, !api.enabled, () => {
+      api.command('power');
+      refresh();
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once:true});
+    else boot();
+  }
 })();

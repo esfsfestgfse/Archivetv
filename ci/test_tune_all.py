@@ -37,14 +37,13 @@ async def main():
         await pg.goto(TARGET, wait_until="load")
         await pg.evaluate("()=>localStorage.clear()")
         await pg.reload(wait_until="load")
-        try:
-            await pg.click("#splashGo", timeout=2500)
-        except Exception:
-            pass
+        if await pg.locator('#splashGo').is_visible():
+            await pg.click('#splashGo')
 
         # Power on
         if await pg.locator('#rsV6Power').is_visible():
-            await pg.locator('#rsV6Power').click()
+            if not await pg.evaluate('powered'):
+                await pg.locator('#rsV6Power').click()
         elif IS_DESKTOP:
             await pg.get_by_role("button", name="Turn television on or off").click(timeout=3000)
         else:

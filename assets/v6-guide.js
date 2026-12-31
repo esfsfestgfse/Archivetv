@@ -148,6 +148,7 @@
       preview && entry && entry.number === tuned && active.current ? 'Watch' :
       entry ? 'Watch channel ' + entry.number + ' →' : 'Watch channel');
     if (preview) {
+      movieRail(tuned);
       refs.rsGuideTransport.hidden = !entry || entry.number !== tuned || !active.current;
       refs.rsV6GuideWatch.setAttribute('aria-label', entry && entry.number === tuned && active.current ? 'Return to watching' : refs.rsV6GuideWatch.textContent);
       var progress = refs.rsGuidePreviewProgress, duration = s.current && s.current.durationSeconds;
@@ -162,6 +163,26 @@
     if (row && focus && focus.id === 'rsV6GuideRow-' + number) row.button.focus({ preventScroll: true });
     else if (row && focus && focus.id === 'rsV6GuideFav-' + number) row.favorite.focus({ preventScroll: true });
     else if (focus && !panel.contains(focus)) refs.rsV6GuideFavorites.focus();
+  }
+  // A shortcut to neighboring movie stations, using only the directory already on the device.
+  var railChannel;
+  function movieRail(number) {
+    if (railChannel === number || typeof byNum !== 'function' || !window.RealSignalViewer) return;
+    railChannel = number;
+    var rail = refs.rsMovieRail;
+    rail.textContent = '';
+    if (!window.RealSignalViewer.movie(byNum(number))) return;
+    var movies = api.directory().filter(entry => window.RealSignalViewer.movie(byNum(entry.number)));
+    var index = movies.findIndex(entry => entry.number === number);
+    if (index < 0 || movies.length < 5) return;
+    for (let offset = -2; offset <= 2; offset++) {
+      const movie = movies[(index + offset + movies.length) % movies.length];
+      const tile = button('', '', rail, () => watch(movie.number));
+      tile.title = movie.name;
+      if (offset === 0) tile.setAttribute('aria-current', 'true');
+      el('small', '', 'CH ' + movie.number, tile);
+      el('span', '', movie.name, tile);
+    }
   }
   function render() {
     var needle = search.toLowerCase().trim();
@@ -331,6 +352,7 @@
       control('Down', '−', 'Previous channel', 'channel-step', -1);
       control('Up', '+', 'Next channel', 'channel-step', 1);
       control('Skip', 'Next', 'Next program', 'next');
+      el('nav', 'rsMovieRail', '', detail).setAttribute('aria-label', 'Other movie channels');
     }
     panel.addEventListener('keydown', keydown);
   }

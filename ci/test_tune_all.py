@@ -14,7 +14,7 @@ TUNE_SETTLE_MS = 240
 async def main():
     errors = []
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=["--no-sandbox"])
+        b = await p.chromium.launch(args=["--no-sandbox", "--mute-audio"])
         vp = {"width": 1400, "height": 900} if IS_DESKTOP else {"width": 412, "height": 915}
         pg = await b.new_page(viewport=vp)
         pg.on("pageerror", lambda e: errors.append(str(e) + "\n" + str(getattr(e, "stack", ""))))

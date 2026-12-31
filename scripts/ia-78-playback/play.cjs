@@ -85,6 +85,8 @@ async function visit(browser,surface){
   page.on('requestfailed',r=>{
     if(!media.has(r))return;
     const code=r.failure()?.errorText||'unknown';
+    const ms=Date.now()-media.get(r);
+    if(ms>=2000||code!=='net::ERR_ABORTED')print('edge',{surface,host:new URL(r.url()).hostname,code,ms});
     status[code]=(status[code]||0)+1;
   });
   const seen=new Set();

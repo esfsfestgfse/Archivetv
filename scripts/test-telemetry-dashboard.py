@@ -28,7 +28,7 @@ SEED = {
 async def main():
     errors = []
     async with async_playwright() as playwright:
-        launch = {"args": ["--no-sandbox"]}
+        launch = {"args": ["--no-sandbox", "--mute-audio"]}
         for chrome in (
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
@@ -39,13 +39,10 @@ async def main():
         browser = await playwright.chromium.launch(**launch)
         page = await browser.new_page(viewport={"width": 1400 if IS_DESKTOP else 430, "height": 900})
         page.on("pageerror", lambda error: errors.append(str(error)))
-        await page.goto(f"{TARGET}?telemetry-dashboard-test=1", wait_until="domcontentloaded", timeout=30000)
+        # Isolate the two seeded channels from the automatic first tune.
+        await page.goto(f"{TARGET}?telemetry-dashboard-test=1&autostart=0", wait_until="domcontentloaded", timeout=30000)
         await page.evaluate("(value) => localStorage.setItem('realsignal:health:v2', JSON.stringify(value))", SEED)
         await page.reload(wait_until="domcontentloaded")
-        try:
-            await page.click("#splashGo", timeout=2500)
-        except Exception:
-            pass
         await page.evaluate("""() => {
             const dialog = document.querySelector('#diagOv');
             if (dialog) dialog.classList.add('show');

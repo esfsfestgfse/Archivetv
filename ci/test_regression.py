@@ -12,7 +12,7 @@ async def main():
     errors = []
     failures = []
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=["--no-sandbox"])
+        b = await p.chromium.launch(args=["--no-sandbox", "--mute-audio"])
         vp = {"width": 1400, "height": 900} if IS_DESKTOP else {"width": 412, "height": 915}
         pg = await b.new_page(viewport=vp)
         pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -184,6 +184,9 @@ async def main():
         if IS_DESKTOP:
             await pg.locator('#glassGuide').click()
         else:
+            # The old presentation still offers its first-use tutorial.
+            if await pg.locator('#splashGo').is_visible():
+                await pg.locator('#splashGo').click()
             await pg.locator('#mTab').click()
             await pg.locator('#mGuide').click()
         check("12. Rollback opens only the legacy guide", await pg.evaluate("()=>document.getElementById('gwrap').classList.contains('show')&&!document.getElementById('rsV6GuidePanel')"))

@@ -269,16 +269,29 @@
   // Guide and Next consult the same live transfer. A URL alone never qualifies.
   function preparingRerun(item, warm) {
     var media = item.media, el = warm?.el;
-    if (!warm?.onDecoded || !el || el.error || el.readyState >= 2) return false;
-    // A fresh transport check can name an active browser request as Preparing
-    // before the first progress event. Never advertise a queued URL or a stall.
-    var active = el.networkState === 2 && (warm.receiving ||
-      warm.requested && el.currentSrc && el.currentSrc.split('#')[0] === media?.url);
-    if (!(el.readyState === 1 || active)) return false;
+    if (!warm?.onDecoded || !el || el.error) return false;
+    // The browser can update readyState before dispatching loadeddata. Bridge
+    // that interval without promoting the file to the decoded shelf early.
+    if (el.readyState >= 2) {
+      if (warm.readyOrder || !(el.videoWidth > el.videoHeight && el.videoHeight > 0 &&
+          Number.isFinite(el.duration) && el.duration > 0)) return false;
+    } else if (el.readyState !== 1) {
+      // A ranked mirror can have a different hostname. archiveRoute below
+      // still requires the exact Archive identifier and file on that mirror.
+      if (el.networkState !== 2 || !(warm.receiving || warm.requested && el.currentSrc)) return false;
+    }
     var age = Date.now() - Number(media?.verifiedAt);
     return media?.verification === 'transport' && age >= 0 && age < 86400_000 &&
       media.type === 'video' && Number(media.width) > Number(media.height) && Number(media.height) > 0 &&
       Number(media.runtime) > 0 && !!archiveRoute(item, el.currentSrc || el.src);
+  }
+  function extendListedRerun(channel, item, warm, offer, tuneToken, current) {
+    if (!offer || offer.channel !== channel || offer.token !== tuneToken || offer.current !== current ||
+        offer.id !== item.identifier || !(offer.until > Date.now()) || !rerunRefill(channel)) return false;
+    // Refill can verify a previously staged file or withdraw it altogether.
+    // Use the live reservation, never the proof captured when staging began.
+    var live = rerunReservation(channel, offer.id, window.RealSignalIAShelf.client().rows(String(channel)));
+    return !!live && preparingRerun(live, warm);
   }
   function loadingRerun(rows, warmer, allowed) {
     var loading = null, best = 0;
@@ -369,7 +382,7 @@
   }
   window.RealSignalIAShelf = {
     enabled: enabled, fullRollout: wholeLineup, enabledForChannel: enabledForChannel, beginTune: beginTune, fallbackForChannel: fallbackForChannel, create: create, lifecycle: lifecycle, sameFileAlternate: sameFileAlternate,
-    nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup, rerunRefill: rerunRefill, loadingRerun: loadingRerun, rerunReservation: rerunReservation,
+    nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup, rerunRefill: rerunRefill, extendListedRerun: extendListedRerun, loadingRerun: loadingRerun, rerunReservation: rerunReservation,
     tracksRoutes: tracksRoutes, rankedMedia: rankedMedia, recordRoute: recordRoute, warmMirror: warmMirror,
     queue: function (body) {
       var prepared = query.get('iaPrepared');

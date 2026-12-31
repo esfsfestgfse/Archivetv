@@ -7656,7 +7656,15 @@ function stageIAMediaWarmer(ch,item,pl,onStall,onDecoded){
         if(warmer.el.readyState===0)releaseStalled();
         else warmer.stallTimer=setTimeout(releaseStalled,1000);
       },1200);
-    }else warmer.stallTimer=setTimeout(releaseStalled,2200);
+    }else warmer.stallTimer=setTimeout(function(){
+      // Only the episode actually shown as Next gets one extra window.
+      // The other slot can refill, and an error still releases immediately.
+      if(iaMediaWarmers[key]===warmer&&powered&&curNum===ch.num&&(ck==="10"||ck==="11")&&
+          typeof tuneIARepair==="function"&&window.RealSignalIAShelf?.extendListedRerun?.(
+            ch.num,item,warmer,tuneIARepair.guideOffer,token,curItem?.id)){
+        warmer.stallTimer=setTimeout(releaseStalled,1800);
+      }else releaseStalled();
+    },2200);
     warmer.el.addEventListener("error",releaseStalled,{once:true});
   }
   if(iaMediaWarmers[key]){

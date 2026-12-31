@@ -714,6 +714,8 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   const snapshot=()=>scope.guidePlaybackSnapshot(channel);
   assert.equal(snapshot().next,null,'a URL and open connection are insufficient');
   warming.requested=true;
+  warming.el.currentSrc='https://dn700000.us.archive.org/1/items/test/Episode.mp4#t=0.7';
+  assert.equal(snapshot().next?.id,transfer.identifier,'a matching Archive file on a different host is still the same program');
   warming.el.currentSrc=transfer.media.url+'#t=0.7';
   assert.equal(snapshot().next.id,transfer.identifier,'the verified file is actively requested');
   assert.equal(snapshot().next.preparing,true);
@@ -729,8 +731,11 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   second.el.readyState=2;second.readyOrder=1;
   Object.assign(second.el,{videoWidth:640,videoHeight:480,duration:1800});
   assert.equal(snapshot().next.id,transfer.identifier,'decoding a competing file does not change the published promise');
-  warming.el.readyState=2;warming.readyOrder=2;
+  warming.el.readyState=2;
   Object.assign(warming.el,{videoWidth:640,videoHeight:480,duration:1400});
+  assert.equal(snapshot().next.id,transfer.identifier,'there is no hole between browser decode and the loadeddata callback');
+  assert.equal(snapshot().next.preparing,true);
+  warming.readyOrder=2;
   const decodedOffer=snapshot();
   assert.equal(decodedOffer.next.id,transfer.identifier);
   assert.ok(!decodedOffer.next.preparing);
@@ -1005,6 +1010,67 @@ for (const [channel, query] of [['502', '?iaProgramIdentity=1'], ['108', ''], ['
   await shelf.reserve(channel, {});
   assert.deepEqual(requests, [[3,false],[5,true]]);
 });
+
+for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) for (const num of [10,11]) {
+  test(file+' '+num+': the visible rerun gets one grace period without pinning a dead backup', () => {
+    const source=fs.readFileSync(path.join(root,file),'utf8');
+    const api=runtime('','*');
+    const ch={num}, key=num+':test::Episode.mp4';
+    const media={type:'video',runtime:1400,width:720,height:480,verifiedAt:Date.now(),verification:'transport',
+      url:'https://archive.org/download/test/Episode.mp4'};
+    const row={identifier:'test::Episode.mp4',media};
+    let rows=[row];
+    api.client=()=>({rows:()=>rows});
+    const timers=new Map();
+    let id=0,dropped=0;
+    const scope={window:{RealSignalIAShelf:api},powered:true,token:7,curNum:num,
+      curItem:{ch:num,id:'current'},tuneIARepair(){},iaRepairEnabled:()=>true,
+      setTimeout(fn,ms){timers.set(++id,{fn,ms});return id;},clearTimeout(k){timers.delete(k);},
+      nlog(){},document:{createElement:()=>Object.assign(new EventTarget(),{
+        readyState:0,networkState:2,pause(){},load(){},removeAttribute(){delete this.src;}
+      })}};
+    vm.runInNewContext(source.slice(source.indexOf('var iaMediaWarmers='),source.indexOf('function warmIAQueueHead(')),scope);
+    scope.iaWarmWanted[num]=Date.now()+120000;
+    function stage(){
+      const staged={...row, media:{...media,verification:undefined}};
+      scope.stageIAMediaWarmer(ch,staged,media,()=>dropped++,()=>{});
+      const warm=scope.iaMediaWarmers[key];
+      warm.el.currentSrc=warm.el.src;
+      warm.el.dispatchEvent(new Event('loadstart'));
+      return warm;
+    }
+    const offer={token:7,current:'current',channel:num,id:row.identifier,until:Date.now()+1500};
+    scope.tuneIARepair.guideOffer=offer;
+    const first=stage();
+    const stall=timers.get(first.stallTimer);
+    assert.equal(stall.ms,2200);
+    stall.fn();
+    assert.equal(dropped,0,'do not clear a visible transfer at the speculative timeout');
+    assert.equal(scope.iaMediaWarmers[key],first);
+    const grace=timers.get(first.stallTimer);
+    assert.equal(grace.ms,1800);
+    grace.fn();
+    assert.equal(dropped,1,'a continuously refreshed guide cannot extend this indefinitely');
+    const failed=stage();timers.get(failed.stallTimer).fn();
+    failed.el.error={code:2};failed.el.dispatchEvent(new Event('error'));
+    assert.equal(dropped,2,'errors abort the extension immediately');
+    for(const change of [{id:'other'},{current:'previous'},{token:6},{until:0},{channel:99}]){
+      scope.tuneIARepair.guideOffer={...offer,...change};
+      const stale=stage();timers.get(stale.stallTimer).fn();
+      assert.equal(scope.iaMediaWarmers[key],undefined,'do not extend a different or expired selection');
+    }
+    scope.tuneIARepair.guideOffer=offer;
+    const withdrawn=stage();rows=[];timers.get(withdrawn.stallTimer).fn();
+    assert.equal(scope.iaMediaWarmers[key],undefined,'never pin a withdrawn reservation');
+    rows=[row];
+    const recovered=stage();timers.get(recovered.stallTimer).fn();
+    Object.assign(recovered.el,{videoWidth:640,videoHeight:480,duration:1400,readyState:3});
+    recovered.el.dispatchEvent(new Event('loadeddata'));
+    assert.ok(recovered.readyOrder);
+    assert.equal(timers.has(recovered.stallTimer),false);
+    assert.equal(scope.takeIAMediaWarmer(ch,row),recovered.el);
+  });
+}
 
 for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
 for (const [num, query] of [[502, '?iaProgramIdentity=1'], [108, ''], [2, ''], [3, ''], [10, ''], [11, ''], [227, ''], [234, ''], [241, ''], [251, ''], [502, '']]) test(file + ' ' + num + ': Next skips unresponsive warmups and plays the backup shown in the guide', async () => {

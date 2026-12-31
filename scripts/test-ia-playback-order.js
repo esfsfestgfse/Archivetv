@@ -1049,6 +1049,13 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) for (const
     assert.equal(scope.iaMediaWarmers[key],first);
     const grace=timers.get(first.stallTimer);
     assert.equal(grace.ms,1800);
+    first.el.dispatchEvent(new Event('stalled'));
+    const loading=promised=>api.loadingRerun(rows,()=>first,()=>true,promised);
+    assert.equal(loading(),null,'a stalled request cannot earn a new listing');
+    assert.equal(loading(row.identifier),row,'a temporary network stall keeps the active promise within its one window');
+    first.el.networkState=1;
+    assert.equal(loading(row.identifier),null,'an idle transfer is no longer a promise');
+    first.el.networkState=2;
     grace.fn();
     assert.equal(dropped,1,'a continuously refreshed guide cannot extend this indefinitely');
     const failed=stage();timers.get(failed.stallTimer).fn();

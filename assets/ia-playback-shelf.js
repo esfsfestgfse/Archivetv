@@ -267,7 +267,7 @@
       !(typeof navigator !== 'undefined' && navigator.connection?.saveData);
   }
   // Guide and Next consult the same live transfer. A URL alone never qualifies.
-  function preparingRerun(item, warm) {
+  function preparingRerun(item, warm, offeredId) {
     var media = item.media, el = warm?.el;
     if (!warm?.onDecoded || !el || el.error) return false;
     // The browser can update readyState before dispatching loadeddata. Bridge
@@ -278,7 +278,10 @@
     } else if (el.readyState !== 1) {
       // A ranked mirror can have a different hostname. archiveRoute below
       // still requires the exact Archive identifier and file on that mirror.
-      if (el.networkState !== 2 || !(warm.receiving || warm.requested && el.currentSrc)) return false;
+      // A stalled event can precede the first byte. Retain only the already
+      // displayed episode while its one bounded request is still in flight.
+      var held = offeredId === item.identifier && warm.listedUntil > Date.now();
+      if (el.networkState !== 2 || !(warm.receiving || (warm.requested || held) && el.currentSrc)) return false;
     }
     var age = Date.now() - Number(media?.verifiedAt);
     return media?.verification === 'transport' && age >= 0 && age < 86400_000 &&
@@ -293,11 +296,11 @@
     var live = rerunReservation(channel, offer.id, window.RealSignalIAShelf.client().rows(String(channel)));
     return !!live && preparingRerun(live, warm);
   }
-  function loadingRerun(rows, warmer, allowed) {
+  function loadingRerun(rows, warmer, allowed, offeredId) {
     var loading = null, best = 0;
     for (var row of rows) {
       var warm = warmer(row);
-      if (!preparingRerun(row, warm) || !allowed(row)) continue;
+      if (!preparingRerun(row, warm, offeredId) || !allowed(row)) continue;
       var score = warm.el.readyState === 1 ? 3 : warm.receiving ? 2 : 1;
       if (score > best) { loading = row; best = score; }
     }

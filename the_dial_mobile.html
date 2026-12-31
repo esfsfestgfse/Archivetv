@@ -7700,6 +7700,7 @@ function stageIAMediaWarmer(ch,item,pl,onStall,onDecoded){
       if(iaMediaWarmers[key]===warmer&&powered&&curNum===ch.num&&(ck==="10"||ck==="11")&&
           typeof tuneIARepair==="function"&&window.RealSignalIAShelf?.extendListedRerun?.(
             ch.num,item,warmer,tuneIARepair.guideOffer,token,curItem?.id)){
+        warmer.listedUntil=Date.now()+1800;
         warmer.stallTimer=setTimeout(releaseStalled,1800);
       }else releaseStalled();
     },2200);
@@ -10577,7 +10578,7 @@ function iaRerunLoading(ch,sl,onlyId){
   if(!api.rerunRefill?.(ch.num))return null;
   var rows=api.client().rows(iaQueueKey(ch));
   return api.loadingRerun(onlyId?rows.filter(row=>row.identifier===onlyId):rows,
-    row=>iaMediaWarmers[iaMediaWarmKey(ch,row)],row=>iaCachedProgramAllowed(ch,row,sl));
+    row=>iaMediaWarmers[iaMediaWarmKey(ch,row)],row=>iaCachedProgramAllowed(ch,row,sl),onlyId);
 }
 function iaRepairSpare(ch,currentId){
   return window.RealSignalIAShelf.client().rows(iaQueueKey(ch)).find(function(item){

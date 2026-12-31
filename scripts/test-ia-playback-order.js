@@ -1152,3 +1152,30 @@ test('624 begins at the picture only for the measured Sand Pebbles file',()=>{
  assert.equal(native(927,item,url),url);
  assert.equal(runtime('?castReceiver=1').nativeMediaURL(624,item,url),url);
 });
+
+for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file + ': a late rerun and its mirror share one bounded first-picture race', () => {
+  const source=fs.readFileSync(path.join(root,file),'utf8');
+  const start=source.indexOf('let racingRerun=false;');
+  assert.ok(start>0);
+  const clock={time:0}, timers=[];
+  const scope={to:null,sl:{},startTimeout:2500,done:false,my:1,token:1,powered:true,curNum:10,ch:{num:10},
+    archiveHandoff:{provisional:true,listed:true,startDeadline:8500},
+    routeHealth:{rerunRefill:n=>n===10,readyBackup:()=>true},
+    mirror:{video:{readyState:0}},v:{readyState:0},Date:{now:()=>clock.time},
+    setTimeout:(fn,ms)=>timers.push({fn,ms}),clearTimeout(){},boundedIaStart:true,
+    sportsControl:null,iaPilotBuffered:()=>[],learnRoute:false,nativeAudit:null,
+    moveToMirror(){assert.fail('cannot drop the active download in favor of an undecoded mirror');},
+    tryAlternate(){assert.fail('cannot start a third request');},fin(ok){scope.done=true;assert.equal(ok,false);}};
+  vm.runInNewContext(source.slice(start,source.indexOf('// An unlisted tune',start)),scope);
+  scope.armStart();
+  const primary=timers.shift();
+  assert.equal(primary.ms,2500);
+  clock.time+=primary.ms;primary.fn();
+  assert.equal(scope.done,false);
+  const remaining=timers.shift();
+  assert.equal(remaining.ms,1800);
+  assert.equal(scope.archiveHandoff.startDeadline,4300);
+  clock.time+=remaining.ms;remaining.fn();
+  assert.equal(scope.done,true);
+  assert.equal(timers.length,0);
+});

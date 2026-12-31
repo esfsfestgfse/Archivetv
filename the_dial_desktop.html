@@ -10871,17 +10871,30 @@ function playFileOnce(it,ch,sl,my,isFallback,sportsControl,archiveHandoff){retur
     fin(false);
     return true;
   }
+  // A listed rerun has one 2.5s primary window and one 1.8s mirror
+  // window. If neither has decoded at the boundary, keep both requests
+  // alive through the existing budget. Do not restart either download.
+  let racingRerun=false;
   function armStart(timeout=startTimeout){
     clearTimeout(to);
     if(archiveHandoff?.startDeadline)timeout=Math.min(timeout,Math.max(0,archiveHandoff.startDeadline-Date.now()));
     to=setTimeout(function(){
+      if(!racingRerun&&archiveHandoff?.provisional&&routeHealth?.rerunRefill?.(ch.num)&&
+          !done&&my===token&&powered&&curNum===ch.num&&
+          mirror&&!mirror.video.error&&mirror.video.readyState<2&&!v.error&&v.readyState<2){
+        racingRerun=true;
+        const end=Date.now()+1800;
+        archiveHandoff.startDeadline=Math.min(archiveHandoff.startDeadline||end,end);
+        armStart(1800);
+        return;
+      }
       const spare=boundedIaStart&&!sportsControl&&my===token&&
         (routeHealth?.readyBackup?.(ch.num)?iaPilotBuffered(ch,sl)[0]:iaRepairSpare(ch,it.id));
       const warm=spare&&iaMediaWarmers[iaMediaWarmKey(ch,spare)];
       const hasPicture=warm&&!warm.el.error&&warm.el.readyState>=2&&(isAudio||warm.el.videoWidth>0);
       const failedRoute=learnRoute&&my===token&&powered&&!document.hidden&&v.readyState<2?routeHealth.recordRoute(ch.num,it,v.src,null):"";
       if(boundedIaStart&&nativeAudit)nativeAudit("archive-start-timeout",{id:it.id,readyState:v.readyState,spareReady:!!hasPicture,host:failedRoute||undefined});
-      if(boundedIaStart&&(archiveHandoff?.listed||!hasPicture)&&(moveToMirror()||tryAlternate()))return;
+      if(!racingRerun&&boundedIaStart&&(archiveHandoff?.listed||!hasPicture)&&(moveToMirror()||tryAlternate()))return;
       fin(false);
     },timeout);
   }

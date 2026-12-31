@@ -64,7 +64,41 @@ async function watch(page, surface, n, channel, pass){
   return {...outcome,id:result?.id};
 }
 
+async function viewerLink(){
+  if(process.env.RS_LAB)return {post:(path,body)=>fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body,signal:AbortSignal.timeout(11000)}),close(){}};
+  const ws=new WebSocket(base.replace(/^http/,'ws')+'/viewer'),pending=new Map();
+  let seq=0;
+  await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{ws.close();reject(Error('Preview viewer connection timeout'));},11000);
+    ws.onopen=()=>{clearTimeout(timer);resolve();};
+    ws.onerror=()=>{clearTimeout(timer);reject(Error('Preview viewer connection failed'));};
+  });
+  ws.onmessage=({data})=>{
+    const reply=JSON.parse(data),p=pending.get(reply.seq);
+    if(!p)return;
+    pending.delete(reply.seq);clearTimeout(p.timer);
+    p.resolve(new Response(reply.body||null,{status:reply.status,headers:reply.headers}));
+  };
+  ws.onclose=()=>{
+    for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Lost preview viewer state'));}
+    pending.clear();
+  };
+  return {
+    post(path,body){
+      const id=++seq;
+      return new Promise((resolve,reject)=>{
+        if(ws.readyState!==1)return reject(Error('Preview viewer unavailable'));
+        const timer=setTimeout(()=>{pending.delete(id);reject(Error('Preview response timeout'));},11000);
+        pending.set(id,{resolve,reject,timer});
+        ws.send(JSON.stringify({seq:id,path,body}));
+      });
+    },
+    close(){ws.close();}
+  };
+}
+
 async function visit(browser,surface){
+  const link=await viewerLink();
   const mobile=surface==='mobile';
   const context=await browser.newContext({viewport:mobile?{width:412,height:870}:{width:1440,height:900},
     isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
@@ -103,7 +137,7 @@ async function visit(browser,surface){
       if(!viewer||payload.sessionId!==viewer)throw Error('Viewer continuity lost');
       const t=Date.now();
       try{
-        const result=await fetch(base+url.pathname,{method:'POST',headers:{'content-type':'application/json'},body:req.postData(),signal:AbortSignal.timeout(11000)});
+        const result=await link.post(url.pathname,req.postData());
         const raw=await result.text();
         const worker=result.headers.get('x-rs-test-instance');
         if(worker&&!instances.has(worker)){
@@ -183,8 +217,8 @@ async function visit(browser,surface){
     print('history',{surface,queues,starts,distinct:seen.size,instances:instances.size,status});
     const missing=[...seen].filter(id=>!started.has(id));
     if(missing.length)print('unconfirmed',{surface,series:missing.map(id=>id.split('::')[0])});
-    if(!queues||starts<14||seen.size!==14||missing.length)process.exitCode=1;
-  }finally{await context.close();}
+    if(!queues||starts<14||seen.size!==14||missing.length||!process.env.RS_LAB&&instances.size!==1)process.exitCode=1;
+  }finally{link.close();await context.close();}
 }
 (async()=>{
   await boot();

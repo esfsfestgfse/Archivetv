@@ -16,15 +16,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RealSignal">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>REALSIGNAL · Retro Cable 7.10.0</title>
+<title>REALSIGNAL · Retro Cable 7.11.0</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
-<script src="assets/viewer-session.js?v=7.10.0"></script>
+<script src="assets/viewer-session.js?v=7.11.0"></script>
 <script src="assets/nest-cast-sender.js?v=4"></script>
 <script src="assets/ok-embed-runtime.js?v=7.6.82"></script>
-<script src="assets/ia-playback-shelf.js?v=7.10.0"></script>
+<script src="assets/ia-playback-shelf.js?v=7.11.0"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.6.83"></script>
@@ -108,19 +108,6 @@ body{
 .screen-area{position:absolute;inset:0;background:var(--screen);container-type:size}
 .screen-area iframe,.screen-area video{width:100%;height:100%;border:0;display:block;background:#000;object-fit:contain}
 
-/* overlays */
-.ov{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;gap:12px;background:var(--screen)}
-.ov.hide{display:none}
-.snow{position:absolute;inset:0;z-index:1;opacity:.85;pointer-events:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation:sn .12s steps(2) infinite}
-@keyframes sn{0%{transform:translate(0,0)}50%{transform:translate(-5px,4px)}100%{transform:translate(5px,-5px)}}
-.ov .big{position:relative;z-index:2;color:var(--phos);text-shadow:0 0 10px rgba(103,255,134,.7);
-  letter-spacing:3px;font-size:clamp(14px,2.5vw,22px);font-weight:bold}
-.ov .sub{position:relative;z-index:2;color:#dfe;opacity:.85;font-size:11px;letter-spacing:2px;max-width:80%}
-.ov .standby{position:relative;z-index:2;border:2px solid var(--phos);border-radius:6px;padding:7px 13px;
-  font-weight:bold;letter-spacing:2px;background:rgba(0,0,0,.4)}
 
 /* SMPTE test pattern */
 .bars{position:absolute;inset:0;z-index:2;display:none;flex-direction:column}
@@ -348,13 +335,6 @@ body{
   max-width:80%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .audio-tag{color:var(--amber);letter-spacing:4px;font-size:11px}
 
-/* volume OSD */
-.volosd{position:absolute;left:12px;bottom:64px;z-index:27;width:150px;background:rgba(0,0,0,.6);border:1px solid var(--phos-d);
-  border-radius:5px;padding:7px 9px;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .2s;pointer-events:none}
-.volosd.show{opacity:1}
-.volosd .vlabel{color:var(--phos);font-size:10px;letter-spacing:1px}
-.volosd .vtrack{flex:1;height:7px;background:#0a0d0a;border:1px solid #1f3a23;border-radius:4px;overflow:hidden}
-.volosd .vfill{height:100%;background:var(--phos);box-shadow:0 0 8px var(--phos)}
 .volhint{position:absolute;left:12px;bottom:40px;z-index:27;color:var(--amber);font-size:10px;letter-spacing:1px;
   background:rgba(0,0,0,.5);padding:3px 7px;border-radius:4px;opacity:0;transition:opacity .2s;pointer-events:none}
 .volhint.show{opacity:.95}
@@ -373,13 +353,6 @@ body{
 .banner .bn-now{color:var(--phos);font-size:12px;margin-left:auto;text-shadow:0 0 6px rgba(103,255,134,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 .banner .bn-msg{font-weight:bold;color:var(--amber);letter-spacing:2px;font-size:13px;text-shadow:0 0 8px rgba(255,180,58,.6)}
 
-.info-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:27;min-width:62%;max-width:88%;
-  background:rgba(4,8,4,.93);border:2px solid var(--phos-d);border-radius:10px;padding:14px 16px;box-shadow:0 0 30px rgba(0,0,0,.7)}
-.info-panel.hide{display:none}
-.info-panel .ip-ch{color:var(--amber);font-weight:bold;letter-spacing:1px;font-size:14px;margin-bottom:8px;border-bottom:1px solid #1f3a23;padding-bottom:6px}
-.info-panel .ip-row{display:flex;gap:12px;padding:4px 0;font-size:13px}
-.info-panel .ip-row b{color:var(--phos-d);min-width:46px;letter-spacing:1px}
-.info-panel .ip-row span{color:#dff}
 
 .pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);z-index:110;width:min(360px,92vw);
   background:linear-gradient(180deg,#0e120e,#0a0d0a);border:2px solid var(--phos-d);border-radius:12px;padding:0 0 14px;
@@ -447,14 +420,6 @@ video::-webkit-media-text-track-display {
   background:rgba(0,0,0,.35);color:var(--phos);font-size:12px;letter-spacing:3px;font-weight:bold}
 .buff-ov.show{display:flex}
 .buff-ring{width:46px;height:46px;border-radius:50%;border:4px solid rgba(103,255,134,.22);border-top-color:var(--phos);animation:spin 1s linear infinite}
-.prog-wrap{position:absolute;left:0;right:0;bottom:0;z-index:25;opacity:0;transition:opacity .3s;pointer-events:none}
-.prog-wrap.show{opacity:1}
-.prog-track{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.55)}
-.prog-fill{height:100%;width:0;background:linear-gradient(90deg,var(--amber-d),var(--amber));box-shadow:0 0 8px rgba(255,180,58,.7)}
-/* QA FIX (audit 5A): prog-time at bottom:9 landed inside .lower's ~45px padded content zone
-   (padding 10 + title 13 + gap 2 + meta 10 + padding 10) and painted over lower-third titles at
-   its z:25 vs lower's z:24. Lifted above lower's content — still visually near the progress bar. */
-.prog-time{position:absolute;right:10px;bottom:52px;font-size:10px;letter-spacing:1px;color:#ffd9a0;background:rgba(0,0,0,.5);padding:2px 7px;border-radius:4px}
 .flip-bar{position:absolute;right:10px;top:50%;transform:translate(60px,-50%);z-index:28;width:222px;
   background:rgba(6,10,8,.88);border:1px solid var(--phos-d);border-radius:10px;padding:6px;
   display:flex;flex-direction:column;gap:2px;opacity:0;pointer-events:none;transition:transform .25s,opacity .25s}
@@ -1187,19 +1152,6 @@ html.mob .wx-bug-mid{padding:4px 8px;gap:7px}
   .stage{align-items:start}
 }
 
-/* ============ cycle-5: on-screen TV menu (OSD) ============ */
-.osd{position:absolute;left:14px;top:14px;z-index:27;width:min(calc(100% - 28px),290px);display:flex;flex-direction:column;
-  background:rgba(3,12,6,.93);border:2px solid var(--phos-d);border-radius:8px;box-shadow:0 0 26px rgba(0,0,0,.65);overflow:hidden}
-.osd.hide{display:none}
-.osd-h{flex:none;padding:8px 12px;color:var(--amber);font-weight:bold;letter-spacing:2px;font-size:12px;
-  border-bottom:1px solid var(--phos-d);display:flex;justify-content:space-between;align-items:center}
-.osd-x{cursor:pointer;color:#fff;border:1px solid var(--phos-d);border-radius:4px;padding:0 7px;font-size:11px}
-.osd-list{display:grid;gap:2px;overflow-y:auto;padding:5px 6px}
-.osd-item{display:flex;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:5px;color:#dfe9df;
-  font-size:13px;min-height:44px;cursor:pointer;border:1px solid transparent;background:transparent;text-align:left}
-.osd-item:hover{background:rgba(255,255,255,.07)}
-#tube:fullscreen .osd{left:24px;top:24px}
-.osd button:focus-visible{outline:2px solid var(--phos);outline-offset:-2px}
 
 /* ============ cycle-7: Sky Traffic radar scope ============ */
 .sky-wrap{width:100%;height:100%;display:flex;align-items:center;background:radial-gradient(120% 80% at 50% 0%,#04140a,#020a06 70%);color:var(--phos);box-sizing:border-box;container-type:size}
@@ -1721,15 +1673,15 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
 .sports-screen{background:radial-gradient(120% 90% at 14% 0%,rgba(35,105,57,.3),transparent 52%),linear-gradient(155deg,#06150d,#030b07 68%,#071810)!important}.sports-screen .sports-toolbar{padding:12px 13px 10px!important;border-bottom:1px solid rgba(143,255,92,.2);background:linear-gradient(110deg,rgba(19,67,35,.86),rgba(5,18,10,.62) 64%,rgba(4,11,7,.4));box-shadow:inset 0 1px rgba(255,255,255,.05)}.sports-screen .sports-brand{gap:10px}.sports-screen .sports-brand-mark{width:30px;height:30px;border-color:#a9ffb4;background:rgba(143,255,92,.08);box-shadow:0 0 18px rgba(143,255,92,.2)}.sports-screen .sports-brand b{font-size:14px;letter-spacing:1.8px}.sports-screen .sports-brand small{color:#a9d8ad;letter-spacing:1px}.sports-screen .sports-brand div::after{content:"LIVE NOW  ·  SCORE DESK";display:block;margin-top:5px;color:#ff8175;font:900 8px/1 monospace;letter-spacing:1px}.sports-screen .sports-dropdown{max-width:240px!important;min-height:34px;border-color:rgba(169,255,180,.35);background-color:rgba(4,19,9,.9);box-shadow:inset 0 1px rgba(255,255,255,.05)}.sports-screen .sports-refresh{min-height:34px;padding:0 12px;border-color:rgba(169,255,180,.35);background:rgba(143,255,92,.08)}.sports-screen #sportsSubPicker{padding:8px 12px 9px!important;background:rgba(1,8,5,.3);border-bottom:1px solid rgba(143,255,92,.12);gap:5px!important}.sports-screen #sportsSubPicker .catchip{min-height:30px;padding:0 10px!important;border-radius:999px!important;color:#b9eec2!important;background:rgba(143,255,92,.04)!important;border-color:rgba(143,255,92,.2)!important;font-weight:900;letter-spacing:.7px!important}.sports-screen #sportsSubPicker .catchip:hover,.sports-screen #sportsSubPicker .catchip[style*="background"]{background:rgba(143,255,92,.18)!important;border-color:#8fff5c!important;color:#effff2!important;box-shadow:0 0 12px rgba(143,255,92,.12)}.sports-screen #sportsBody{padding:12px 13px 9px!important;scrollbar-color:rgba(143,255,92,.38) transparent}.sports-screen #sportsBody::-webkit-scrollbar{width:8px}.sports-screen #sportsBody::-webkit-scrollbar-thumb{background:rgba(143,255,92,.32);border:2px solid transparent;border-radius:99px;background-clip:padding-box}.sports-screen .sports-today-head,.sports-screen .sports-scoredeck-head{padding:13px 4px 12px;margin-bottom:10px;border-bottom-color:rgba(169,255,180,.2);background:linear-gradient(90deg,rgba(143,255,92,.09),transparent 72%)}.sports-screen .sports-today-stats span{background:rgba(1,11,6,.42);border-color:rgba(169,255,180,.22)}.sports-screen .sports-today-stats b{color:#a9ffb4}.sports-screen .sports-today-card,.sports-screen .sports-score-grid .score-card,.sports-screen #sportsVideoList .score-card{border-color:rgba(169,255,180,.16);box-shadow:inset 0 1px rgba(255,255,255,.03),0 8px 20px rgba(0,0,0,.12)}.sports-screen .sports-today-card.live,.sports-screen .sports-feed-card.onair{box-shadow:inset 0 1px rgba(255,255,255,.06),0 0 0 1px rgba(255,94,77,.12),0 8px 22px rgba(0,0,0,.2)}.sports-screen #sportsTicker{min-height:30px;padding:0 12px!important;border-top:1px solid rgba(169,255,180,.18);background:rgba(1,8,5,.72);color:#a9ffb4;font:800 9px/30px monospace;letter-spacing:1px}.wx-screen{background:radial-gradient(80% 90% at 82% 0%,rgba(68,133,255,.2),transparent 52%),linear-gradient(160deg,#0b1f5c,#06112d 62%,#081833)!important}.wx-screen .wx-top{padding:6px 8px 7px;border-bottom:1px solid rgba(178,211,255,.22);background:linear-gradient(90deg,rgba(38,83,165,.34),rgba(2,10,31,.14));border-radius:6px}.wx-screen .wx-top::before{content:"WEATHER DESK";margin-right:12px;color:#a8c9ff;font:900 9px/1 monospace;letter-spacing:1.6px}.wx-screen .wx-loc{color:#ffe27a}.wx-screen .wx-upd{color:#b0c8ff}.wx-screen .wx-left,.wx-screen .wx-right{border:1px solid rgba(188,216,255,.18);border-radius:10px;background:linear-gradient(145deg,rgba(9,28,76,.68),rgba(2,9,27,.5));box-shadow:inset 0 1px rgba(255,255,255,.04),0 10px 24px rgba(0,0,0,.12)}.wx-screen .wx-left{padding:clamp(10px,1.3vmin,16px)}.wx-screen .wx-right{padding:clamp(8px,1.1vmin,13px)}.wx-screen .wx-now-main{padding:4px 2px}.wx-screen .wx-temp{color:#ffe27a;text-shadow:0 0 20px rgba(255,214,90,.3),0 2px 2px rgba(0,0,0,.5)}.wx-screen .wx-stats{padding-top:4px}.wx-screen .wx-stat{border-bottom-color:rgba(188,216,255,.15)}.wx-screen .wx-section-label{display:flex;align-items:center;gap:7px;color:#a8c9ff;letter-spacing:2.2px}.wx-screen .wx-section-label::before{content:"";width:6px;height:6px;border-radius:50%;background:#67ff86;box-shadow:0 0 8px rgba(103,255,134,.85)}.wx-screen .wx-radar-wrap{border-color:rgba(188,216,255,.3);border-radius:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.2)}.wx-screen .wx-fcgrid{gap:8px}.wx-screen .wx-hr,.wx-screen .wx-day{background:linear-gradient(145deg,rgba(48,84,153,.32),rgba(4,13,37,.42));border-color:rgba(188,216,255,.2);border-radius:8px}.wx-screen .wx-hr-t,.wx-screen .wx-day-n{color:#a8c9ff}.wx-screen .wx-ticker{border-top-color:rgba(255,215,94,.38);background:rgba(5,12,30,.78);color:#ffe27a}.wx-screen .wx-bug{filter:drop-shadow(0 -3px 9px rgba(0,0,0,.7))}.wx-screen .wx-bug-id,.wx-screen .wx-bug-clock{background:linear-gradient(180deg,#1b4b9d,#0b2350)}#radioPane{background:radial-gradient(80% 70% at 50% 0%,rgba(106,137,104,.34),transparent 62%),linear-gradient(160deg,#26372d,#111c16 58%,#080d0a)!important}.wr-cabinet{border-radius:22px!important;box-shadow:inset 0 0 0 2px #9ba88e,inset 0 0 0 5px #111914,inset 0 -18px 30px rgba(0,0,0,.56),0 16px 34px rgba(0,0,0,.56)!important}.wr-head{padding:0 2px;border-bottom:1px solid rgba(226,217,175,.2);height:8%!important}.wr-brand{color:#f1e5b5!important}.wr-led{width:8px!important;height:8px!important}.wr-now{filter:drop-shadow(0 4px 8px rgba(0,0,0,.42))}.wr-now b{border-color:#d8ba69!important;box-shadow:0 0 15px rgba(255,214,105,.13)!important}.wr-now small{letter-spacing:1.2px!important}.wr-dial{box-shadow:inset 0 0 16px #000,0 5px 12px rgba(0,0,0,.58)!important}.wr-nav{gap:6px!important}.wr-nav button{min-height:28px!important;border-color:#89966e!important;background:linear-gradient(180deg,#344737,#1a271c)!important;color:#e7dfb5!important;border-radius:5px!important;box-shadow:inset 0 1px rgba(255,255,255,.16),0 3px 7px rgba(0,0,0,.28)!important}.wr-nav button:hover,.wr-nav button:focus-visible{border-color:#ffe39a!important;background:#59633f!important;outline:none}.wr-bands{border:1px solid #8d986f!important;box-shadow:inset 0 1px 5px #000,0 3px 8px rgba(0,0,0,.28)!important}.wr-band{border-radius:4px!important}.wr-band.sel{box-shadow:inset 0 2px 3px rgba(0,0,0,.55),0 0 10px rgba(215,167,63,.22)!important}.wr-guide{backdrop-filter:blur(8px);border-color:#c9b66e!important;box-shadow:0 14px 36px #000,inset 0 0 18px rgba(0,0,0,.7)!important}.wr-guide-head{padding:11px 13px!important;background:linear-gradient(90deg,rgba(194,164,72,.15),transparent)}.wr-guide-list button{min-height:44px!important;border-color:#5d735c!important}.wr-guide-list button:hover,.wr-guide-list button:focus-visible{border-color:#ffe39a!important;background:#303f31!important;outline:none}@media(max-width:700px){.sports-screen .sports-toolbar{padding:10px!important}.sports-screen .sports-brand b{font-size:12px}.sports-screen #sportsBody{padding:9px 8px 7px!important}.wx-screen .wx-left,.wx-screen .wx-right{border-radius:7px}.wx-screen .wx-top::before{display:none}.wx-screen .wx-fcgrid{gap:4px}.wr-nav button{min-height:32px!important}.wr-guide{inset:5%!important}.wr-guide-list{grid-template-columns:1fr!important}}@media(prefers-reduced-motion:reduce){.sports-screen *,.wx-screen *,.wr-cabinet *{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 </style>
 <link rel="stylesheet" href="assets/guide-overhaul.css">
-<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.10.0">
-<link rel="stylesheet" href="assets/v6-guide.css?v=7.10.0">
+<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.11.0">
+<link rel="stylesheet" href="assets/v6-guide.css?v=7.11.0">
 <script src="assets/commercial-scheduler.js?v=7.0.0"></script>
 <script src="assets/fast-catalog.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-networks.css?v=7.0.0">
 <script src="assets/weather-networks.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-local.css?v=7.0.0">
 <script src="assets/weather-local.js?v=7.0.0"></script>
-<script src="assets/source-program-policy.js?v=7.10.0"></script>
+<script src="assets/source-program-policy.js?v=7.11.0"></script>
 <script src="assets/peertube-media.js?v=7.0.0"></script>
 </head>
 <body>
@@ -1743,7 +1695,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    treated as fatal, ever, and (2) once the app finishes its first successful boot, later errors are
    logged quietly instead of taking over the screen -- the app clearly isn't "failed to start" if
    it already started. */
-window.__ATV_BUILD="7.10.0-mobile-retro-cable";
+window.__ATV_BUILD="7.11.0-mobile-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -7698,7 +7650,7 @@ function stageIAMediaWarmer(ch,item,pl,onStall,onDecoded){
     }else warmer.stallTimer=setTimeout(function(){
       // Only the episode actually shown as Next gets one extra window.
       // The other slot can refill, and an error still releases immediately.
-      if(iaMediaWarmers[key]===warmer&&powered&&curNum===ch.num&&(ck==="10"||ck==="11")&&
+      if(iaMediaWarmers[key]===warmer&&powered&&curNum===ch.num&&(ck==="10"||ck==="11"||window.RealSignalIAShelf?.movieChannel?.(ck))&&
           typeof tuneIARepair==="function"&&window.RealSignalIAShelf?.extendListedRerun?.(
             ch.num,item,warmer,tuneIARepair.guideOffer,token,curItem?.id)){
         warmer.listedUntil=Date.now()+1800;
@@ -8266,6 +8218,36 @@ function iaReviewedFileAllowed(item, channel) {
     const evidence = [program, item.subject, item.subjects, meta.subject, meta.subjects].filter(Boolean).join(' ');
     if (/\b(?:feature film|training film|industrial film|commercial compilation|color bars|reactions?|podcasts?|fan[ -]?made|tv retrospective|title sequence)\b/i.test(evidence)) return false;
     if (!/\b(?:classic (?:television|tv)|network television|television series|sitcom|situation comedy|(?:television )?variety show|television variety|anthology (?:series|drama)|live television|game show|quiz show|public affairs|newsreel|jack benny|burns and allen|i married joan|four star playhouse|you asked for it|your hit parade|garry moore show|beat the clock|price is right|strike it rich|what['’]s my line|i['’]ve got a secret|to tell the truth|password)\b/i.test(evidence)) return false;
+  }
+  if (/^(?:10[0-9]|11[0-7]|119|120|124|125|13[1-6]|575|70[01])$/.test(station)) {
+    // Search terms like "crime" or "western" also match civic events, games
+    // and geography. Check the selected file as well as cached upload metadata.
+    const meta = item.meta || {};
+    const clean = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+    const program = clean([title, file, source, meta.title, media.sourceTitle].join(' '));
+    const subjects = [item.subject, item.subjects, meta.subject, meta.subjects].join(' ').trim();
+    const tags = clean([subjects, item.collection, meta.collection, item.category, meta.category].join(' '));
+    if (/\b(?:live stream(?:ing)?|livestream(?:ing)?|gameplay|walkthrough|lets play|let s play|book study|bible study|church service|city council meeting|public hearing|(?:hate crime|community|candidate|public|town hall) forum|panel discussion)\b/.test(program)) return false;
+    if (/\b(?:public access tv|community access television|government access (?:tv|channel)|twitch stream|video game playthrough)\b/.test(tags) ||
+        /\b(?:live stream|livestream|let s play)\b/.test(tags) && /\bvideo games?\b/.test(tags)) return false;
+    if (/\b(?:with (?:audio )?commentary by|audio commentary track)\b/.test(program)) return false;
+    if ((station === '102' || station === '108') && /\b(?:version en espanol|dublado)\b/.test(program)) return false;
+    if (station === '108') {
+      // A performer filmography can also include westerns tagged as noir.
+      if (/\bfilmography\b/.test(program) && /\bthey died with their boots on\b/.test(program)) return false;
+      if (/\b(?:body cam footage|police recordings|(?:sandy ?hook|crime scene) archive|documents cams calls)\b/.test(program)) return false;
+      if (/\b(?:slasher|concert footage)\b/.test(tags) && !/\b(?:neo noir|film noir)\b/.test(tags)) return false;
+    }
+    if (station === '102') {
+      if (/\b(?:miniseries|mini series|anime|tv series)\b/.test(tags) || /\bkamui no ken\b/.test(program)) return false;
+      if (/\b(?:western (?:mt|montana|state|county) fair|(?:years of (?:the )?(?:hollywood )?|anos de )western|history of (?:the )?(?:hollywood )?western|america enters the war|stalingrad|world war (?:ii|2|two)|ww ?(?:ii|2)|western (?:europe(?:an)?|germany|hemisphere|civilization))\b/.test(program)) return false;
+      // A populated catalog must carry genre evidence beyond geography.
+      // Thin transfer records still go through the matching full catalog row.
+      if (subjects && !/\b(?:westerns?|cowboys?|cowgirls?|gunslingers?|wild west|old west|john wayne|roy rogers|gene autry|hopalong cassidy|frontier movie|spaghetti western|horse opera)\b/.test(tags + ' ' + program)) return false;
+      if (/\b(?:western (?:front|land|europe|germany|civilization|conference|australia)|war film|war movie|world war (?:ii|2|two)|ww ?(?:ii|2)|documentary)\b/.test(tags) &&
+          !/\b(?:(?:spaghetti|neo|revisionist) western|western (?:film|movie|feature)|cowboys?|gunslinger|wild west)\b/.test(tags + ' ' + program)) return false;
+    }
   }
   if (station === '108') {
     if (source.toLowerCase() === 'razor-fist-arcade-fallen-aces') return false;
@@ -9428,7 +9410,7 @@ function guidePlaybackSnapshot(ch,viewing){
         queue=iaPilotBuffered(ch,slotFor(ch,0,{preview:true}));
         var handoff=tuneIARepair.guideHandoff;
         if(handoff?.token===token&&handoff.channel===ch.num)queue.unshift(handoff.item);
-        if(current&&(ch.num===10||ch.num===11)&&handoff?.token!==token){
+        if(current&&(ch.num===10||ch.num===11||window.RealSignalIAShelf.movieChannel?.(ch.num))&&handoff?.token!==token){
           // Only a rendered guide row makes a promise. Keep it across close + Next
           // while the transfer is valid, even if another request overtakes it.
           var offer=tuneIARepair.guideOffer, slNext=slotFor(ch,0,{preview:true});
@@ -9648,7 +9630,9 @@ function guideRefreshTicker(){
    ===================================================================== */
 function setSig(s,l){led.className="led "+(s||"");sigText.textContent=l;}
 var rsSetSig=setSig;setSig=function(s,l){return rsSetSig(s,String(l||"").replace(/^WARMING UP$/i,"TUNING"));};
-function showOv(big,standby,sub){ov.classList.remove("hide");ovBig.textContent=big;
+function showOv(big,standby,sub){ov.classList.remove("hide");
+  if(window.RealSignalWatchingShell?.tuning?.(big,standby))return;
+  ovBig.textContent=big;
   ovStandby.style.display=standby?"block":"none";if(standby)ovStandby.textContent=standby;ovSub.textContent=sub||"";}
 function hideOv(){ov.classList.add("hide");}
 function clearScreen(keepMedia,keepYouTube,keepOK){if(!keepMedia){
@@ -10275,7 +10259,7 @@ async function tuneNum(n,requestedProgramId,sourceRecovery,castResume){
   bug.textContent=(isFav(n)?"★ ":"")+"CH "+n; bug.classList.add("hide"); lower.classList.add("fade");
   volHint.classList.remove("show");
   setSig("tuning","TUNING"); sfxStatic();
-  try{ var fxs=document.getElementById("fxStatic"); if(fxs){ fxs.classList.remove("burst"); void fxs.offsetWidth; fxs.classList.add("burst"); } }catch(e){}
+  try{ var fxs=document.getElementById("fxStatic"); if(fxs&&!document.documentElement.classList.contains("rs-guide-preview")){ fxs.classList.remove("burst"); void fxs.offsetWidth; fxs.classList.add("burst"); } }catch(e){}
   const holdPicture=!!(!sl.source&&curVideo&&curVideo.tagName==="VIDEO"&&!curVideo.paused&&curVideo.parentNode===screenArea);
   if(changedChannel&&!holdPicture){ // Keep the outgoing picture up while the new station resolves.
     var identLine=(CATNAME[ch.cat]||"")+" \u00b7 "+sl.show;
@@ -10315,7 +10299,7 @@ async function tuneNum(n,requestedProgramId,sourceRecovery,castResume){
 
 
 
-  if(requestedProgramId&&(ch.num===10||ch.num===11)&&iaRepairEnabled(ch))
+  if(requestedProgramId&&(ch.num===10||ch.num===11||window.RealSignalIAShelf?.movieChannel?.(ch.num))&&iaRepairEnabled(ch))
     return tuneIARepair(ch,sl,my,requestedProgramId);
   return tuneIA(ch,sl,my);
 }
@@ -10423,7 +10407,7 @@ async function preloadNext(ch,sl,my,openingId,watchBackup){
       var candidates=new Map(),decoded=iaPilotBuffered(ch,sl);
       // One decoded episode can be consumed now. Prepare up to two successors
       // behind it without putting another download on the initial tune.
-      var limit=rolling&&decoded.length&&!document.hidden?3:2;
+      var limit=rolling&&decoded.length&&!document.hidden&&!window.RealSignalIAShelf.movieChannel?.(ch.num)?3:2;
       decoded.concat(shelf.rows(key)).forEach(function(row){
         var warmKey=iaMediaWarmKey(ch,row);
         if(candidates.size<limit&&row.identifier!==openingId&&!stalled?.has(warmKey)&&(!readyBackup||!iaWarmDeferred(ch,row)))candidates.set(warmKey,row);
@@ -16287,7 +16271,7 @@ async function playBumper(ch,sl,my){
 async function skipOne(){ if(!powered){quickBanner("TURN THE TV ON FIRST");return;}if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()&&typeof window.__rsCastCommand==="function")window.__rsCastCommand("NEXT");
   var sc=byNum(curNum);
   if(iaRepairEnabled(sc)){
-    const nextId=(sc.num===10||sc.num===11)&&curItem&&!curItem.isAd?guidePlaybackSnapshot(sc).next?.id:null;
+    const nextId=(sc.num===10||sc.num===11||window.RealSignalIAShelf?.movieChannel?.(sc.num))&&curItem&&!curItem.isAd?guidePlaybackSnapshot(sc).next?.id:null;
     if(curItem&&!curItem.isAd)iaRepairEvent(sc,curItem,"skipped");
     adQueue=0;fastTuneDrop(sc.num);resetProgress();tuneNum(curNum,nextId);return;
   }
@@ -16692,80 +16676,11 @@ function fadeOutCurrent(){ return new Promise(function(res){
   setTimeout(res,300);
 }); }
 
-/* The menu holds viewing actions. The dock owns tuning, guide, volume and Cast. */
-const OSD_ITEMS=[
-  {label:"Info",act:toggleInfo,modern:true},
-  {label:"Cast",act:()=>window.__rsCastRequest?.(),modern:true,standby:true},
-  {label:"Volume down",act:()=>setVol(-0.1),val:()=>Math.round(vol*100)+"%",modern:true},
-  {label:"Volume up",act:()=>setVol(0.1),val:()=>Math.round(vol*100)+"%",modern:true},
-  {label:"Mute",act:toggleMute,val:()=>muted?"On":"Off",modern:true},
-  {label:"Fullscreen",act:toggleFullscreen},
-  {label:"Screen fit",act:toggleAspect,val:()=>aspectFill?"Fill":"Fit"},
-  {label:"Picture-in-picture",act:togglePip,show:()=>!!document.pictureInPictureEnabled},
-  {label:"Captions",act:toggleCC,val:()=>ccOn?"On":"Off",show:()=>!!curItem?.hasCC},
-  {label:"Sleep timer",act:cycleSleep,val:()=>sleepMin?sleepMin+" min":"Off"},
-  {label:"Program source",act:openSource,show:()=>!!curItem?.id||!!curItem?.url},
-  {label:"Banish program",act:banishCurrent,show:()=>!!curItem?.id&&!byNum(curNum)?.source},
-  {label:"Settings",act:toggleSettings,standby:true},
-  {label:"Controls and shortcuts",act:toggleHelp,standby:true}
-];
-var osdOpener=null;
+/* The shared viewer menu owns actions, focus and keyboard navigation. */
 function osdOpen(){return $("osdMenu")?.classList.contains("hide")===false;}
-function closeOsd(){
-  if(!osdOpen())return;
-  $("osdMenu").classList.add("hide");
-  if(osdOpener?.isConnected)osdOpener.focus({preventScroll:true});
-  osdOpener=null;
-}
-function openOsd(){
-  var menu=$("osdMenu");
-  if(!menu)return;
-  osdOpener=document.activeElement;
-  var close=document.createElement("button");
-  close.type="button";close.className="osd-x";close.textContent="Close";
-  close.addEventListener("click",closeOsd);
-  var header=document.createElement("div");
-  header.className="osd-h";header.textContent="Menu";header.append(close);
-  var list=document.createElement("div");list.className="osd-list";
-  function updateValues(){
-    for(var button of list.querySelectorAll("button[data-menu-action]")){
-      var item=OSD_ITEMS[Number(button.dataset.menuAction)];
-      button.textContent=item.val?item.label+" · "+item.val():item.label;
-    }
-  }
-  var modern=document.documentElement.classList.contains("rs-guide-preview");
-  if(modern&&powered)window.RealSignalWatchingShell?.volumeControls?.(list);
-  for(var item of OSD_ITEMS){
-    if(modern&&(item.act===toggleMute||item.label==="Volume down"||item.label==="Volume up"))continue;
-    if((item.modern&&!modern)||(!powered&&!item.standby)||(item.show&&!item.show()))continue;
-    const action=item, button=document.createElement("button");
-    button.type="button";button.className="osd-item";
-    button.dataset.menuAction=String(OSD_ITEMS.indexOf(action));
-    button.addEventListener("click",function(){
-      if(!action.val)closeOsd();
-      action.act();
-      if(action.val)updateValues();
-    });
-    list.append(button);
-  }
-  updateValues();
-  menu.replaceChildren(header,list);
-  menu.classList.remove("hide");
-  (list.querySelector("button")||close).focus({preventScroll:true});
-}
-function toggleOsd(){if(osdOpen())closeOsd();else openOsd();}
-function osdKey(event){
-  if(event.key==="Escape"||event.key.toLowerCase()==="n"){
-    event.preventDefault();closeOsd();return;
-  }
-  var menu=$("osdMenu"),buttons=Array.from(menu.querySelectorAll("button"));
-  var at=buttons.indexOf(document.activeElement);
-  if(event.key==="ArrowUp"||event.key==="ArrowDown"||event.key==="Tab"){
-    event.preventDefault();
-    var delta=event.key==="ArrowUp"||event.shiftKey?-1:1;
-    buttons[(at+delta+buttons.length)%buttons.length].focus();
-  }
-}
+function closeOsd(){window.RealSignalMenu?.close();}
+function toggleOsd(){if(osdOpen())closeOsd();else window.RealSignalMenu?.open();}
+function osdKey(event){window.RealSignalMenu?.key(event);}
 
 wire("rMenu",toggleOsd); wire("rInfo",toggleInfo);
 wire("rSkip",skipOne);
@@ -17277,14 +17192,14 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
   };
 })();
 </script>
-<script src="assets/verified-guide-client.js?v=7.10.0"></script>
-<script src="assets/guide-overhaul.js?v=7.10.0"></script>
-<script src="assets/playback-audit.js?v=7.10.0"></script>
-<script src="assets/release2-runtime.js?v=7.10.0"></script>
+<script src="assets/verified-guide-client.js?v=7.11.0"></script>
+<script src="assets/guide-overhaul.js?v=7.11.0"></script>
+<script src="assets/playback-audit.js?v=7.11.0"></script>
+<script src="assets/release2-runtime.js?v=7.11.0"></script>
 <script src="assets/release31-runtime.js?v=7.2.3"></script>
 <script src="assets/guide-contract.js?v=7.6.82"></script>
-<script src="assets/guide-contract-client.js?v=7.10.0"></script>
-<script src="assets/v6-watching-shell.js?v=7.10.0"></script>
-<script src="assets/v6-guide.js?v=7.10.0"></script>
+<script src="assets/guide-contract-client.js?v=7.11.0"></script>
+<script src="assets/v6-watching-shell.js?v=7.11.0"></script>
+<script src="assets/v6-guide.js?v=7.11.0"></script>
 </body>
 </html>

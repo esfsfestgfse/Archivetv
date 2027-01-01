@@ -586,3 +586,15 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
     }
   });
 }
+
+test('the compact guide suppresses an identical alternative, never an actual reserved Next', () => {
+  const h = harness('');
+  h.snapshots[226].available = { title: 'Earth and the Ocean', alternative: { title: 'Earth and the Ocean' } };
+  h.snapshots[150].next = { title: h.snapshots[150].current.title };
+  h.context.openGuide();
+  assert.equal(h.ids.get('rsV6GuideNext-226').textContent, '—');
+  assert.equal(h.ids.get('rsV6GuideNext-150').textContent, h.snapshots[150].current.title);
+  h.snapshots[226].available.alternative.title = 'Deep Sea';
+  h.tick();
+  assert.equal(h.ids.get('rsV6GuideNext-226').textContent, 'Deep Sea');
+});

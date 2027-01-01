@@ -212,7 +212,7 @@ test('mobile cache stays in scope, keeps unrelated caches and bounds build and t
   for(const path of ['../assets/app.js','api/v3/health','clip.mp4','https://example.net/assets/app.js'])assert.equal(await visit(path),undefined);
   assert.equal(await visit('assets/foo.js',{method:'POST'}),undefined);
   for(const channel of [11,10,150,624])await visit('the_dial_mobile.html?channel='+channel);
-  await visit('assets/v6-guide.js?v=7.10.0');
+  await visit('assets/v6-guide.js?v=7.11.0');
   assert.equal(writes.size,2);
   mode=503; assert.equal((await visit('the_dial_mobile.html')).status,503);
   mode=0; assert.equal(await (await visit('the_dial_mobile.html?channel=705')).text(),'response-200');

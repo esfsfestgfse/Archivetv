@@ -49,8 +49,11 @@
       ? new Date(program.startsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   }
   function programs(s) {
-    return { first: s.available || s.current || s.starting || s.next || null,
-      second: s.available ? s.available.alternative : s.current || s.starting ? s.next : s.later,
+    const first = s.available || s.current || s.starting || s.next || null;
+    let second = s.available ? s.available.alternative : s.current || s.starting ? s.next : s.later;
+    // A duplicate preview adds no information. Never suppress an actual Next reservation.
+    if (s.available && second && first.title === second.title) second = null;
+    return { first, second,
       label: s.available ? 'Available' : s.live ? 'Live' : s.current ? (s.current.isAd ? 'Commercial break' : 'Playing') : s.starting ? 'Starting' : 'Coming up' };
   }
   function updateRow(row, s) {
@@ -79,7 +82,8 @@
     put(row.next, p.second ? p.second.title : preview ? '—' : s.live ? 'Program information unavailable' : 'Next program pending');
     if (row.meta) {
       var meta = [p.label, runtime(p.first)].filter(Boolean).join(' · ');
-      if (preview && !p.first) meta = '';
+      if (preview && s.available) meta = runtime(p.first) || p.label;
+      else if (preview && !p.first) meta = '';
       else if (preview && s.current && s.remainingSeconds > 0) meta = runtime({ durationSeconds: s.remainingSeconds }) + ' left';
       put(row.meta, meta);
     }
@@ -137,6 +141,7 @@
     put(refs.rsV6GuideDescription, entry ? entry.description || entry.categoryLabel : 'Search or choose a category to browse.');
     var s = entry ? currentSnapshot || (preview && entry.number === tuned ? active : snapshot(entry.number)) : {}, p = programs(s);
     put(refs.rsV6GuideProgram, p.first ? p.first.title : preview && entry ? entry.name : 'Program information pending');
+    if (preview) refs.rsV6GuideProgram.classList.toggle("rsg-long", refs.rsV6GuideProgram.textContent.length > 38);
     put(refs.rsV6GuideRuntime, [preview && !p.first ? (s.state === 'standby' ? 'Standby' : 'Program details pending') : p.label, preview && p.first && p.first.year, runtime(p.first), p.first && p.first.provider].filter(Boolean).join(' · '));
     refs.rsV6GuideFollowing.hidden = preview && !p.second;
     put(refs.rsV6GuideFollowing, p.second ? [s.available ? 'Also available' : 'Next', airTime(p.second), p.second.title, runtime(p.second), p.second.preparing ? 'Preparing' : ''].filter(Boolean).join(' · ') : s.live ? 'Program information unavailable' : 'Next program pending');
@@ -242,7 +247,7 @@
     expanded = !expanded;
     document.documentElement.classList.toggle('rs-guide-expanded', expanded);
     refs.rsGuideLayout.setAttribute('aria-pressed', expanded);
-    put(refs.rsGuideLayout, expanded ? 'Sidecar' : 'Expand');
+    put(refs.rsGuideLayout, expanded ? 'Compact' : 'Expand');
     if (first) list.scrollTop += rowRefs[first.number].host.getBoundingClientRect().top - list.getBoundingClientRect().top;
     if (keepSelection) revealSelection();
     refresh();
@@ -301,7 +306,7 @@
       var layout = button('rsGuideLayout', 'Expand', header, toggleLayout);
       layout.setAttribute('aria-label', 'Expanded guide');
       layout.setAttribute('aria-pressed', 'false');
-      layout.title = 'Switch between Sidecar and expanded guide (E)';
+      layout.title = 'Switch between compact and expanded guide (E)';
     } else el('span', 'rsV6GuideCount', '', header, 'rsg-count');
     button('rsV6GuideClose', preview ? '×' : 'Close ✕', header, close).setAttribute('aria-label', 'Close guide');
     var toolbar = el('div', '', '', panel, 'rsg-toolbar');
@@ -391,10 +396,15 @@
     if (!opened || scrollFrame !== null) return;
     scrollFrame = requestAnimationFrame(function () { scrollFrame = null; refresh(); });
   }
-  function revealSelection() {
+  function revealSelection(center) {
     if (!opened || !preview || !rowRefs[selected]) return;
     var box = list.getBoundingClientRect(), row = rowRefs[selected].host.getBoundingClientRect();
-    if (row.top < box.top || row.bottom > box.bottom) rowRefs[selected].host.scrollIntoView({ block: 'center' });
+    if (!center && row.top >= box.top && row.bottom <= box.bottom) return;
+    // Center in whole rows so opening the guide never slices the first channel.
+    if (row.height > 0 && box.height > 0) {
+      const above = Math.max(0, Math.floor((box.height / row.height - 1) / 2));
+      list.scrollTop += Math.round(row.top - box.top - above * row.height);
+    }
   }
   if (window.addEventListener) window.addEventListener('resize', function () {
     if (opened) requestAnimationFrame(function () { revealSelection(); schedulePaint(); });
@@ -416,8 +426,7 @@
     }
     if (selected == null) { var current = preview ? active : api.snapshot(); selected = current.channel && current.channel.number; }
     render(); list.scrollTop = scroll;
-    if (preview && !focusId && rowRefs[selected]) rowRefs[selected].host.scrollIntoView({ block: 'center' });
-    if (focusId) revealSelection();
+    revealSelection(!focusId);
     refresh(preview ? active : null);
     var restore = refs[focusId];
     var initial = preview && rowRefs[selected] ? rowRefs[selected].button : refs.rsV6GuideSearch;

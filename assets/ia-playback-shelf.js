@@ -84,8 +84,8 @@
       var value = state(key);
       if (value.inflight) return value.inflight;
       var sustainedRefill = wholeLineup && ['119', '122', '127', '129', '134', '202', '205', '208'].includes(String(key));
-      var classic = String(key) === '10' && typeof iaReviewedFileAllowed === 'function';
-      var sessionRefill = value.items.length > 0 || sustainedRefill && value.established === true || classic && !!value.excluded?.size;
+      var reviewed = (String(key) === '10' || movieChannel(key)) && typeof iaReviewedFileAllowed === 'function';
+      var sessionRefill = value.items.length > 0 || sustainedRefill && value.established === true || reviewed && !!value.excluded?.size;
       var overlap = wholeLineup && sessionRefill && (['2', '3', '10', '502'].includes(String(key)) || reviewedBroadcastChannel(key));
       var revision;
       value.inflight = waitForReports(value, overlap).then(function () {
@@ -94,11 +94,11 @@
         var request = { channel: String(key), count: count, iaRepair: true, sessionRefill: sessionRefill };
         if (overlap) request.pendingPlaybackIds = pendingPlaybackIds(value);
         if (tracksFallbackHistory(key) && (reviewedBroadcastChannel(key) || ['10','11'].includes(String(key)))) request.viewerRecentIds = options.viewerRecentIds?.(key) || [];
-        if (!classic) return options.queue(Object.assign({}, body, request));
+        if (!reviewed) return options.queue(Object.assign({}, body, request));
         // A stale queue may keep sending the same non-programs in every
         // reservation. Defer those IDs on refill without recording a view.
         const excluded = value.excluded || (value.excluded = new Set());
-        async function fetchReruns(retry) {
+        async function fetchReviewed(retry) {
           const packet = Object.assign({}, body, request);
           if (excluded.size) {
             packet.sessionRefill = true;
@@ -112,10 +112,10 @@
             if (excluded.size > 16) excluded.delete(excluded.values().next().value);
             return false;
           });
-          if (!retry && payload.items?.length && !accepted.length && excluded.size) return fetchReruns(true);
+          if (!retry && payload.items?.length && !accepted.length && excluded.size) return fetchReviewed(true);
           return { ...payload, items: accepted };
         }
-        return fetchReruns(false);
+        return fetchReviewed(false);
       }).then(async function (payload) {
         if (overlap) flush(value).catch(function () {});
         else await flush(value);
@@ -161,7 +161,7 @@
     var route = archiveUrlParts(url);
     // Some Classic Rerun reservations name the parent, with the exact file
     // stored separately. Keep the original reservation ID for acknowledgements.
-    if (separator < 0 && String(channel) === '10') {
+    if (separator < 0 && (String(channel) === '10' || movieChannel(channel))) {
       var media = item.media || item;
       return route && media.sourceIdentifier === identifier && route.source === identifier &&
         media.fileName === route.file ? route : null;
@@ -290,10 +290,13 @@
       ['150', '502', '929'].includes(String(channel));
   }
   function reviewedBroadcastChannel(channel) { return ['14', '15', '17', '18', '19', '20', '57', '60', '61', '62', '63', '65', '68', '69', '70', '71', '72', '73', '74', '75', '76', '79', '81', '82', '119', '122', '127', '129', '134', '202', '205', '208', '227', '234', '241', '251'].includes(String(channel)); }
-  // The rerun pilot may use extra reservations only after a program starts.
-  // Keep the cold path unchanged and respect reduced-data connections.
+  // Keep membership in sync with archiveMovieChannel in ia_movie_programs.js.
+  function movieChannel(channel) {
+    return /^(?:10[0-9]|11[0-7]|119|120|124|125|13[1-6]|575|70[01])$/.test(String(channel));
+  }
+  // Reserve in the background only after playback starts. Respect reduced data.
   function rerunRefill(channel) {
-    return ['10','11'].includes(String(channel)) && enabledForChannel(channel) &&
+    return (['10','11'].includes(String(channel)) || movieChannel(channel)) && enabledForChannel(channel) &&
       !(typeof navigator !== 'undefined' && navigator.connection?.saveData);
   }
   // Guide and Next consult the same live transfer. A URL alone never qualifies.
@@ -313,8 +316,11 @@
       var held = offeredId === item.identifier && warm.listedUntil > Date.now();
       if (el.networkState !== 2 || !(warm.receiving || (warm.requested || held) && el.currentSrc)) return false;
     }
-    var age = Date.now() - Number(media?.verifiedAt);
-    return media?.verification === 'transport' && age >= 0 && age < 86400_000 &&
+    // D1 catalog responses carry both fields together on the record.
+    // Use only one proof, and still require a live request for the exact file.
+    var proof = movieChannel(channel) && !media?.verification && !media?.verifiedAt ? item : media;
+    var age = Date.now() - Number(proof?.verifiedAt);
+    return proof?.verification === 'transport' && age >= (movieChannel(channel) ? -60000 : 0) && age < 86400_000 &&
       media.type === 'video' && Number(media.width) > Number(media.height) && Number(media.height) > 0 &&
       Number(media.runtime) > 0 && !!archiveRoute(item, el.currentSrc || el.src, channel);
   }
@@ -339,11 +345,11 @@
   // Capture this at the click. Retuning can clear the prior player before
   // it gets to select the file, or another download may finish in between.
   function rerunReservation(channel, id, rows) {
-    if (!id || !['10','11'].includes(String(channel))) return null;
+    if (!id || (!['10','11'].includes(String(channel)) && !movieChannel(channel))) return null;
     return rows.find(row => row.identifier === id && row.media?.type === 'video') || null;
   }
   function readyBackup(channel) {
-    if (['2', '3', '10', '108', '502'].includes(String(channel)) || reviewedBroadcastChannel(channel)) {
+    if (['2', '3', '10', '502'].includes(String(channel)) || movieChannel(channel) || reviewedBroadcastChannel(channel)) {
       return enabled && (wholeLineup || optIn === '1' || promoted.includes(String(channel))) && query.get('castReceiver') !== '1';
     }
     return false;
@@ -416,7 +422,7 @@
   window.RealSignalIAShelf = {
     enabled: enabled, fullRollout: wholeLineup, enabledForChannel: enabledForChannel, beginTune: beginTune, fallbackForChannel: fallbackForChannel, create: create, lifecycle: lifecycle, sameFileAlternate: sameFileAlternate,
     nativeMediaURL: nativeMediaURL, identityPilot: identityPilot, tracksFallbackHistory: tracksFallbackHistory, repeatInIdentityFallback: repeatInIdentityFallback, resolvedFileIdentity: resolvedFileIdentity, readyBackup: readyBackup, rerunRefill: rerunRefill, extendListedRerun: extendListedRerun, loadingRerun: loadingRerun, rerunReservation: rerunReservation,
-    tracksRoutes: tracksRoutes, rankedMedia: rankedMedia, recordRoute: recordRoute, warmMirror: warmMirror,
+    movieChannel: movieChannel, tracksRoutes: tracksRoutes, rankedMedia: rankedMedia, recordRoute: recordRoute, warmMirror: warmMirror,
     queue: function (body) {
       var prepared = query.get('iaPrepared');
       var preparedStart = prepared !== '0' && (wholeLineup || (prepared === '1' && ['10', '53', '150'].includes(String(body.channel))));

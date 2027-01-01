@@ -1,3 +1,84 @@
+/* Desktop, phone and rollback layouts use the same action list. Resolve the
+   app's globals on open so the current wrappers own playback and casting. */
+window.RealSignalMenu = (function () {
+  let opener;
+  function close() {
+    if (!osdOpen()) return;
+    $('osdMenu').classList.add('hide');
+    if (opener?.isConnected) opener.focus({preventScroll:true});
+    opener = null;
+  }
+  function open() {
+    const menu = $('osdMenu');
+    if (!menu) return;
+    opener = document.activeElement;
+    const modern = document.documentElement.classList.contains('rs-guide-preview');
+    const items = [
+      {label:modern?"Program info":"Info",act:toggleInfo,modern:true},
+      {label:"Cast",act:()=>window.__rsCastRequest?.(),modern:true,standby:true},
+      {label:"Volume down",remote:true,act:()=>setVol(-0.1),val:()=>Math.round(vol*100)+"%",modern:true},
+      {label:"Volume up",remote:true,act:()=>setVol(0.1),val:()=>Math.round(vol*100)+"%",modern:true},
+      {label:"Mute",remote:true,act:toggleMute,val:()=>muted?"On":"Off",modern:true},
+      {label:"Fullscreen",act:toggleFullscreen},
+      {label:"Screen fit",act:toggleAspect,val:()=>aspectFill?"Fill":"Fit"},
+      {label:"Picture-in-picture",act:togglePip,show:()=>!!document.pictureInPictureEnabled},
+      {label:"Captions",act:toggleCC,val:()=>ccOn?"On":"Off",show:()=>!!curItem?.hasCC},
+      {label:"Sleep timer",act:cycleSleep,val:()=>sleepMin?sleepMin+" min":"Off"},
+      {label:"Program source",act:openSource,show:()=>!!curItem?.id||!!curItem?.url},
+      {label:modern?"Hide this program":"Banish program",act:banishCurrent,show:()=>!!curItem?.id&&!byNum(curNum)?.source},
+      {label:"Settings",act:toggleSettings,standby:true},
+      {label:"Controls and shortcuts",act:toggleHelp,standby:true}
+    ];
+    const header = document.createElement('div');
+    header.className = 'osd-h';
+    header.textContent = 'Menu';
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'osd-x';
+    dismiss.textContent = 'Close';
+    dismiss.addEventListener('click', close);
+    header.append(dismiss);
+    const list = document.createElement('div');
+    list.className = 'osd-list';
+    if (modern && powered) window.RealSignalWatchingShell.volumeControls(list);
+    for (const [index, item] of items.entries()) {
+      if ((modern && item.remote) || (!modern && item.modern) || (!powered && !item.standby) || (item.show && !item.show())) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'osd-item';
+      button.dataset.menuAction = index;
+      button.textContent = item.label;
+      let value;
+      if (item.val) {
+        value = document.createElement('span');
+        value.textContent = item.val();
+        button.append(value);
+      }
+      button.addEventListener('click', () => {
+        if (!value) close();
+        item.act();
+        if (value) value.textContent = item.val();
+      });
+      list.append(button);
+    }
+    menu.replaceChildren(header, list);
+    menu.classList.remove('hide');
+    (list.querySelector('button') || dismiss).focus({preventScroll:true});
+  }
+  function key(event) {
+    if (event.key === 'Escape' || event.key.toLowerCase() === 'n') {
+      event.preventDefault(); close(); return;
+    }
+    if (!['ArrowUp','ArrowDown','Tab'].includes(event.key)) return;
+    event.preventDefault();
+    const buttons = Array.from($('osdMenu').querySelectorAll('button'));
+    const at = buttons.indexOf(document.activeElement);
+    const delta = event.key === 'ArrowUp' || event.shiftKey ? -1 : 1;
+    buttons[(at + delta + buttons.length) % buttons.length].focus();
+  }
+  return { open, close, key };
+})();
+
 /* Default V6 presentation. Existing playback/rotation retain ownership; v6=0 rolls back UI. */
 (function () {
   var api = window.RealSignalPresentation;
@@ -32,7 +113,7 @@
     if (!dock || dock.hidden) return;
     dock.classList.remove('is-idle');
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(function () { if (!keepAwake()) dock.classList.add('is-idle'); }, 4500);
+    idleTimer = setTimeout(function () { if (!keepAwake()) dock.classList.add('is-idle'); }, preview ? 3000 : 4500);
   }
   function button(id, label, name, value, parent, aria) {
     var el = element('button', 'rsV6' + id, label, parent);
@@ -72,13 +153,25 @@
     refs.rsSound.setAttribute('aria-label', quiet ? 'Turn sound on' : 'Mute sound');
     refs.rsSound.setAttribute('aria-pressed', !!quiet);
   }
-  let waiting;
+  let waiting, clockMinute;
   function blocked(video, id) {
     if (!preview || !api.enabled || !dock) return;
     waiting = { video, id };
     refs.rsPlay.textContent = 'Play';
     refs.rsPlay.hidden = false;
     wake();
+  }
+  function tuning(big, prompt) {
+    const pending = big === "YOU'RE WATCHING" || big === 'TUNING…' || big === 'LOADING PROGRAM' ||
+      prompt === 'FINDING NEXT PROGRAM' || prompt === 'BUILDING QUEUE';
+    const station = preview && api.enabled && pending && byNum(curNum);
+    ov.classList.toggle('rs-tuning', !!station);
+    if (!station) return false;
+    ovBig.textContent = 'CH ' + String(station.num).padStart(2, '0');
+    ovStandby.style.display = 'block';
+    ovStandby.textContent = canonicalChannelLabel(station);
+    ovSub.textContent = 'Tuning';
+    return true;
   }
   function mount() {
     dock = element('section', 'rsV6Dock', '', document.body);
@@ -93,7 +186,7 @@
     element('small', '', 'CHANNEL', dial);
     element('strong', 'rsV6Channel', '—', dial);
     var copy = element('div', 'rsV6Copy', '', readout);
-    element('div', 'rsV6Brand', 'REALSIGNAL / RETRO CABLE', copy);
+    if (!preview) element('div', 'rsV6Brand', 'REALSIGNAL / RETRO CABLE', copy);
     element('div', 'rsV6Title', 'Television is off', copy);
     element('div', 'rsV6Status', 'STANDBY', copy);
     if (preview) {
@@ -119,7 +212,7 @@
     element('div', 'rsV6Date', '', clock);
     var controls = element('nav', 'rsV6Controls', '', dock);
     controls.setAttribute('aria-label', 'Playback controls');
-    button('Power', preview ? 'Power' : '⏻ Power', 'power', null, controls);
+    button('Power', preview ? 'Power' : '⏻ Power', 'power', null, controls, 'Power').title = 'Power';
     button('ChDown', 'CH −', 'channel-step', -1, controls, 'Previous channel');
     button('ChUp', 'CH +', 'channel-step', 1, controls, 'Next channel');
     button('Guide', 'Guide', 'guide-open', null, controls);
@@ -132,7 +225,7 @@
       button('Mute', 'Mute', 'mute', null, controls);
       button('Cast', 'Cast', 'cast', null, controls, 'Cast RealSignal to a television');
     }
-    document.addEventListener('pointermove', wake);
+    document.addEventListener('pointermove', wake, { passive: true });
     document.addEventListener('pointerdown', wake);
     document.addEventListener('keydown', wake);
     document.addEventListener('focusin', wake);
@@ -163,11 +256,21 @@
     }
     if (preview) root.classList.toggle('rs-watch-video', state.state === 'playing' && !!document.getElementById('screenArea')?.querySelector?.('video,iframe'));
     text('rsV6Channel', state.state === 'standby' ? '—' : String(state.channel && state.channel.number || '—'));
-    text('rsV6Title', state.current ? state.current.title : state.state === 'standby' ? 'Press Power to start watching' : state.channel ? state.channel.name : 'Select a channel');
-    text('rsV6Status', state.state === 'standby' ? 'STANDBY' : [state.state.toUpperCase(), state.channel && state.channel.name].filter(Boolean).join(' · '));
-    var now = new Date();
-    text('rsV6Time', typeof fmtClock === 'function' ? fmtClock(now) : now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toUpperCase());
-    text('rsV6Date', now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase());
+    const title = state.current ? state.current.title : state.state === 'standby' ? 'Press Power to start watching' : state.channel?.name || 'Select a channel';
+    if (refs.rsV6Title.textContent !== title) {
+      text('rsV6Title', title);
+      refs.rsV6Title.title = title;
+    }
+    const station = state.channel?.name;
+    const label = preview && state.state === 'pending' ? 'TUNING' : state.state.toUpperCase();
+    const duplicate = preview && (!state.current || state.current.title === station);
+    text('rsV6Status', state.state === 'standby' ? 'STANDBY' : [label, !duplicate && station].filter(Boolean).join(' · '));
+    const now = new Date(), minute = Math.floor(now.getTime() / 60000) + ':' + (typeof clk24 !== 'undefined' && clk24);
+    if (clockMinute !== minute) {
+      clockMinute = minute;
+      text('rsV6Time', typeof fmtClock === 'function' ? fmtClock(now) : now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toUpperCase());
+      text('rsV6Date', now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase());
+    }
     refs.rsV6Power.setAttribute('aria-pressed', state.state !== 'standby');
     if (refs.rsV6Mute) refs.rsV6Mute.setAttribute('aria-pressed', typeof muted !== 'undefined' && !!muted);
     var guideOpen = !!visiblePanel('gwrap');
@@ -185,7 +288,7 @@
       refresh();
     });
   }
-  window.RealSignalWatchingShell = { refresh, scheduleRefresh, volumeControls, blocked };
+  window.RealSignalWatchingShell = { refresh, scheduleRefresh, volumeControls, blocked, tuning };
   refresh();
   wake();
   setInterval(refresh, 1000);

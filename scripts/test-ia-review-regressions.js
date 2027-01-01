@@ -8,6 +8,50 @@ const root = path.join(__dirname, '..');
 const { rotationContext } = require('./ia-storage-test-helper');
 const modules = Promise.all(['realsignal_api_v2_worker.js', 'ia_file_contract.js'].map(file => import(pathToFileURL(path.join(root, file)))));
 let fixtureId = 0;
+test('API, relay and browser builds apply the same film checks', () => {
+  function policy(file) {
+    const src = fs.readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n');
+    const label = src.indexOf('// Search terms like "crime"');
+    assert.ok(label > 0, file);
+    return src.slice(src.lastIndexOf('  if (', label), src.indexOf("\n  if (station === '108')",label));
+  }
+  const expected = policy('ia_file_contract.js');
+  for (const file of ['the_dial_desktop.html','the_dial_mobile.html','afterglow_ais_relay_worker.js'])
+    assert.equal(policy(file),expected,file);
+});
+
+test('IA feature films reject civic, gaming, retrospective and war keyword collisions in fresh and saved rows', async () => {
+  const [, { iaReviewedFileAllowed, qualifyIaFileRecord }] = await modules;
+  for (const [channel, title, subject] of [
+    [102, '10 Medieval Western European Monasteries', 'Schwerpunkt'],
+    [102, 'From Eastern Germany to Western Germany', 'politics'],
+    [108, 'The Complete Sandyhook Archive (Videos, Documents, Calls)', 'crime'],
+    [102, 'America Enters The War (1942)', 'Western Front, War Film'],
+    [102, 'Stalingrad Part One WAR FILM', 'western'],
+    [102, '10700 input western mt fair #2', 'Montana'],
+    [102, '100 Años De Western En Hollywood (TVE2)', 'western'],
+    [102, '100 Years Of The Hollywood Western - Gene Hackman', 'western'],
+    [102, 'KZXcellent Livestream: Two Games of Super Mario Party', 'Western Land'],
+    [102, 'The Road To Our Church Book Study', 'western civilization'],
+    [102, 'Western Waters', 'Public Access TV, Community Media'],
+    [102, 'Centennial (1978)', 'Western,miniseries'],
+    [102, 'Clearing German Minefields', 'WW2,Western Front'],
+    [108, '01/26/12 Hate Crime Forum', 'crime'],
+    [108, 'Halloween 1978', 'film,slasher,mystery'],
+    [108, 'M (1931) with commentary by Anton Kaes', 'film noir']
+  ]) {
+    const film = {identifier: 'upload::title.mp4', title, subject, media: { type: 'video', width: 720,
+      height: 480, runtime: 5400, verification: 'transport', verifiedAt: Date.now(), url: 'https://archive.org/download/upload/title.mp4'}};
+    assert.equal(iaReviewedFileAllowed(film,channel), false, title);
+    assert.equal(iaReviewedFileAllowed({...film,title:'Feature',meta:{title,subject}},channel),false,title);
+    assert.equal(qualifyIaFileRecord(film,{channel:String(channel),iaRepair:true}).accepted, false, title);
+  }
+  for (const [channel, title] of [[102,'A Fistful of Dollars'],[102,'Blueberry (2004)'],[102,'War of the Wildcats'],
+    [108,'Animal Kingdom (2010)'],[108,'Murder in the Blue Room'],[108,'11:14 (2003)'],[103,'A Funny Thing Happened on the Way to the Forum']]) {
+    assert.ok(iaReviewedFileAllowed({ title },channel),title);
+  }
+});
+
 const row = (file, extra = {}) => ({ identifier: 'benson::' + file, title: 'Benson television sitcom full episode', language: 'eng',
   media: { type: 'video', url: 'https://archive.org/download/benson/' + file, runtime: 1514, width: 640, height: 480, verification: 'transport', verifiedAt: Date.now() }, ...extra });
 async function fixture() {

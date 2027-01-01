@@ -731,15 +731,45 @@ for (const file of ['the_dial_desktop.html','the_dial_mobile.html']) test(file +
   assert.deepEqual(calls,[[pending.identifier,pending.media.url],[pending.identifier,prepared.src]]);
 });
 
-for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file + ': Modern Rerun lists and selects the same decoded reservation', async () => {
+test('Movie reservations match the API lineup and retry a stale all-rejected page without recording a play', async () => {
+  const { iaReviewedFileAllowed } = await import('../ia_file_contract.js');
+  const { archiveMovieChannel } = await import('../ia_movie_programs.js');
+  const api = runtime('', '*', null, undefined, Date, () => [], iaReviewedFileAllowed);
+  for (let n = 1; n <= 999; n++) {
+    assert.equal(api.movieChannel(n), archiveMovieChannel(n), String(n));
+    if (archiveMovieChannel(n)) assert.equal(iaReviewedFileAllowed({title:'01/26/12 Hate Crime Forum'}, n),
+      false, 'movie policy applied to ' + n);
+  }
+  for (const [channel, rejected, accepted] of [
+    ['102','KZXcellent Livestream: Two Games of Super Mario Party','Blueberry (2004)'],
+    ['108','01_26_12_Hate_Crime_Forum','11:14 (2003)'],
+    ['100','Community Forum','Plan 9 from Outer Space']
+  ]) {
+    const packets = [];
+    const client = api.create({
+      async queue(packet) {
+        packets.push(packet);
+        return {items: packets.length === 1 ? [item(rejected)] : [item(rejected),item(accepted)]};
+      },
+      report() { assert.fail('rejected metadata is not viewing'); }
+    });
+    await client.reserve(channel, {});
+    assert.equal(packets.length, 2);
+    assert.deepEqual([...packets[1].warmDeferredIds], [rejected]);
+    assert.equal(client.peek(channel).identifier, accepted);
+    assert.equal(client.rows(channel).length, 1);
+  }
+});
+
+for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) for (const num of [11,100,102,108]) test(file + ' ' + num + ': guide and Next select the same decoded or preparing reservation', async () => {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   const waiting = item('another-episode'), ready = item('listed-episode');
   const shelf = { rows: () => [waiting, ready], peek: () => waiting };
-  const archive = { ...runtime(), client: () => shelf };
+  const archive = { ...runtime('?iaRepair=1','*'), client: () => shelf };
   const calls = []; let complete;
   const video = { readyState: 2, videoWidth: 640, videoHeight: 480, duration: 1800, src: ready.media.url };
   const scope = { window: { RealSignalIAShelf: archive, RealSignalGuideContract: require('../assets/guide-contract.js') },
-    powered: true, curNum: 11, token: 1, curItem: null, curVideo: null, IA_READY_TARGET: 3, liveGuideState: {},
+    powered: true, curNum: num, token: 1, curItem: null, curVideo: null, IA_READY_TARGET: 3, liveGuideState: {},
     iaRepairEnabled: () => true, slotFor: () => ({}), iaQueueKey: ch => String(ch.num),
     iaMediaWarmKey: (ch, row) => ch.num + ':' + row.identifier, iaMediaWarmers: {},
     iaCachedProgramAllowed: () => true, iaDisplayTitle: row => row.title, nlog() {},
@@ -749,27 +779,27 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   for (const [start, end] of [['function guidePlaybackSnapshot(', 'function guideListing('], ['function iaPilotBuffered(', 'async function tuneIA(ch,sl,my)']]) {
     vm.runInContext(source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start))), scope);
   }
-  const channel = { num: 11, nm: 'Modern Rerun TV' };
+  const channel = { num, nm: 'Fixture' };
   assert.equal(scope.guidePlaybackSnapshot(channel).next, null, 'a URL without a decoded reservation is pending');
-  scope.iaMediaWarmers['11:' + ready.identifier] = { el: video, readyOrder: 1 };
+  scope.iaMediaWarmers[num + ':' + ready.identifier] = { el: video, readyOrder: 1 };
   const next = scope.guidePlaybackSnapshot(channel).next;
   assert.equal(next.id, ready.identifier);
   const playing = scope.tuneIARepair(channel, {}, 1);
   assert.deepEqual(calls, [[next.id, true]], 'Next hands the listed reservation to same-file recovery');
-  delete scope.iaMediaWarmers['11:' + ready.identifier];
-  scope.iaMediaWarmers['11:' + waiting.identifier] = { el: { ...video, src: waiting.media.url }, readyOrder: 2 };
+  delete scope.iaMediaWarmers[num + ':' + ready.identifier];
+  scope.iaMediaWarmers[num + ':' + waiting.identifier] = { el: { ...video, src: waiting.media.url }, readyOrder: 2 };
   const duringRecovery = scope.guidePlaybackSnapshot(channel).next;
   complete(true); await playing;
   assert.equal(duringRecovery.id, next.id, 'reopening the guide retains the in-flight episode');
   assert.equal(scope.guidePlaybackSnapshot(channel).next.id, waiting.identifier, 'the next reservation takes over once the handoff ends');
   scope.refreshGuideData=()=>{};
-  scope.curItem={ch:11,id:'playing',title:'On air'};
+  scope.curItem={ch:num,id:'playing',title:'On air'};
   const transfer={identifier:'test::Episode.mp4', title:'Episode', media:{type:'video', runtime:1400, width:720, height:480,
     url:'https://archive.org/download/test/Episode.mp4',verifiedAt:Date.now(),verification:'transport'}};
   shelf.rows=()=>[waiting,transfer];
   scope.iaMediaWarmers={};
   const warming={el:{src:transfer.media.url,networkState:2,readyState:0},onDecoded(){}};
-  scope.iaMediaWarmers['11:'+transfer.identifier]=warming;
+  scope.iaMediaWarmers[num + ':'+transfer.identifier]=warming;
   const snapshot=()=>scope.guidePlaybackSnapshot(channel);
   assert.equal(snapshot().next,null,'a URL and open connection are insufficient');
   warming.requested=true;
@@ -781,7 +811,7 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   const other={identifier:'test::Other.mp4',title:'Other episode',
     media:{...transfer.media,url:transfer.media.url.replace('Episode','Other')}};
   const second={el:{src:other.media.url,networkState:2,readyState:0},onDecoded(){},receiving:true};
-  scope.iaMediaWarmers['11:'+other.identifier]=second;
+  scope.iaMediaWarmers[num + ':'+other.identifier]=second;
   Object.assign(scope,{URLSearchParams,location:{search:''}});
   vm.runInContext(fs.readFileSync(path.join(root,'assets/guide-contract-client.js'),'utf8'),scope);
   scope.window.RealSignalPresentation.published(snapshot());
@@ -828,8 +858,17 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) test(file 
   transfer.media.verifiedAt-=86400001;
   assert.equal(snapshot().next,null,'an expired check cannot be advertised');
   transfer.media.verifiedAt=Date.now();
+  if (num !== 11) {
+    Object.assign(transfer,{verifiedAt:transfer.media.verifiedAt,verification:'transport'});
+    delete transfer.media.verifiedAt;
+    delete transfer.media.verification;
+    assert.equal(snapshot().next.id,transfer.identifier,'D1 exposes transport proof on the record');
+    transfer.verifiedAt-=86400001;
+    assert.equal(snapshot().next,null,'a stale D1 proof also expires');
+    transfer.verifiedAt=Date.now();
+  }
   scope.curItem=null; // clearScreen can release the old element before tune.
-  const nextPlay=scope.tuneIARepair(channel,{},1);
+  const nextPlay=scope.tuneIARepair(channel,{},1,num===11?undefined:transfer.identifier);
   assert.deepEqual(calls.at(-1),[transfer.identifier,true]);
   complete(true);await nextPlay;
   // A selected transfer remains the target across clearScreen, even if

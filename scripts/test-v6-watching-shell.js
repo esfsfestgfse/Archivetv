@@ -178,7 +178,7 @@ for (const file of ['the_dial_mobile.html', 'the_dial_desktop.html']) {
     h.paint();
     assert.equal(h.ids.get("rsV6Channel").textContent, "152");
     assert.equal(h.ids.get("rsV6Title").textContent, "Station 152");
-    assert.equal(h.ids.get("rsV6Status").textContent, "PENDING · Station 152");
+    assert.equal(h.ids.get("rsV6Status").textContent, "TUNING", "station name belongs in the title, not twice in the readout");
     assert.equal(snapshots, 1, "rapid tunes share one snapshot of the latest state");
     h.context.curItem = { ch: 152, title: "New program" };
     h.context.showNow(stations.get(152), { show: "Station 152" }, "New program", "");
@@ -209,3 +209,22 @@ for (const file of ['the_dial_mobile.html', 'the_dial_desktop.html']) {
     assert.deepEqual(h.calls, [['digit','1'],['digit','5'],['digit','0'],['commit']]);
   });
 }
+
+test('Signal has a short idle timer and keeps real errors distinct from tuning', () => {
+  const h = harness('');
+  const node = () => h.document.createElement('div');
+  Object.assign(h.context, {
+    ov: node(), ovBig: node(), ovStandby: node(), ovSub: node(),
+    byNum: () => ({num:150, nm:'Classic Cartoons'}), canonicalChannelLabel: ch => ch.nm
+  });
+  const shell = h.context.RealSignalWatchingShell;
+  assert.ok([...h.timers.values()].some(t => t.delay === 3000));
+  assert.equal(shell.tuning("YOU'RE WATCHING", 'CLASSIC CARTOONS'), true);
+  assert.equal(h.context.ovBig.textContent, 'CH 150');
+  assert.equal(h.context.ovStandby.textContent, 'Classic Cartoons');
+  assert.equal(h.context.ovSub.textContent, 'Tuning');
+  assert.equal(shell.tuning('NO SIGNAL', 'PLEASE STAND BY'), false);
+  assert.equal(h.context.ov.classList.contains('rs-tuning'), false);
+  assert.equal(shell.tuning('REALSIGNAL', 'PRESS POWER'), false);
+  assert.equal(h.calls.length, 0);
+});

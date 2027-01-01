@@ -49,19 +49,19 @@ for(const file of ['the_dial_desktop.html','the_dial_mobile.html']){
   const v=h.instances[0].video;v.play=()=>++plays===1?Promise.reject(Error('NotAllowedError')):Promise.resolve();
   h.instances[0].fire('manifest',{});await new Promise(r=>setImmediate(r));assert.equal(v.muted,true);assert.equal(plays,2);
  });
- test(file+': Live TV opens on FAST services while keeping community IPTV selectable',()=>{
+ test(file+': Live TV includes all sources by default and retains FAST and community selectors',()=>{
   const {scope,text}=catalog(file);const start=text.indexOf('  var TV_SRCS=IPTV_TABS.filter('),end=text.indexOf('  var sourceOwner=',start);
-  vm.runInContext(text.slice(start,end),scope);assert.equal(scope.curSrc.label,'FAST · SERVICES');assert.ok(scope.TV_SRCS.some(x=>x.label==='IPTV ORG'));
+  vm.runInContext(text.slice(start,end),scope);assert.equal(scope.curSrc.label,'ALL SOURCES');assert.ok(scope.TV_SRCS.some(x=>x.label.startsWith('FAST ')));assert.ok(scope.TV_SRCS.some(x=>x.label==='IPTV ORG'));
  });
  test(file+': completed Live TV catalogs refresh visible rows once without a reload loop',()=>{
   const {scope,text}=catalog(file),selector={},timers=[];let reloads=0;
   const start=text.indexOf('  function refreshAvailableSources(all){'),end=text.indexOf('  window.__tvRefreshSources=refreshAvailableSources;',start);
   const allSource={label:'FAST',src:/./},pluto={label:'PLUTO',src:/^Pluto TV$/},tablo={label:'TABLO',src:/^Tablo$/};
   Object.assign(scope,{my:1,token:1,powered:true,sourceOwner:selector,sourceCatalogSeen:null,$:()=>selector,TV_SOURCE_MASTER:[allSource,pluto,tablo],TV_SRCS:[],curSrc:allSource,esch:String,setTimeout:fn=>timers.push(fn)});
-  scope.window.__tvReload=()=>reloads++;vm.runInContext(text.slice(start,end),scope);
+  scope.updateList=items=>{reloads++;scope.lastRows=items;};vm.runInContext(text.slice(start,end),scope);
   const seed=[{name:'A',src:'Pluto TV',url:'https://a/live'}],full=seed.concat([{name:'B',src:'Tablo',url:'https://b/live'}]);
   scope.refreshAvailableSources(seed);scope.refreshAvailableSources(full);scope.refreshAvailableSources(full);
-  assert.equal(timers.length,1);timers[0]();assert.equal(reloads,1);assert.match(selector.innerHTML,/TABLO/);
+  assert.equal(timers.length,0);assert.equal(reloads,2);assert.equal(scope.lastRows,full);assert.match(selector.innerHTML,/TABLO/);
  });
  test(file+': a stale Live TV source refresh cannot mutate the next screen',()=>{
   const {scope,text}=catalog(file),oldSelector={},newSelector={innerHTML:'new screen'};
@@ -116,11 +116,11 @@ for(const file of ['the_dial_desktop.html','the_dial_mobile.html']){
   const {scope,text}=catalog(file),list={},pane={unchanged:true};let rendered=0;
   const start=text.indexOf('      function updateSportsCatalog(items){'),end=text.indexOf('      window.__tvRefreshSources=updateSportsCatalog;',start);
   assert.ok(start>=0&&end>start,'Sports subscribes to the completed catalog');
-  Object.assign(scope,{my:1,token:1,sportsSubView:'livetv',sportsListEl:list,sportsSearch:{value:''},sportsCount:null,sportsEpgById:{},
+  Object.assign(scope,{my:1,token:1,sportsSubView:'livetv',selectedFeed:{name:'Tennis',url:'https://old/live'},sportsListEl:list,sportsSearch:{value:''},sportsCount:null,sportsEpgById:{},
    $:id=>id==='sportsLiveList'?list:pane,epgFor:()=>null,chans:[],cullDead:rows=>({list:rows,hidden:0}),sortByHealthThenName:rows=>rows,renderSportsCards:()=>rendered++});
   vm.runInContext(text.slice(start,end),scope);
   scope.updateSportsCatalog([{name:'Tennis',cat:'Sports',url:'https://a/live',src:'Tubi'}]);
-  assert.equal(scope.chans.length,1);assert.equal(rendered,1);assert.equal(pane.unchanged,true);
+  assert.equal(scope.chans.length,1);assert.equal(scope.selectedFeed,scope.chans[0]);assert.equal(rendered,1);assert.equal(pane.unchanged,true);
  });
  test(file+': native HLS gets a source even if the optional player library never loads',async()=>{
   const h=playback(file);h.scope.loadHlsLib=()=>new Promise(()=>{});

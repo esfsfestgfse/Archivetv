@@ -9,15 +9,15 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>REALSIGNAL · Retro Cable 7.11.0</title>
+<title>REALSIGNAL · Retro Cable 7.12.0</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
-<script src="assets/viewer-session.js?v=7.11.0"></script>
+<script src="assets/viewer-session.js?v=7.12.0"></script>
 <script src="assets/nest-cast-sender.js?v=4"></script>
 <script src="assets/ok-embed-runtime.js?v=7.6.82"></script>
-<script src="assets/ia-playback-shelf.js?v=7.11.0&amp;rev=2"></script>
+<script src="assets/ia-playback-shelf.js?v=7.12.0&amp;rev=2"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.6.83"></script>
@@ -1587,15 +1587,17 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
 @media(prefers-reduced-motion:reduce){.sports-screen *,.wx-screen *,.wr-cabinet *{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 </style>
 <link rel="stylesheet" href="assets/guide-overhaul.css">
-<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.11.0">
-<link rel="stylesheet" href="assets/v6-guide.css?v=7.11.0">
+<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.12.0">
+<link rel="stylesheet" href="assets/v6-guide.css?v=7.12.0">
 <script src="assets/commercial-scheduler.js?v=7.0.0"></script>
 <script src="assets/fast-catalog.js?v=7.0.0"></script>
+<link rel="stylesheet" href="assets/live-desk.css?v=7.12.0">
+<script src="assets/live-desk.js?v=7.12.0"></script>
 <link rel="stylesheet" href="assets/weather-networks.css?v=7.0.0">
 <script src="assets/weather-networks.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-local.css?v=7.0.0">
 <script src="assets/weather-local.js?v=7.0.0"></script>
-<script src="assets/source-program-policy.js?v=7.11.0"></script>
+<script src="assets/source-program-policy.js?v=7.12.0"></script>
 <script src="assets/peertube-media.js?v=7.0.0"></script>
 </head>
 <body>
@@ -1608,7 +1610,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    fatal. Now: (1) that specific benign message is never treated as fatal, ever, and (2) once the
    app finishes its first successful boot, later errors are logged quietly instead of taking over
    the screen -- the app clearly isn't "failed to start" if it already started. */
-window.__ATV_BUILD="7.11.0-desktop-retro-cable";
+window.__ATV_BUILD="7.12.0-desktop-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -13177,7 +13179,9 @@ function streamProxyList(){
 function streamProxyBase(){ return streamProxyList()[0]||""; }
 function tvPlaybackProxies(c){return window.RealSignalFAST.proxies(c,streamProxyList());}
 function tvChannelVariants(c){return window.RealSignalFAST.variants(c);}
-function mergeTVChannels(items){return window.RealSignalFAST.merge(items);}
+function mergeTVChannels(items){
+  return window.RealSignalFAST.merge(window.RealSignalLive?items.map(window.RealSignalLive.station):items);
+}
 function tvChannelForSource(c,source){return window.RealSignalFAST.forSource(c,source);}
 function proxiedVia(base,u,opts){
   if(!base) return u;
@@ -13214,16 +13218,6 @@ var iptvCache=null, iptvCacheAt=0, iptvRefreshPromise=null, iptvSeedPromise=null
 var FAST_CATALOG_REFRESH_MS=15*60*1000, FAST_CATALOG_STALE_MS=3*24*60*60*1000,
     FAST_PROVIDER_COOLDOWN_MS=8*60*1000, FAST_FEED_MAX_ITEMS=320,
     FAST_CATALOG_MAX_ITEMS=2200, FAST_INFLIGHT={};
-/* Dedicated sports channel sourcing. The general Live TV channel pulls the English-language
-   playlist; that is the wrong slice for a sports tab (English-only, sports diluted). These two
-   sources are sports-specific and complementary:
-     1. iptv-org's category playlist -- every language/country, sports only, and documented as
-        carrying far fewer dead entries than the broad index playlists.
-     2. Free-TV/IPTV -- a separately maintained GitHub project curated on the opposite
-        philosophy: one working URL per channel, HD where possible, no duplicates. Used as a
-        reliability backstop, filtered to its sports groups.
-   Both are parsed with the same M3U reader already proven for Live TV. Either failing alone
-   still leaves a usable list. */
 function parseM3U(text){
   /* Also captures the per-stream user-agent / referrer directives that appear in real
      playlists (#EXTVLCOPT and the inline :http-user-agent= form). A lot of streams reject
@@ -13263,36 +13257,11 @@ function parseM3U(text){
 function looksNonEnglish(n){
   return /espa|español|deportes|en fran|fran\u00e7ais|portugu|brasil|italiano|deutsch|latino|\u00f1|\bMX\b|\bBR\b|\bES\b\s*$/i.test(String(n||""));
 }
-/* ---------- IPTV-CHECK ingestion ----------
-   peterpt/IPTV-CHECK is a desktop tool (Python + ffmpeg + yt-dlp + Tesseract OCR) that verifies
-   an m3u playlist, including "soft" errors a plain connection check can't see -- a stream that
-   returns valid video headers but is actually showing a login wall or geo-block splash. That is
-   real signal the browser-side health tracker structurally cannot produce.
-   It can't run inside a browser, so the integration point is a file, not code: run it locally,
-   push the cleaned output to this repo, and it is picked up here as a trusted top-priority
-   source -- same pattern already working for world_ip_tv's auto-verified list. No file existing
-   yet is expected and harmless; this just falls through to the normal sources. */
-var CHECKED_FILES=["checked_livetv.m3u","checked_sports.m3u"];
-async function fetchCheckedIPTV(){
-  var out=[];
-  for(var i=0;i<CHECKED_FILES.length;i++){
-    try{
-      var r=await fetch("https://raw.githubusercontent.com/esfsfestgfse/Archivetv/main/"+CHECKED_FILES[i],{cache:"no-store"});
-      if(!r.ok) continue;
-      var txt=await r.text();
-      var list=parseM3U(txt);
-      list.forEach(function(c){ c.checked=true; c.src="Checked"; });
-      out=out.concat(list);
-      nlog("livetv",true,CHECKED_FILES[i]+": "+list.length+" IPTV-CHECK verified");
-    }catch(e){}
-  }
-  return out;
-}
 /* Public FAST catalog inputs. These are playlist endpoints, not account or DRM
    APIs. Every feed is optional: it gets its own timeout and a failed provider
    cannot block the rest of Live TV from appearing. */
 var FAST_FEEDS=[
-  ["Tubi","https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/refs/heads/main/playlists/tubi_all.m3u"],
+  ["Xumo","https://raw.githubusercontent.com/BuddyChewChew/xumo-playlist-generator/refs/heads/main/playlists/xumo_playlist.m3u"],
   ["Roku","https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/refs/heads/main/playlists/roku_all.m3u"],
   ["Pluto TV","https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/refs/heads/main/playlists/plutotv_us.m3u"],
   ["Pluto TV","https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/refs/heads/main/playlists/plutotv_gb.m3u"],
@@ -13300,7 +13269,6 @@ var FAST_FEEDS=[
   ["Samsung TV+","https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/refs/heads/main/playlists/samsungtvplus_gb.m3u"],
   ["Plex","https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/refs/heads/main/playlists/plex_us.m3u"],
   ["Plex","https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/refs/heads/main/playlists/plex_gb.m3u"],
-  ["Xumo","https://raw.githubusercontent.com/BuddyChewChew/xumo-playlist-generator/refs/heads/main/playlists/xumo_playlist.m3u"],
   ["DistroTV","https://www.apsattv.com/distro.m3u"],
   ["Local Now","https://www.apsattv.com/localnow.m3u"],
   ["TCL+","https://www.apsattv.com/tclplus.m3u"],
@@ -13321,7 +13289,11 @@ function fetchM3UTextBounded(url){
   var request=function(u,ms){return withTO(fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.text();}),ms);};
   var attempts=[{tag:"m3u-direct",delay:0,run:function(){return request(url,6500);}}];
   if(/^https:\/\/(?:www\.)?apsattv\.com\//i.test(url))attempts.push({tag:"m3u-existing-relay",delay:150,run:function(){return request(proxiedVia("https://tv-proxy.tdy1990.workers.dev",url),6500);}});
-  CORS_RELAYS.forEach(function(make,i){attempts.push({tag:"m3u-relay-"+(i+1),delay:450+(i*450),run:function(){return request(make(url),7000);}});});
+  CORS_RELAYS.forEach(function(make,i){
+    var endpoint=make(url);
+    if(endpoint.startsWith("https://corsproxy.io/"))return;
+    attempts.push({tag:"m3u-relay-"+(i+1),delay:450+i*450,run:function(){return request(endpoint,7000);}});
+  });
   return firstOk(attempts);
 }
 async function fetchM3USource(label,url,filter){
@@ -13346,67 +13318,77 @@ function fastFeedMark(feed,ok,items){var key=fastFeedKey(feed),health=fastFeedHe
 function fetchFASTFeed(feed){var key=fastFeedKey(feed);if(FAST_INFLIGHT[key])return FAST_INFLIGHT[key];var cached=fastFeedCached(feed);if(fastFeedCooling(feed))return Promise.resolve(cached);FAST_INFLIGHT[key]=(async function(){try{var list=await fetchM3USource(feed[0],feed[1]);if(!list.length)throw new Error("empty provider catalog");fastFeedMark(feed,true,list);return list;}catch(e){fastFeedMark(feed,false);if(cached.length)nlog("livetv",false,feed[0]+" cooling; using last-good catalog");return cached;}})().finally(function(){delete FAST_INFLIGHT[key];});return FAST_INFLIGHT[key];}
 function saveIptvCatalog(list){try{store.set("fastCatalog",{version:2,at:Date.now(),items:window.RealSignalFAST.snapshot(list,FAST_CATALOG_MAX_ITEMS)});}catch(e){}}
 function loadIptvCatalog(){var row=store.get("fastCatalog",null);if(!row||row.version!==2||!Array.isArray(row.items)||Number(row.at||0)<=Date.now()-FAST_CATALOG_STALE_MS)return [];return row.items;}
-function fastSeedCatalog(feeds){return new Promise(function(resolve){var next=0,active=0,finished=false;function pump(){if(finished)return;while(active<3&&next<feeds.length){(function(feed){active++;fetchFASTFeed(feed).then(function(list){active--;if(list&&list.length&&!finished){finished=true;resolve(list);return;}if(!finished)pump();}).catch(function(){active--;if(!finished)pump();});})(feeds[next++]);}if(!active&&next>=feeds.length&&!finished){finished=true;resolve([]);}}pump();});}
-async function refreshIPTV(){
-  /* QA FIX + FEATURE: this function's definition was accidentally destroyed during an earlier
-     wholesale block port (it was still being called from tuneLiveTV and the sports fallback,
-     so the main Live TV channel would have thrown on tune). Rebuilt, and extended per request:
-     every configured public FAST service now contributes to the main Live TV channel across
-     ALL genres, not just sports. The cold path returns the first healthy provider shelf and
-     the remaining providers finish in the background. Their group-titles flow into the existing
-     genre tabs; English-only remains enforced by the shared exclusion heuristic. */
-  var out=await fetchCheckedIPTV();
-  try{
-    var te=await withTO(fetch("https://iptv-org.github.io/iptv/languages/eng.m3u",{cache:"no-store"}).then(function(r){return r.text();}),15000);
-    var eng=parseM3U(te);
-    eng.forEach(function(c){ c.src="IPTV-org"; });
-    out=out.concat(eng);
-    nlog("livetv",true,"iptv-org English: "+eng.length);
-  }catch(e){ nlog("livetv",false,"iptv-org eng: "+((e&&e.message)||e)); }
-  /* English-speaking country playlists. These are NOT redundant with languages/eng.m3u --
-     a channel with no language tag set is absent from the language list but still present in
-     its country list, so these recover entries the language filter alone misses. Paths are the
-     official ones from iptv-org's PLAYLISTS.md. */
-  /* Pull from iptv-org's RAW streams/ directory rather than the built countries/ playlists:
-     it lives on raw.githubusercontent.com (more reliable than the github.io pages host) and is
-     substantially larger -- streams/us.m3u alone carries ~1,278 entries. */
-  var COUNTRIES=[["US","us"],["UK","uk"],["Canada","ca"],["Australia","au"],["NZ","nz"],["Ireland","ie"]];
-  var countryLists=await fastMapLimit(COUNTRIES,3,function(country){return fetchM3USource("IPTV-org","https://raw.githubusercontent.com/iptv-org/iptv/master/streams/"+country[1]+".m3u",function(c){return !looksNonEnglish(c.name);}).then(function(list){list.forEach(function(c){c.country=country[0];});return list;});});
-  countryLists.forEach(function(list){out=out.concat(list);});
-  /* Roku and Pluto TV were dropped after a user report that none of their channels ever played.
-     Cause: every URL in those two playlists is a jmp2.uk redirect link, not a real manifest --
-     the generator's own docs say it routes them through that proxy "to ensure streams remain
-     functional in standard IPTV players". Stacking that redirector behind a browser CORS proxy
-     breaks twice over: the redirect target changes origin, and the returned playlist's relative
-     segment paths then resolve against the wrong base, so segments 404 and nothing decodes.
-     Tubi is kept because it publishes direct tubi.io manifests with no redirector. */
-  /* Roku and Pluto are back: their URLs are jmp2.uk redirect links, which a plain CORS relay
-     cannot follow (relative segment paths end up resolving against the shortener instead of the
-     real CDN). An HLS-aware proxy that resolves against the POST-redirect URL handles them
-     fine, so they are listed again. If the configured proxy can't cope, the dead-channel
-     health system culls them automatically after two strikes -- no manual list needed. */
-  var fastLists=await fastMapLimit(FAST_FEEDS,3,function(feed){return fetchFASTFeed(feed).then(function(list){return list.filter(function(c){return !looksNonEnglish(c.name);});});});
-  fastLists.forEach(function(list){out=out.concat(list);});
-  /* Keep one visible row per channel name, but retain the other provider URLs
-     behind it. FAST catalogs commonly publish the same channel through Pluto,
-     Roku, Samsung, and IPTV-org; throwing those duplicates away made one dead
-     or unsupported provider look like the whole channel was dead. */
+function liveTVEligible(c){return !looksNonEnglish(c.name)&&(!window.RealSignalLive||window.RealSignalLive.eligible(c));}
+function fastSeedCatalog(feeds){return window.RealSignalLive.quickStart(feeds,fetchFASTFeed);}
+async function refreshIPTV(onFirst){
+  // Publish each part as it arrives. Do not put the English directory behind the
+  // slowest FAST feed, or let the small startup snapshot replace a larger result.
+  var seed=[], english=[], regional=[], old=iptvCache||[], complete=false;
+  function publish(){
+    if(complete)return;
+    var rows=english.concat(regional,seed);
+    if(!rows.length)return;
+    var next=mergeTVChannels(rows.concat(old));
+    iptvCache=next;iptvCacheAt=Date.now();
+    if(window.__tvRefreshSources)window.__tvRefreshSources(next);
+    if(onFirst)onFirst(next);
+  }
+  var direct=window.RealSignalLive.englishPlaylist;
+  var languageUrl="https://iptv-org.github.io/iptv/languages/eng.m3u";
+  var language=direct(languageUrl,async function(){
+    var rows=await fetchM3USource("IPTV-org",languageUrl);
+    rows.forEach(function(c){c.englishTagged=true;});
+    return rows;
+  }).then(function(rows){english=rows.filter(liveTVEligible); publish();});
+  var countries=[["US","us"],["UK","uk"],["Canada","ca"],["Australia","au"],["NZ","nz"],["Ireland","ie"]];
+  var local=fastMapLimit(countries,3,function(country){
+    var url="https://raw.githubusercontent.com/iptv-org/iptv/master/streams/"+country[1]+".m3u";
+    return direct(url,async function(){
+      var list=await fetchM3USource("IPTV-org",url);
+      list.forEach(function(c){c.country=country[0];});
+      return list;
+    });
+  }).then(function(lists){regional=lists.flat().filter(liveTVEligible);publish();});
+  if(!old.length)fastSeedCatalog(FAST_FEEDS.slice(0,6)).then(function(rows){
+    if(complete)return;
+    seed=rows.filter(liveTVEligible);
+    publish();
+  });
+  var allFast=fastMapLimit(FAST_FEEDS,3,function(feed){return fetchFASTFeed(feed);});
+  var fastLists=await allFast;
+  await Promise.all([language,local]);
+  complete=true;
+  var out=english.concat(regional,fastLists.flat().filter(liveTVEligible));
+  if(!english.length&&!regional.length)out=out.concat(old.filter(window.RealSignalLive.hasIPTV));
+  if(!out.length&&iptvCache&&iptvCache.length)return iptvCache;
   out=mergeTVChannels(out);
-  iptvCache=out; iptvCacheAt=Date.now(); saveIptvCatalog(out);
-  /* The first paint may use the small seed shelf while the remaining FAST providers
-     finish in the background. Refresh the open source selector when that full catalog
-     arrives so HP FAST, iGoCast, and every other healthy provider become visible without
-     requiring a channel restart or page reload. */
+  iptvCache=out;iptvCacheAt=Date.now();saveIptvCatalog(out);
   if(window.__tvRefreshSources)window.__tvRefreshSources(out);
   return out;
 }
-function startIPTVRefresh(){if(!iptvRefreshPromise){iptvRefreshPromise=refreshIPTV().catch(function(e){nlog("livetv",false,"catalog refresh: "+((e&&e.message)||e));return iptvCache||loadIptvCatalog()||[];}).finally(function(){iptvRefreshPromise=null;});}return iptvRefreshPromise;}
-function fetchIPTV(){var now=Date.now();if(iptvCache&&iptvCache.length){if(now-iptvCacheAt>FAST_CATALOG_REFRESH_MS)startIPTVRefresh();return Promise.resolve(iptvCache);}var cached=loadIptvCatalog();if(cached.length){iptvCache=cached;iptvCacheAt=now;startIPTVRefresh();return Promise.resolve(cached);}if(!iptvSeedPromise){iptvSeedPromise=fastSeedCatalog(FAST_FEEDS.slice(0,6)).then(function(seed){if(seed&&seed.length){iptvCache=seed;iptvCacheAt=Date.now();saveIptvCatalog(seed);startIPTVRefresh().catch(function(){});return seed;}return startIPTVRefresh();}).finally(function(){iptvSeedPromise=null;});}return iptvSeedPromise;}
-/* ---------- EPG "now playing" ----------
-   The Tubi playlist ships a matching XMLTV guide (verified: all 173 tvg-ids in the playlist have
-   a channel entry in the guide). The file is ~3MB, so it is fetched lazily on first use, scanned
-   with a regex rather than DOMParser. Live TV keeps its now-only map. Sports also keeps
-   start, stop and title for current and upcoming programmes from the same snapshot. */
+function startIPTVRefresh(onFirst){
+  if(!iptvRefreshPromise)iptvRefreshPromise=refreshIPTV(onFirst).catch(function(e){
+    nlog("livetv",false,"catalog refresh: "+((e&&e.message)||e));return iptvCache||loadIptvCatalog()||[];
+  }).finally(function(){iptvRefreshPromise=null;});
+  return iptvRefreshPromise;
+}
+function fetchIPTV(){
+  var now=Date.now();
+  if(iptvCache&&iptvCache.length){
+    if(now-iptvCacheAt>FAST_CATALOG_REFRESH_MS)startIPTVRefresh();
+    return Promise.resolve(iptvCache);
+  }
+  if(iptvSeedPromise)return iptvSeedPromise;
+  var cached=mergeTVChannels(loadIptvCatalog().flatMap(tvChannelVariants).filter(liveTVEligible));
+  if(cached.length){
+    iptvCache=cached;iptvCacheAt=now;startIPTVRefresh();return Promise.resolve(cached);
+  }
+  iptvSeedPromise=new Promise(function(resolve){
+    startIPTVRefresh(resolve).then(resolve);
+  }).finally(function(){iptvSeedPromise=null;});
+  return iptvSeedPromise;
+}
+/* Only advertise XMLTV listings whose station ID and time window match. */
 var epgNow=null, epgFetching=null, epgAt=0, epgCoverage=null;
 function epgParseTime(t){
   var m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s*([+-]\d{4})?/.exec(String(t||""));
@@ -13420,7 +13402,7 @@ async function fetchEPG(requireCoverage){
   if(epgFetching) return epgFetching;
   epgFetching=(async function(){
     try{
-      var txt=await withTO(fetch("https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/refs/heads/main/playlists/tubi_epg.xml",{cache:"no-store"}).then(function(r){
+      var txt=await withTO(fetch("https://i.mjh.nz/PlutoTV/us.xml",{cache:"no-store"}).then(function(r){
         if(!r.ok)throw new Error("guide HTTP "+r.status);
         return r.text();
       }),20000);
@@ -13439,7 +13421,7 @@ async function fetchEPG(requireCoverage){
         if(sp<=now)continue;
         var tm=/<title[^>]*>([^<]*)<\/title>/.exec(mm[2]);
         if(!tm)continue;
-        var programme={title:tm[1],start:st,stop:sp};
+        var programme={title:tm[1].replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&apos;/g,"'"),start:st,stop:sp};
         span.programmes.push(programme);
         if(st<=now){map[channel]=programme; kept++;}
       }
@@ -13453,8 +13435,9 @@ async function fetchEPG(requireCoverage){
   return epgFetching;
 }
 function epgFor(c){
-  if(!epgNow||!c||!c.tvgId) return null;
-  var e=epgNow[c.tvgId]; if(!e) return null;
+  if(!c)return null;
+  var e=window.RealSignalLive?.programme(epgCoverage,c,Date.now())||epgNow?.[c.tvgId];
+  if(!e||e.stop<=Date.now()||e.start>Date.now())return null;
   var left=Math.max(0,Math.round((e.stop-Date.now())/60000));
   return {title:e.title,left:left,start:e.start,stop:e.stop};
 }
@@ -13467,8 +13450,8 @@ function sportsTVChannels(all){
   var out=[];
   (all||[]).forEach(function(channel){
     if(iaSchoolSportsProgram(channel))return;
-    var rows=tvChannelVariants(channel).filter(function(c){return !iaSchoolSportsProgram(c)&&!looksNonEnglish(String(c.cat||"")+" "+String(c.name||""));});
-    if(rows.some(function(c){return /sport|motorsport|fight|racing|golf|tennis|boxing|wrestl|cricket|rugby|nfl|nba|mlb|nhl|soccer|football|outdoor/i.test(String(c.cat||"")+" "+String(c.name||""));}))out=out.concat(rows);
+    var rows=tvChannelVariants(channel).filter(function(c){return !iaSchoolSportsProgram(c)&&liveTVEligible(c)&&!looksNonEnglish(c.cat);});
+    if(rows.some(function(c){return window.RealSignalLive?window.RealSignalLive.sports(c):/sport|motorsport|fight|racing|golf|tennis|boxing|wrestl|cricket|rugby|nfl|nba|mlb|nhl|soccer|football|outdoor/i.test(String(c.cat||"")+" "+String(c.name||""));}))out=out.concat(rows);
   });
   return mergeTVChannels(out);
 }
@@ -13482,52 +13465,6 @@ function ensureTVCSS(){ if($("tvCSS"))return; var st=document.createElement("sty
     "#tvProxySave{cursor:pointer;background:#7fb4ff;color:#07101e;font:700 11px monospace;padding:6px 10px;border-radius:4px}"+
     "#dcList .dc-row2.sel{background:rgba(127,180,255,.16)}";
   document.head.appendChild(st);
-}
-async function loadTVCat(tab,my){
-  var listEl=$("dcList"); if(!listEl||!tab)return;
-  listEl.innerHTML='<div class="pop-empty">Loading channels…</div>';
-  var all=await fetchIPTV(); if(my!==token)return;
-  if(window.__tvRefreshSources)window.__tvRefreshSources(all);
-  if(!all.length){ listEl.innerHTML='<div class="pop-empty">Couldn’t reach the iptv-org list — will retry.</div>'; return; }
-  /* QA FIX: this capped each genre at 60 channels, which truncated the list partway through the
-     alphabet -- the Music tab visibly "stopped at M". No cap now, and sorted A-Z so the list is
-     actually browsable rather than however the source playlists happened to concatenate. */
-  var seen={}, chans=all.map(function(c){return tvChannelForSource(c,tab.src);}).filter(Boolean).filter(function(c){
-    /* source and genre are now independent selectors, so both can be active at once */
-    if(tab.src && !tab.src.test(String(c.src||""))) return false;
-    if(tab.re  && !tab.re.test(String(c.cat||""))) return false;
-    return true;
-  }).filter(function(c){var k=(c.name||"").toLowerCase();if(!k||seen[k])return false;seen[k]=1;return true;});
-  /* QA FIX: with four sources concatenated (iptv-org, Roku, Pluto, Tubi) the list ran A-Z per
-     source and then restarted, which reads as the alphabet "stopping" partway. Sort the merged
-     list so it is genuinely browsable end to end. */
-  sortByHealthThenName(chans);
-  var culled=cullDead(chans); chans=culled.list;
-  /* lists run to hundreds of entries now that the caps are gone, so a filter box is the
-     difference between browsable and unusable */
-  var q=String(window.__tvQuery||"").toLowerCase().trim();
-  if(q) chans=chans.filter(function(c){ return String(c.name||"").toLowerCase().indexOf(q)>-1; });
-  var t=$("tvTitle"); if(t)t.textContent="LIVE TV / "+tab.label+" \u00b7 "+chans.length+(culled.hidden?("  ("+culled.hidden+" dead hidden)"):"");
-  fetchEPG().then(function(){ try{ if(my===token) paintEPG(); }catch(e){} });
-  if(!chans.length){ listEl.innerHTML='<div class="pop-empty">No channels in this genre right now.</div>'; return; }
-  listEl.innerHTML=chans.map(function(c,i){var rad=looksRadio(c);return '<div class="dc-row2" data-ci="'+i+'" data-epg="'+esch(c.tvgId||"")+'"><div class="dc-row2-main"><span class="dc-mag '+(rad?"dc-sev-mid":"dc-sev-low")+'">'+(rad?"\u266A":"TV")+'</span><span class="dc-place">'+esch(c.name.slice(0,46))+'</span><span class="dc-when">'+esch((rad?"AUDIO \u00b7 ":"")+(c.src?(c.src+" \u00b7 "):"")+String(c.cat||"").slice(0,12))+'</span></div><div class="dc-row2-sub tv-epg" style="display:none"></div></div>';}).join("");
-  window.__tvChans=chans;
-  function paintEPG(){
-    var l=$("dcList"); if(!l)return;
-    l.querySelectorAll("[data-epg]").forEach(function(row){
-      var id=row.dataset.epg; if(!id)return;
-      var e=epgFor({tvgId:id}); var sub=row.querySelector(".tv-epg");
-      if(e&&sub){ sub.textContent="NOW: "+e.title+(e.left?("  \u00b7  "+e.left+" min left"):""); sub.style.display=""; }
-    });
-  }
-  window.__paintEPG=paintEPG;
-  listEl.querySelectorAll("[data-ci]").forEach(function(el){ el.addEventListener("click",function(){
-    listEl.querySelectorAll("[data-ci]").forEach(function(x){x.classList.remove("sel");}); el.classList.add("sel");
-    var pick=chans[+el.dataset.ci];
-    var nm=$("tvNowName"); if(nm) nm.textContent=String((pick&&pick.name)||"").slice(0,38);
-    if(window.__tvGuideOpen) window.__tvGuideOpen(false);   /* get out of the way of the picture */
-    window.__tvNoAdvance=true;   /* explicit pick -- stay on it */
-    playTV(pick,my,chans,+el.dataset.ci,1); }); });
 }
 /* ---------- IPTV channel health (dead-channel feedback loop) ----------
    Free IPTV streams rot constantly and no amount of source-picking fixes that from outside.
@@ -13570,9 +13507,9 @@ function markTvFail(c,reason){
   e.lastError=String(reason||"failed to connect").slice(0,120); e.score=tvHealthScore(e); e.provider=c.src||""; o[k]=e; tvHealthSave(o);
   nlog("tvhealth",false,(c.name||"?")+" strike "+e.f+" · score "+e.score);
 }
-function markTvOk(c,firstFrameMs){
+function markTvOk(c,firstFrameMs,route){
   var k=tvHealthKey(c); if(!k)return; var o=tvHealthAll(),e=o[k]||{f:0,ok:0};
-  var ms=Math.max(0,Number(firstFrameMs)||0); e.f=0; e.ok=Number(e.ok||0)+1; e.t=Date.now(); e.lastOk=e.t;
+  var ms=Math.max(0,Number(firstFrameMs)||0); e.f=0; e.ok=Number(e.ok||0)+1; e.t=Date.now(); e.lastOk=e.t; e.route=route||"";
   if(ms)e.ms=e.ms?Math.round(Number(e.ms)*.7+ms*.3):ms;
   e.lastError=""; e.provider=c.src||""; e.score=tvHealthScore(e); o[k]=e; tvHealthSave(o);
   nlog("tvhealth",true,(c.name||"?")+" first frame "+(ms?ms+"ms":"ready")+" · score "+e.score);
@@ -13600,6 +13537,7 @@ function sortByHealthThenName(arr){
      front of the directory ahead of a source with an actual playback signal. */
   arr.forEach(function(c){
     var e=h[tvHealthKey(c)]||{};
+    c._lastPlayed=!!(e.lastOk&&!e.f);
     c._healthScore=Number.isFinite(Number(e.score))?Number(e.score):tvHealthScore(e);
     c._strikes=tvStrikes(c,h);
     c._trust=c.checked?3:(c.verified?2:(c.tvgId?1:0));
@@ -13615,26 +13553,48 @@ function sortByHealthThenName(arr){
   });
   return arr;
 }
-async function playTV(c,my,list,idx,triedCount,proxyIdx,altIdx){
+async function playTV(c,my,list,idx,triedCount,proxyIdx,altIdx,path){
   var pane=$("tvPane"); if(!pane||!c||my!==token||!powered)return;
   stopTVPlayback();
   var run=tvPlaybackRun, rootC=c, sourceAlternates=tvChannelVariants(c);
   /* Freeze route order once per manual pick, so a failed attempt cannot reorder
      the remaining alternatives midway through recovery. Recent failures cool
      temporarily; actual decoded successes get first chance on the next tune. */
-  if(altIdx==null&&sourceAlternates.length>1){
+  var desk=(curNum===300||curNum===50)&&window.RealSignalLive;
+  // Only local TV playback changes route order. Keep the receiver's existing handoff intact.
+  if(desk&&!path&&!window.__rsCastIsConnected?.()){
+    var stats=tvHealthAll();
+    var plan=desk.routes(sourceAlternates,tvPlaybackProxies,function(r){return stats[tvHealthKey(r)];},c._preferred);
+    path={plan:plan,position:0,since:Date.now()};
+  }
+  if(!path&&altIdx==null&&sourceAlternates.length>1){
     var health=tvHealthAll(),now=Date.now();
     function rank(row){var e=health[tvHealthKey(row)]||{};return e.f>0&&now-Number(e.lastFail||e.t||0)<10*60*1000?2:e.lastOk&&e.f===0?0:1;}
     sourceAlternates.sort(function(a,b){return rank(a)-rank(b);});
     rootC=Object.assign({},sourceAlternates[0],{name:rootC.name,alternates:sourceAlternates.slice(1)});
   }
   proxyIdx=proxyIdx||0;altIdx=altIdx||0;
-  c=sourceAlternates[altIdx]||rootC;
+  var step=path&&path.plan[path.position];
+  c=step?step.row:sourceAlternates[altIdx]||rootC;
   function current(){return run===tvPlaybackRun&&my===token&&powered&&$("tvPane")===pane;}
   pane.classList.remove("tv3-playing","tv3-error","tv-pane-idle");
   pane.classList.add("tv3-connecting","tv-pane-live");
-  var proxies=tvPlaybackProxies(c);
+  var proxies=step?[step.base]:tvPlaybackProxies(c);
   var src=proxies.length?proxiedVia(proxies[Math.min(proxyIdx,proxies.length-1)],c.url,{ua:c.ua,ref:c.ref}):c.url;
+  function showFailure(message){
+    pane.classList.remove("tv3-connecting","tv3-playing");pane.classList.add("tv3-error");
+    desk.failure(pane,rootC.name,message,function(){if(current())playTV(rootC,my,list,idx,1);},function(){
+      if(!current())return;
+      if(curNum===300)window.__tvGuideOpen(true);
+      else{
+        stopTVPlayback();
+        var expand=$("sportsExpand");
+        if(expand){if(expand.getAttribute("aria-pressed")==="true")expand.click();expand.hidden=true;}
+        pane.classList.remove("tv-pane-live","tv3-error");pane.classList.add("tv-pane-idle");pane.innerHTML="";
+      }
+    });
+  }
+  if(path&&!step){showFailure("Routes are busy. Try again shortly.");return;}
   var castAlts=[];
   sourceAlternates.forEach(function(a){var routes=tvPlaybackProxies(a);if(!routes.length)castAlts.push(a.url);routes.forEach(function(p){castAlts.push(proxiedVia(p,a.url,{ua:a.ua,ref:a.ref}));});});
   var castCh=byNum(curNum),castItem={id:"fast:"+tvHealthKey(c),url:src,type:"video",live:true,title:rootC.name,provider:String(c.src||"Live TV"),contentType:/\.m3u8(?:[?#]|$)/i.test(c.url)?"application/x-mpegurl":undefined,alts:castAlts.filter(function(u){return u!==src;})};
@@ -13644,16 +13604,17 @@ async function playTV(c,my,list,idx,triedCount,proxyIdx,altIdx){
     pane.innerHTML='<div class="dc-media-cap">CASTING: '+esch(String(rootC.name).toUpperCase())+' · CONTROL FROM PHONE</div>';
     pane.classList.remove("tv3-connecting","tv3-error");pane.classList.add("tv3-playing");return;
   }
-  var v=document.createElement("video");v.setAttribute("playsinline","");v.muted=c.followAppAudio?muted:true;if(c.followAppAudio)v.volume=vol;v.autoplay=true;v.controls=true;
+  var v=document.createElement("video");v.setAttribute("playsinline","");v.muted=c.followAppAudio||desk?muted:true;if(c.followAppAudio||desk)v.volume=vol;v.autoplay=true;v.controls=true;
   v.style.cssText="width:100%;height:100%;object-fit:contain;background:#000;display:block";
   pane.innerHTML="";pane.appendChild(v);
   var cap=document.createElement("div");cap.className="dc-media-cap";
   cap.textContent="LIVE: "+String(rootC.name).toUpperCase()+" · "+String(c.src||"IPTV");pane.appendChild(cap);
+  if(path)cap.textContent=(path.position?"Trying another feed for ":"Connecting to ")+rootC.name;
   var tuneStartedAt=Date.now(),settled=false,failed=false,watchdog=null,stallTimer=null,hls=null,lastTime=0;
   function active(){return !failed&&current();}
   function startVideo(){
     try{var playing=v.play();if(playing&&playing.catch)playing.catch(function(){
-      if(!active()||!c.followAppAudio||v.muted)return;
+      if(!active()||(!c.followAppAudio&&!desk)||v.muted)return;
       v.muted=true;try{needSound(true);}catch(_){}
       try{var retry=v.play();if(retry&&retry.catch)retry.catch(function(){});}catch(_){}
     });}catch(_){}
@@ -13669,6 +13630,19 @@ async function playTV(c,my,list,idx,triedCount,proxyIdx,altIdx){
   function fail(reason){
     if(!active())return;failed=true;dispose();nlog("livetv",false,c.name+": "+reason);
     pane.classList.remove("tv3-playing","tv3-connecting");pane.classList.add("tv3-error");
+    if(path){
+      var busy=/\b429\b/.test(reason);
+      if(busy)desk.cool(step.base);
+      if(settled)path.since=Date.now();
+      var next=++path.position;
+      while(next<path.plan.length&&!desk.available(path.plan[next].base))next++;
+      path.position=next;
+      if(!busy&&!path.plan.slice(next).some(function(r){return r.row.url===c.url;}))markTvFail(c,reason);
+      if(next<path.plan.length && Date.now()-path.since<17000){
+        setTimeout(function(){if(current())playTV(rootC,my,list,idx,triedCount,0,0,path);},100);return;
+      }
+      showFailure(busy?"Provider busy. Try again shortly.":"No picture from this station. Try another feed.");return;
+    }
     if(proxyIdx+1<proxies.length){
       nlog("livetv",false,c.name+": retrying compatible route");
       setTimeout(function(){if(current())playTV(rootC,my,list,idx,triedCount,proxyIdx+1,altIdx);},400);return;
@@ -13688,20 +13662,21 @@ async function playTV(c,my,list,idx,triedCount,proxyIdx,altIdx){
     settled=true;clearWatch();
     window.__rsGuideRemember?.(curNum);window.RealSignalViewer?.remember(curNum);
     pane.classList.remove("tv3-connecting","tv3-error");pane.classList.add("tv3-playing");
-    markTvOk(c,Date.now()-tuneStartedAt);noteLiveStreamGuide(c);
+    if(path){desk.remember(rootC,store);cap.textContent=rootC.name;}
+    markTvOk(c,Date.now()-tuneStartedAt,step&&step.base);noteLiveStreamGuide(c);
     if(!v.videoWidth)cap.textContent="♪ AUDIO ONLY · "+String(rootC.name).toUpperCase()+" (radio)";
     nlog("livetv",true,c.name+" playing "+(v.videoWidth?v.videoWidth+"x"+v.videoHeight:"radio"));
   }
   function watchStall(){
     if(!active()||!settled||stallTimer||v.paused)return;
-    stallTimer=setTimeout(function(){stallTimer=null;if(active())fail("stream stalled");},8000);
+    stallTimer=setTimeout(function(){stallTimer=null;if(active()&&!v.paused)fail("stream stalled");},8000);
   }
   v.addEventListener("timeupdate",firstFrameOk);v.addEventListener("loadeddata",firstFrameOk);
   v.addEventListener("waiting",watchStall);v.addEventListener("stalled",watchStall);
   v.addEventListener("error",function(){fail("native media error");});
   v.addEventListener("ended",function(){fail("stream ended");});
   /* Deadline starts before loading the player or manifest and is never reset by retries. */
-  watchdog=setTimeout(function(){if(active()&&!settled)fail(v.readyState>0?"opened but never decoded a video picture":"no data");},10000);
+  watchdog=setTimeout(function(){if(active()&&!settled)fail(v.readyState>0?"opened but never decoded a video picture":"no data");},path&&path.position+1<path.plan.length?5800:10000);
   function manifestNeedsUnsupportedCodec(data){
     var levels=(data&&data.levels)||(hls&&hls.levels)||[];
     var codecs=levels.map(function(level){return String(level&&level.codecs||"").toLowerCase();}).filter(Boolean);
@@ -13729,9 +13704,11 @@ async function playTV(c,my,list,idx,triedCount,proxyIdx,altIdx){
       startVideo();
     });
     hls.on(Hls.Events.ERROR,function(_,d){
-      if(!active()||!d||!d.fatal)return;
+      if(!active()||!d)return;
       var status=Number(d.response&&(d.response.code||d.response.status)||d.networkDetails&&d.networkDetails.status||0);
-      if(![401,403,404,410].includes(status)){
+      if(path&&status===429){fail("hls 429");return;}
+      if(!d.fatal)return;
+      if(![401,403,404,410].includes(status)&&!(path&&!settled&&path.position+1<path.plan.length)){
         if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRecover++<1){try{hls.startLoad();watchStall();return;}catch(_){}}
         if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&medRecover++<1){try{hls.recoverMediaError();watchStall();return;}catch(_){}}
       }
@@ -13749,92 +13726,74 @@ function stopTVPlayback(){
 async function tuneLiveTV(ch,sl,my){
   if(my!==token)return; hideOv(); setSig("live","ON AIR"); showNow(ch,sl,"Live TV","");
   ensureTVCSS();
-  if(screenArea) screenArea.innerHTML='<div class="dc-screen tv3-screen" id="dcScreen">'+
-    /* REBUILT AGAIN: a TV shows the picture full-size and brings the guide up OVER it on
-       demand. The previous attempt shrank the video to make room for a permanent list, which
-       is backwards. Video now fills the screen; the guide is an overlay you summon and dismiss,
-       and picking a channel closes it automatically. */
-    '<div class="tv3-video" id="tvPane"><div class="dc-media-cap" id="tvCap">PRESS GUIDE</div></div>'+
-    '<div class="tv3-hud">'+
-      '<span class="tv3-brand"><span class="tv3-live-dot"></span>LIVE TV</span>'+
-      '<span class="tv3-btn" id="tvGuideBtn">\u2630 GUIDE</span>'+
-      '<span class="tv3-now" id="tvNowName"></span>'+
-      '<span class="tv3-btn tv3-gear" id="tvProxyBtn">\u2699</span>'+
-    '</div>'+
-    '<div class="tv3-guide" id="tvGuide" style="display:none">'+
-      '<div class="tv3-guide-label">BROWSE LIVE TV</div>'+
-      '<div class="tv3-ghead">'+
-        '<select id="tvSrcSel" class="tv2-sel" aria-label="Live TV source"></select>'+
-        '<select id="tvGenSel" class="tv2-sel" aria-label="Live TV genre"></select>'+
-        '<input id="tvSearch" class="tv2-search" aria-label="Search live TV channels" placeholder="SEARCH CHANNELS\u2026">'+
-        '<span class="tv3-close" id="tvGuideClose">\u2715</span>'+
-      '</div>'+
-      '<div class="tv3-gmeta"><span id="tvTitle">LIVE TV</span></div>'+
-      '<div id="tvProxyBar"></div>'+
-      '<div class="dc-list tv3-list" id="dcList"></div>'+
-    '</div></div>';
-  (function guideToggle(){
-    var g=$("tvGuide");
-    function open(v){ if(g) g.style.display = v?"flex":"none"; }
-    var b=$("tvGuideBtn"); if(b) b.addEventListener("click",function(){ open(g.style.display==="none"); });
-    var c=$("tvGuideClose"); if(c) c.addEventListener("click",function(){ open(false); });
-    window.__tvGuideOpen=open;
-    open(true);   /* start open so there is something to pick from */
-  })();
-  var curTab=null;
-  /* split the combined tab list into the two dropdowns */
+  if(!screenArea)return;
+  screenArea.innerHTML=window.RealSignalLive.shell();
+  var updateList=null;
   var TV_SRCS=IPTV_TABS.filter(function(t){return !!t.src;});
   var TV_GENS=IPTV_TABS.filter(function(t){return !t.src;});
   var TV_SOURCE_MASTER=TV_SRCS.slice();
-  var curSrc=TV_SRCS.find(function(t){return t.label==="FAST · SERVICES";})||TV_SRCS[0], curGen=null;
+  var curSrc=TV_SRCS.find(function(t){return t.label==="ALL SOURCES";})||TV_SRCS[0], curGen=null;
   var sourceOwner=$("tvSrcSel"),sourceCatalogSeen=null;
   function refreshAvailableSources(all){
     if(my!==token||!powered||$("tvSrcSel")!==sourceOwner)return;
     if(!Array.isArray(all)||!all.length)return;
-    var catalogChanged=sourceCatalogSeen!==null&&sourceCatalogSeen!==all;sourceCatalogSeen=all;
+    if(sourceCatalogSeen===all)return;
+    sourceCatalogSeen=all;
     var ss=$("tvSrcSel"), available={};
     (all||[]).forEach(function(c){tvChannelVariants(c).forEach(function(row){if(row.src)available[String(row.src)]=1;});});
     var prior=curSrc&&curSrc.label;
     var next=TV_SOURCE_MASTER.filter(function(t){
-      if(t.label==="ALL")return true;
+      if(t.label==="ALL SOURCES"||t.label==="IPTV ORG")return true;
       return Object.keys(available).some(function(src){return t.src&&t.src.test(src);});
     });
     if(!next.length)next=[TV_SOURCE_MASTER[0]];
     TV_SRCS=next;
     curSrc=TV_SRCS.find(function(t){return t.label===prior;})||TV_SRCS[0];
-    if(ss){ss.innerHTML=TV_SRCS.map(function(t,i){return '<option value="'+i+'">SOURCE · '+esch(t.label)+'</option>';}).join("");ss.value=String(Math.max(0,TV_SRCS.indexOf(curSrc)));}
-    if(prior&&(catalogChanged||curSrc.label!==prior)&&window.__tvReload){var reload=window.__tvReload;setTimeout(function(){if(my===token&&powered&&$("tvSrcSel")===ss)reload();},0);}
+    if(ss){ss.innerHTML=TV_SRCS.map(function(t,i){return '<option value="'+i+'">'+esch(t.label==='ALL SOURCES'?'All providers':t.label==='IPTV ORG'?'English IPTV':t.label)+'</option>';}).join("");ss.value=String(Math.max(0,TV_SRCS.indexOf(curSrc)));}
+    updateList(all);
   }
   window.__tvRefreshSources=refreshAvailableSources;
   function currentTab(){
-    /* genre wins when chosen; otherwise the source tab drives the list */
-    if(curGen) return {label:curGen.label, re:curGen.re, src:(curSrc&&curSrc.label!=="ALL")?curSrc.src:null};
-    return curSrc;
+    return {src:curSrc.label==="ALL SOURCES"?null:curSrc.src,re:curGen&&curGen.re,english:curSrc.label==="IPTV ORG"};
   }
   (function buildSelectors(){
     var ss=$("tvSrcSel"), gs=$("tvGenSel");
-    if(ss){ ss.innerHTML=TV_SRCS.map(function(t,i){return '<option value="'+i+'">SOURCE · '+esch(t.label)+'</option>';}).join("");
-      ss.addEventListener("change",function(){ curSrc=TV_SRCS[+ss.value]; if(window.__tvReload)window.__tvReload(); }); }
-    if(gs){ gs.innerHTML='<option value="-1">GENRE · ALL</option>'+
-        TV_GENS.map(function(t,i){return '<option value="'+i+'">GENRE · '+esch(t.label)+'</option>';}).join("");
+    if(ss){ ss.innerHTML=TV_SRCS.map(function(t,i){return '<option value="'+i+'">'+esch(t.label==='ALL SOURCES'?'All providers':t.label==='IPTV ORG'?'English IPTV':t.label)+'</option>';}).join("");
+      ss.addEventListener("change",function(){ curSrc=TV_SRCS[+ss.value]; if(window.__tvReload)window.__tvReload(true); }); }
+    if(gs){ gs.innerHTML='<option value="-1">All genres</option>'+
+        TV_GENS.map(function(t,i){return '<option value="'+i+'">'+esch(t.label)+'</option>';}).join("");
       gs.addEventListener("change",function(){ var v=+gs.value; curGen=(v<0?null:TV_GENS[v]); if(window.__tvReload)window.__tvReload(); }); }
   })();
-  function renderProxyBar(open){ var bar=$("tvProxyBar"); if(!bar)return;
-    if(open){ bar.style.display="flex";
-      bar.innerHTML='<input id="tvProxyIn" placeholder="https://your-worker.workers.dev" value="'+esch(streamProxyBase())+'"><span id="tvProxySave">SAVE</span>';
-      var sv=$("tvProxySave"); if(sv)sv.addEventListener("click",function(){ var val=($("tvProxyIn").value||"").trim(); store.set("streamProxy",val); renderProxyBar(false); nlog("livetv",true,"proxy "+(val?"set":"cleared")); if(curTab)loadTVCat(curTab,my); });
-    } else { bar.style.display="none"; }
-  }
-  var pb=$("tvProxyBtn"); if(pb)pb.addEventListener("click",function(){ var bar=$("tvProxyBar"); renderProxyBar(bar.style.display==="none"||!bar.style.display); });
-  /* single reload hook so the filter box and the menu toggles can all re-render the list */
-  window.__tvReload=function(){ try{ if(my!==token)return; curTab=currentTab(); loadTVCat(curTab,my); }catch(e){} };
-  var srch=$("tvSearch");
-  if(srch){ srch.value=window.__tvQuery||"";
-    srch.addEventListener("input",function(){ window.__tvQuery=srch.value;
-      clearTimeout(window.__tvQT); window.__tvQT=setTimeout(function(){ if(window.__tvReload)window.__tvReload(); },180); });
-    srch.addEventListener("keydown",function(e){ e.stopPropagation(); }); }
-  if(!streamProxyBase()) renderProxyBar(true);
-  curTab=currentTab(); loadTVCat(curTab,my);
+  var settings=$("tvProxyBtn"), bar=$("tvProxyBar");
+  settings.onclick=function(){
+    var open=bar.style.display!=="flex";bar.style.display=open?"flex":"none";
+    settings.setAttribute("aria-expanded",String(open));
+    if(!open)return;
+    bar.innerHTML='<input id="tvProxyIn" aria-label="Stream proxy URLs" placeholder="Stream proxy URLs"><button id="tvProxySave">Save</button>';
+    $("tvProxyIn").value=streamProxyList().join(", ");
+    $("tvProxySave").onclick=function(){
+      var value=$("tvProxyIn").value.trim();
+      if(value&&value.split(",").some(function(u){try{return new URL(u.trim()).protocol!=="https:";}catch(e){return true;}})){
+        $("tvProxyIn").setCustomValidity("Enter HTTPS URLs separated by commas.");$("tvProxyIn").reportValidity();return;
+      }
+      store.set("streamProxy",value);settings.click();
+    };
+  };
+  updateList=window.RealSignalLive.mount({
+    root:$("dcScreen"),store:store,esc:esch,current:function(){return my===token&&powered&&$("tvSrcSel")===sourceOwner;},
+    fetchRows:fetchIPTV,fetchGuide:fetchEPG,epg:epgFor,radio:looksRadio,source:currentTab,
+    blocked:function(c){
+      var slot=epgFor(c);return !!slot&&iaSchoolSportsProgram(slot);
+    },
+    reload:refreshAvailableSources,apply:tvChannelForSource,
+    health:function(items){return cullDead(sortByHealthThenName(items.filter(function(c){return !iaSchoolSportsProgram(c);}))).list;},
+    isLoading:function(){return !!iptvRefreshPromise;},
+    genres:function(english){curSrc=TV_SRCS.find(function(t){return t.label===(english?"IPTV ORG":"ALL SOURCES");})||TV_SRCS[0];curGen=null;$("tvSrcSel").value=String(TV_SRCS.indexOf(curSrc));$("tvGenSel").value="-1";},
+    choose:function(c,list,i){window.__tvNoAdvance=true;
+      if(curSrc.label!=="ALL SOURCES"&&curSrc.label!=="FAST · SERVICES")c._preferred=c.src;
+      playTV(c,my,list,i,1);}
+  });
+  chanRT.teardowns.push(updateList.dispose);
 }
 
 /* ---------- Stage-2 live merges: auto-rotating multi-view channels ----------
@@ -14520,7 +14479,7 @@ function sportsEventWithoutSchool(event) {
 async function tuneSports(ch,sl,my){
   if(my!==token)return; hideOv(); setSig("live","ON AIR"); showNow(ch,sl,"Sports Center","");
   if(screenArea) screenArea.innerHTML='<div class="dc-screen sports-screen" id="dcScreen" style="flex-direction:column">'+
-    '<div class="sports-toolbar"><div class="sports-brand"><span class="sports-brand-mark">●</span><div><b>SPORTS CENTER</b><small>LIVE SCOREBOARD · EVERY SPORT, ONE DESK</small></div></div><select id="sportsPicker" class="sports-dropdown" aria-label="Choose sport"></select><button type="button" id="sportsRefreshBtn" class="sports-refresh" aria-label="Refresh sports data">REFRESH</button></div>'+
+    '<div class="sports-toolbar"><div class="sports-brand">'+(window.RealSignalLive?.mark()||'')+'<b>Sports Center</b></div><select id="sportsPicker" class="sports-dropdown" aria-label="Choose sport"></select><button type="button" id="sportsRefreshBtn" class="sports-refresh" aria-label="Refresh sports data">REFRESH</button></div>'+
     '<div id="sportsSubPicker" class="catnav" style="flex:0 0 auto;padding:0 8px 6px"></div>'+
     '<div id="sportsBody" style="flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px 8px"></div>'+
     '<div class="dc-ticker" id="sportsTicker">ESPN &amp; TheSportsDB \u00b7 real highlights from official league YouTube channels \u00b7 tap a team in Standings to follow it</div>'+
@@ -14529,6 +14488,10 @@ async function tuneSports(ch,sl,my){
   var pickerEl=$("sportsPicker"), subPickerEl=$("sportsSubPicker"), bodyEl=$("sportsBody"), sportsRefreshEl=$("sportsRefreshBtn");
   var curSport=SPORTS_LIST[0]; var curEvents=[];
   var SPORTS_COVERAGE_TIMEOUT=10000, sportsRequest=0, todayAbort, sportsGuideTimer;
+  if(typeof chanRT!=="undefined")chanRT.teardowns.push(function(){
+    beginSportsRequest();
+    window.__tvRefreshSources=null;
+  });
   clearInterval(sportsTimer);
 
   function beginSportsRequest(){
@@ -14540,12 +14503,16 @@ async function tuneSports(ch,sl,my){
   function sportsNotice(message){ return '<div class="pop-empty" role="status" style="grid-column:1/-1">'+message+'</div>'; }
 
   function renderSubPicker(){
-    var views=[["today","ON TODAY"],["livetv","LIVE TV"],["scores","SCORES"],["standings","STANDINGS"],["news","NEWS"],["injuries","INJURIES"],["highlights","HIGHLIGHTS"]];
+    var multi=sportsSubView==="today"||sportsSubView==="livetv";
+    if(pickerEl)pickerEl.hidden=multi;
+    if(bodyEl.classList)bodyEl.classList.remove("ld-expanded");
+    if(sportsRefreshEl)sportsRefreshEl.hidden=sportsSubView==="livetv";
+    var views=[["scores","Scores"],["today","On today"],["livetv","Watch TV"],["standings","Standings"],["news","News"],["injuries","Injuries"],["highlights","Highlights"]];
     subPickerEl.innerHTML=views.map(function(v){
-      return '<button class="catchip" data-sv="'+v[0]+'" style="border-color:#8fff5c;color:#8fff5c'+(sportsSubView===v[0]?';background:rgba(143,255,92,.18)':'')+'">'+v[1]+'</button>';
+      return '<button type="button" class="catchip" data-sv="'+v[0]+'" aria-pressed="'+(sportsSubView===v[0])+'">'+v[1]+'</button>';
     }).join("");
     subPickerEl.querySelectorAll("[data-sv]").forEach(function(el){
-      el.addEventListener("click",function(){ window.__sportsTouch=Date.now(); beginSportsRequest(); if(sportsSubView==="livetv")stopTVPlayback(); sportsSubView=el.dataset.sv; renderSubPicker(); renderBody(); });
+      el.addEventListener("click",function(){ if(sportsSubView===el.dataset.sv)return; window.__sportsTouch=Date.now(); beginSportsRequest(); if(sportsSubView==="livetv")stopTVPlayback(); sportsSubView=el.dataset.sv; renderSubPicker(); renderBody(); });
     });
   }
   function renderBody(){
@@ -14634,7 +14601,7 @@ async function tuneSports(ch,sl,my){
     var nav='<div style="display:flex;gap:5px;margin-bottom:7px">'+
       ["-1|\u2039 YESTERDAY","0|TODAY","1|TOMORROW \u203a"].map(function(x){
         var parts=x.split("|"), off=+parts[0];
-        return '<button class="catchip" data-day="'+off+'" style="flex:1;border-color:#8fff5c;color:#8fff5c'+
+        return '<button class="catchip" data-day="'+off+'" aria-pressed="'+(onTodayOffset===off)+'" style="flex:1;border-color:#8fff5c;color:#8fff5c'+
           (onTodayOffset===off?';background:rgba(143,255,92,.18)':'')+'">'+parts[1]+'</button>';
       }).join("")+'</div>';
     bodyEl.innerHTML=nav+sportsNotice("Loading "+dayLabel.toLowerCase()+"\u2019s schedule across all sports\u2026");
@@ -14730,7 +14697,7 @@ async function tuneSports(ch,sl,my){
       wireDayNav(); return;
     }
     var warning=partial?sportsNotice("Partial schedule. "+reason):"";
-    var head='<div class="sports-today-head"><div><span class="sports-today-eyebrow">'+dayLabel+'</span><h2>'+dObj.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})+'</h2><p>Verified scoreboard events · refreshed with the live sports feed</p></div><div class="sports-today-stats"><span><b>'+liveRows.length+'</b> LIVE</span><span><b>'+soonRows.length+'</b> SOON</span><span><b>'+Object.keys(sportCount).length+'</b> SPORTS</span></div></div>';
+    var head='<div class="sports-today-head"><div><span class="sports-today-eyebrow">'+dayLabel+'</span><h2>'+dObj.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})+'</h2></div><div class="sports-today-stats"><span><b>'+liveRows.length+'</b> LIVE</span><span><b>'+soonRows.length+'</b> SOON</span><span><b>'+Object.keys(sportCount).length+'</b> SPORTS</span></div></div>';
     if(!rows.length){
       bodyEl.innerHTML=nav+head+'<div class="sports-today-empty standalone">Nothing scheduled '+dayLabel.toLowerCase()+' across the sports we cover.</div>';
       wireDayNav(); return;
@@ -14787,13 +14754,17 @@ async function tuneSports(ch,sl,my){
          collapsed and is expanded by playTV once a stream is actually selected. */
       bodyEl.innerHTML='<section class="sports-live">'+
         '<div id="tvPane" class="tv-pane-idle"></div>'+
-        '<div class="sports-live-head"><b>LIVE SPORTS FEEDS</b><span class="sports-live-meta">'+chans.length+' ENGLISH CHANNELS'+(culledS.hidden?(' \u00b7 '+culledS.hidden+' DEAD HIDDEN'):'')+'</span></div>'+
-        '<div class="sports-live-tools"><input id="sportsLiveSearch" class="sports-live-search" aria-label="Search live sports channels" placeholder="SEARCH LIVE SPORTS\u2026"><div class="sports-live-modes" role="group" aria-label="Sports feed filter"><button type="button" class="sports-live-mode active" data-sports-live-mode="healthy">HEALTHY FEEDS</button><button type="button" class="sports-live-mode" data-sports-live-mode="live">LIVE NOW</button></div><span id="sportsLiveCount" class="sports-live-count"></span></div>'+
+        '<button id="sportsExpand" type="button" aria-pressed="false" hidden>Expand picture</button>'+
+        '<div class="sports-live-head"><b>Sports networks</b><span class="sports-live-meta">Channel 50</span></div>'+
+        '<div class="sports-live-tools"><input id="sportsLiveSearch" class="sports-live-search" aria-label="Search live sports channels" placeholder="Find a station or program"><div class="sports-live-modes" role="group" aria-label="Sports feed filter"><button type="button" class="sports-live-mode active" data-sports-live-mode="healthy">All feeds</button><button type="button" class="sports-live-mode" data-sports-live-mode="iptv">English IPTV</button><button type="button" class="sports-live-mode" data-sports-live-mode="live">On TV now</button></div><span id="sportsLiveCount" class="sports-live-count"></span></div>'+
         '<div id="sportsLiveList" class="sports-live-grid"></div></section>';
       var sportsListEl=$("sportsLiveList"), sportsSearch=$("sportsLiveSearch"), sportsCount=$("sportsLiveCount"),sportsLiveMode="healthy";
       var guide=null, guideLoading=true, guideError="", selectedFeed=null;
-      function trustedSportsFeed(c){ return !!((c.checked||c.verified)&&Number(c._strikes||0)===0); }
+      function trustedSportsFeed(c){
+        return !!((c.checked||c.verified||window.RealSignalLive&&[c].concat(c.alternates||[]).some(function(row){return row.src==="Pluto TV"&&guide?.channels[row.tvgId];}))&&Number(c._strikes||0)===0);
+      }
       function sportsProgramme(c,now){
+        if(window.RealSignalLive)return window.RealSignalLive.programme(guide,c,now);
         var span=guide&&guide.channels[c.tvgId];
         if(!span)return null;
         for(var i=span.programmes.length-1;i>=0;i--){
@@ -14809,7 +14780,7 @@ async function tuneSports(ch,sl,my){
         clearTimeout(sportsGuideTimer);
         var change=Infinity;
         function consider(at){ if(at>now)change=Math.min(change,at); }
-        chans.forEach(function(c){
+        chans.flatMap(function(c){return [c].concat(c.alternates||[]);}).forEach(function(c){
           var span=guide.channels[c.tvgId];
           if(!span)return;
           consider(span.start);
@@ -14827,45 +14798,62 @@ async function tuneSports(ch,sl,my){
         if(guide)scheduleGuideRedraw(now);
         if(selectedFeed&&sportsFeedBlocked(selectedFeed,now)){
           stopTVPlayback(); selectedFeed=null;
+          if(expand){if(expand.getAttribute("aria-pressed")==="true")expand.click();expand.hidden=true;}
           var pane=$("tvPane"); if(pane){pane.textContent="";pane.classList.remove("tv-pane-live","tv3-playing","tv3-connecting");pane.classList.add("tv-pane-idle");}
         }
         var modeRows=chans.filter(function(c){return !sportsFeedBlocked(c,now)&&(!live||trustedSportsFeed(c)&&sportsProgramme(c,now));});
-        var visible=q?modeRows.filter(function(c){ return (String(c.name||"")+" "+String(c.cat||"")+" "+String(c.src||"")).toLowerCase().indexOf(q)>-1; }):modeRows;
+        if(sportsLiveMode==="iptv")modeRows=modeRows.filter(window.RealSignalLive.hasIPTV);
+        if(window.RealSignalLive)modeRows=window.RealSignalLive.rank(modeRows);
+        var visible=q?modeRows.filter(function(c){return [c.name,c.cat,c.src,sportsProgramme(c,now)?.title].join(" ").toLowerCase().includes(q);}):modeRows;
         if(live){
           if(guideLoading)notice="Loading live sports guide\u2026";
           else if(!guide)notice="Live Now unavailable. "+guideError;
           else{
             var eligible=chans.filter(trustedSportsFeed);
-            var spans=eligible.map(function(c){return guide.channels[c.tvgId];});
+            var spans=eligible.map(function(c){return [c].concat(c.alternates||[]).map(function(row){return guide.channels[row.tvgId];}).find(Boolean);});
             var covered=spans.filter(function(span){return span&&span.start<=now&&now<span.stop;}).length;
             if(!covered){
               var expired=guide.stop<=now||spans.some(function(span){return span&&span.stop<=now;});
               notice=expired?"Live Now unavailable. Guide coverage has expired.":"Live Now unavailable. No current sports guide coverage.";
             }else if(covered<eligible.length){
-              incomplete=true; notice="Partial guide coverage. Some healthy feeds have no current schedule.";
+              incomplete=true; notice="Partial guide coverage. Some stations have no current schedule.";
             }
           }
           if(notice&&!incomplete){ if(sportsCount)sportsCount.textContent=""; sportsListEl.innerHTML=sportsNotice(notice); return; }
         }
-        if(sportsCount)sportsCount.textContent=visible.length+" / "+modeRows.length+(live?" LIVE":" HEALTHY");
+        if(sportsCount)sportsCount.textContent=visible.length+" / "+modeRows.length+(live?" ON TV":" FEEDS");
         sportsListEl.innerHTML=(notice?sportsNotice(notice):"")+(visible.length?visible.map(function(c){
           var i=chans.indexOf(c), epg=sportsProgramme(c,now), isLive=!!(epg&&trustedSportsFeed(c));
           var left=epg?Math.max(0,Math.round((epg.stop-now)/60000)):0;
-          var program=epg?((isLive?"LIVE NOW":"SCHEDULED")+" \u00b7 "+epg.title+(left?(" \u00b7 "+left+" min left"):"")):"";
+          var program=epg?(epg.title+(left?(" \u00b7 "+left+" min left"):"")):"";
           return '<button type="button" class="sports-live-card sports-feed-card'+(isLive?' onair':'')+(c===selectedFeed?' sel':'')+'" data-ci="'+i+'" data-epg="'+esch(c.tvgId||"")+'">'+
-            '<div class="sports-feed-top"><span class="sports-feed-state '+(isLive?"ready":((c.checked||c.verified)?"ready":"candidate"))+'">'+(isLive?"LIVE NOW":c.checked?"CHECKED":c.verified?"VERIFIED":"CATALOG")+'</span>'+
-            '<span class="sports-live-source">'+esch(String(c.src||c.cat||"").slice(0,24))+'</span></div>'+
+            '<div class="sports-feed-top"><span class="sports-feed-state '+(isLive?"ready":"candidate")+'">'+(isLive?"ON TV NOW":c._lastPlayed?"PLAYED HERE":"TV")+'</span>'+
+            '<span class="sports-live-source">'+esch(String(sportsLiveMode==="iptv"?"IPTV-org":c.src||c.cat||"").slice(0,24))+'</span></div>'+
             '<div class="sports-feed-name">'+esch(String(c.name).slice(0,60))+'</div>'+
             '<div class="sports-feed-program sports-epg"'+(program?'':' style="display:none"')+'>'+esch(program)+'</div></button>';
-        }).join(""):incomplete?"":sportsNotice(live?(q&&modeRows.length?"No live sports feeds match that search.":"No verified live programming is airing right now. Healthy feeds remain available."):"No sports feeds match that search."));
+        }).join(""):incomplete?"":sportsNotice(live?(q&&modeRows.length?"No live sports feeds match that search.":"No verified live programming is airing right now. Healthy feeds remain available."):sportsLiveMode==="iptv"&&!modeRows.length&&iptvRefreshPromise?"Loading English IPTV sports&hellip;":"No sports feeds match that search."));
         wireSportsCards();
       }
+      var expand=$("sportsExpand");
+      if(expand)expand.onclick=function(){
+        var active=expand.getAttribute("aria-pressed")==="true";
+        expand.setAttribute("aria-pressed",String(!active));
+        expand.textContent=active?"Expand picture":"Back to stations";
+        bodyEl.classList.toggle("ld-expanded",!active);bodyEl.scrollTop=0;
+      };
       function wireSportsCards(){ if(!sportsListEl)return;
         sportsListEl.querySelectorAll("[data-ci]").forEach(function(el){ el.addEventListener("click",function(){
           sportsListEl.querySelectorAll("[data-ci]").forEach(function(x){x.classList.remove("sel");}); el.classList.add("sel");
           var i=+el.dataset.ci, feed=chans[i];
           if(!feed||sportsFeedBlocked(feed,Date.now()))return;
-          selectedFeed=feed; window.__tvNoAdvance=true; playTV(selectedFeed,my,chans,i,1);
+          if(expand)expand.hidden=false;
+          selectedFeed=feed; window.__tvNoAdvance=true;
+          var pick=feed;
+          if(sportsLiveMode==="iptv"){
+            pick=tvChannelForSource(feed,window.RealSignalLive.iptvSource);
+            pick._preferred="IPTV-org";
+          }
+          playTV(pick,my,chans,i,1);
           try{ bodyEl.scrollTop=0; }catch(e){}
         }); });
       }
@@ -14873,6 +14861,7 @@ async function tuneSports(ch,sl,my){
         if(my!==token||sportsSubView!=="livetv"||$("sportsLiveList")!==sportsListEl)return;
         var refreshed=cullDead(sortByHealthThenName(sportsTVChannels(items)));
         chans=refreshed.list;
+        if(selectedFeed)selectedFeed=chans.find(function(row){return row.url===selectedFeed.url||row.name===selectedFeed.name;})||selectedFeed;
         renderSportsCards(sportsSearch?sportsSearch.value:"");
       }
       window.__tvRefreshSources=updateSportsCatalog;
@@ -14985,7 +14974,7 @@ async function tuneSports(ch,sl,my){
       var isTeamBased=!!(competitors[0].team||(competitors[1]&&competitors[1].team));
       return isTeamBased?renderTeamCard(ev,comp,competitors,favs):renderAthleteMatchCard(ev,comp,competitors);
     }).join("");
-    bodyEl.innerHTML='<div class="sports-scoredeck"><div class="sports-scoredeck-head"><div><span class="sports-today-eyebrow">SCOREBOARD</span><h2>'+esch(curSport.label)+'</h2><p>Live status from the connected league feed · select a game for details</p></div><div class="sports-today-stats"><span><b>'+liveCount+'</b> LIVE</span><span><b>'+preCount+'</b> UPCOMING</span><span><b>'+curEvents.length+'</b> TOTAL</span></div></div><div class="sports-score-grid">'+scoreCards+'</div></div>';
+    bodyEl.innerHTML='<div class="sports-scoredeck"><div class="sports-scoredeck-head"><div><span class="sports-today-eyebrow">SCOREBOARD</span><h2>'+esch(curSport.label)+'</h2></div><div class="sports-today-stats"><span><b>'+liveCount+'</b> LIVE</span><span><b>'+preCount+'</b> UPCOMING</span><span><b>'+curEvents.length+'</b> TOTAL</span></div></div><div class="sports-score-grid">'+scoreCards+'</div></div>';
     bodyEl.querySelectorAll("[data-eventid]").forEach(function(card){
       var eid=card.dataset.eventid; if(!eid)return;
       var pid=card.dataset.playerid;
@@ -15102,14 +15091,14 @@ async function tuneSports(ch,sl,my){
       }
       return "";
     })();
-    var infoLine=[noteTxt,seriesTxt,leaderTxt,venue&&("\ud83c\udfdf "+venue+(venueCity?(" \u00b7 "+venueCity):"")),
+    var infoLine=[noteTxt,seriesTxt,stateType==="pre"?"":leaderTxt,venue&&("\ud83c\udfdf "+venue+(venueCity?(" \u00b7 "+venueCity):"")),
                   bcast&&("\ud83d\udcfa "+bcast), wx&&("\u26c5 "+wx)].filter(Boolean).join("   \u00b7   ");
     function teamRow(logo,name,score,isFav){
       return '<div class="score-team-row">'+
         (logo?'<img class="score-team-logo" src="'+esch(logo)+'" onerror="this.style.visibility=\'hidden\'">':'<span class="score-team-logo"></span>')+
         (isFav?'<span class="score-fav-star">\u2605</span>':'')+
         '<span class="score-team-name'+(isFav?" fav":"")+'">'+esch(name)+'</span>'+
-        '<span class="score-team-num">'+(score!=null?esch(String(score)):"")+'</span></div>';
+        '<span class="score-team-num">'+(stateType!=="pre"&&score!=null?esch(String(score)):"")+'</span></div>';
     }
     return '<div class="score-card" data-eventid="'+esch(ev.id||"")+'" style="cursor:pointer;border-left-color:'+accentColor+'">'+
       '<span class="score-status '+statusClass+'">'+esch(statusText.toUpperCase())+'</span>'+
@@ -15499,7 +15488,7 @@ async function tuneSports(ch,sl,my){
         var a=cs.find(function(c){return c.homeAway==="away";})||cs[1]||{};
         function nm(c){ return (c.team&&(c.team.shortDisplayName||c.team.abbreviation))||
                                (c.athlete&&(c.athlete.shortName||c.athlete.displayName))||""; }
-        function sc(c){ if(c.score!=null&&c.score!=="")return String(c.score);
+        function sc(c){ if(ev.status?.type?.state==="pre")return ""; if(c.score!=null&&c.score!=="")return String(c.score);
           var ls=(c.linescores||[]).map(function(x){return x.value!=null?Math.round(x.value):"";}).filter(String);
           return ls.length?ls.join("-"):""; }
         var an=nm(a), hn=nm(h); if(!an&&!hn)return;
@@ -17031,14 +17020,14 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
   };
 })();
 </script>
-<script src="assets/verified-guide-client.js?v=7.11.0"></script>
-<script src="assets/guide-overhaul.js?v=7.11.0"></script>
-<script src="assets/playback-audit.js?v=7.11.0"></script>
-<script src="assets/release2-runtime.js?v=7.11.0"></script>
+<script src="assets/verified-guide-client.js?v=7.12.0"></script>
+<script src="assets/guide-overhaul.js?v=7.12.0"></script>
+<script src="assets/playback-audit.js?v=7.12.0"></script>
+<script src="assets/release2-runtime.js?v=7.12.0"></script>
 <script src="assets/release31-runtime.js?v=7.2.3"></script>
 <script src="assets/guide-contract.js?v=7.6.82"></script>
-<script src="assets/guide-contract-client.js?v=7.11.0"></script>
-<script src="assets/v6-watching-shell.js?v=7.11.0"></script>
-<script src="assets/v6-guide.js?v=7.11.0"></script>
+<script src="assets/guide-contract-client.js?v=7.12.0"></script>
+<script src="assets/v6-watching-shell.js?v=7.12.0"></script>
+<script src="assets/v6-guide.js?v=7.12.0"></script>
 </body>
 </html>

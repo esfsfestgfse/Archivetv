@@ -1,0 +1,244 @@
+/* Live desks. Scope to the two channel surfaces, leaving the main guide and receiver alone. */
+#dcScreen:is(.sports-screen,.tv3-screen){
+  --ink:#eff7f4;--soft:#9fb4bd;--lime:#dcff45;--line:#294047;--panel:#11242c;--deep:#09161c;
+  --mono:"Cascadia Mono",Consolas,monospace;--sans:Inter,"Segoe UI",Arial,sans-serif;
+  --gutter:clamp(14px,2.4vw,40px);
+  background:var(--deep)!important;color:var(--ink)!important;font:500 15px/1.35 var(--sans);
+  text-shadow:none!important;letter-spacing:0;isolation:isolate;container-type:inline-size;color-scheme:dark
+}
+#dcScreen:is(.sports-screen,.tv3-screen) :is(button,input,select){font-family:var(--sans);box-sizing:border-box}
+#dcScreen:is(.sports-screen,.tv3-screen) :is(button,select){cursor:pointer;touch-action:manipulation}
+#dcScreen:is(.sports-screen,.tv3-screen) :is(button,select,input,[tabindex]):focus-visible{outline:2px solid #fff!important;outline-offset:-3px}
+#dcScreen:is(.sports-screen,.tv3-screen) [hidden]{display:none!important}
+#dcScreen:is(.sports-screen,.tv3-screen) .ld-signal{display:inline-flex;align-items:center;gap:3px;transform:skewX(-15deg);margin-inline:3px 6px}
+#dcScreen .ld-signal i{display:block;background:var(--lime);width:.21em;height:.86em}
+#dcScreen .ld-signal i:first-child{height:.5em}
+#dcScreen .ld-signal i:last-child{height:.67em}
+#dcScreen .ld-guide{position:absolute;inset:0;background:var(--deep);z-index:7;display:flex;flex-direction:column;overflow:hidden}
+#dcScreen.tv3-screen .ld-guide button,#dcScreen .ld-hud button,#dcScreen .ld-error button{background:none;color:inherit;border:0;padding:0;font:650 14px var(--sans);border-radius:6px}
+#dcScreen .ld-bar,#dcScreen.sports-screen .sports-toolbar{
+  flex:none;display:flex!important;align-items:center;gap:12px!important;min-height:72px!important;box-sizing:border-box;
+  background:#0e2027!important;padding:12px var(--gutter)!important;border:0!important;border-bottom:1px solid var(--line)!important;
+}
+#dcScreen .ld-logo,#dcScreen.sports-screen .sports-brand,#dcScreen.sports-screen .sports-brand b{
+  font:850 26px/1 var(--sans)!important;letter-spacing:-1.05px!important;text-transform:none!important;color:var(--ink)!important;
+  display:flex!important;align-items:center;gap:8px;white-space:nowrap;text-shadow:none!important
+}
+#dcScreen .ld-logo,#dcScreen.sports-screen .sports-brand{margin-right:auto}
+#dcScreen.sports-screen .sports-brand::before,#dcScreen.sports-screen .sports-brand::after,#dcScreen.sports-screen .sports-toolbar::after{display:none!important}
+#dcScreen .ld-counter,#dcScreen.sports-screen .sports-live-count{font:700 12px/1.2 var(--mono);color:var(--soft);text-transform:uppercase;letter-spacing:1px}
+#dcScreen.tv3-screen #tvProxyBtn,#dcScreen.tv3-screen #tvGuideClose,#dcScreen.tv3-screen #tvProxySave,#dcScreen .ld-error button,#dcScreen.sports-screen #sportsRefreshBtn{
+  display:grid;place-items:center;min-height:40px;padding:0 14px!important;color:var(--ink)!important;border:1px solid #39515b!important;
+  background:var(--panel)!important;border-radius:7px!important;font:700 13px var(--sans)!important;letter-spacing:0!important
+}
+#dcScreen.tv3-screen #tvProxyBtn{width:42px;padding:0!important}
+#dcScreen .ld-filters,#dcScreen.tv3-screen #tvProxyBar{padding:18px var(--gutter) 0;gap:12px}
+#dcScreen .ld-filters{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(180px,20%))}
+#dcScreen .ld-search,#dcScreen.tv3-screen .ld-filters select,#dcScreen.tv3-screen #tvProxyIn,
+#dcScreen.sports-screen #sportsPicker,#dcScreen.sports-screen #sportsLiveSearch{
+  background:#13272f!important;color:var(--ink)!important;display:flex;gap:10px;align-items:center;
+  font:600 15px/1.3 var(--sans)!important;letter-spacing:0!important;border:1px solid #34505b!important;
+  box-shadow:none!important;border-radius:7px!important;padding:0 14px!important;min-width:0;height:46px!important;
+  min-height:0!important;box-sizing:border-box;text-transform:none!important
+}
+#dcScreen .ld-search{color:var(--soft)!important}
+#dcScreen .ld-search:focus-within{border-color:var(--lime)!important}
+#dcScreen.tv3-screen #tvSearch{outline:none!important;border:0;background:none;color:var(--ink);font:500 16px var(--sans);min-width:0;flex:1;height:100%;padding:0}
+#dcScreen.tv3-screen #tvSearch::placeholder,#dcScreen.sports-screen #sportsLiveSearch::placeholder{color:#a2b6be;opacity:1}
+#dcScreen .ld-tabs,#dcScreen.sports-screen #sportsSubPicker{flex:none;display:flex!important;justify-content:flex-start!important;align-items:stretch;gap:clamp(16px,2.4vw,36px)!important;
+  padding:0 var(--gutter)!important;border:0!important;border-bottom:1px solid var(--line)!important;min-height:50px;
+  background:var(--deep)!important;overflow:auto;scrollbar-width:none;white-space:nowrap}
+#dcScreen.tv3-screen .ld-tabs button,#dcScreen.sports-screen #sportsSubPicker .catchip{
+  flex:none;padding:0 2px!important;display:block;min-height:49px;height:auto!important;background:none!important;border:0!important;
+  box-shadow:none!important;color:#b3c5ca!important;border-radius:0!important;font:650 15px var(--sans)!important;letter-spacing:0!important;
+  text-transform:none!important;border-bottom:3px solid transparent!important;margin:0!important;transform:none!important
+}
+#dcScreen.tv3-screen .ld-tabs button[aria-pressed=true],#dcScreen.sports-screen #sportsSubPicker .catchip[aria-pressed=true]{
+  color:var(--lime)!important;border-bottom-color:currentColor!important}
+#dcScreen.tv3-screen #dcList.ld-list,#dcScreen.sports-screen #sportsLiveList{
+  display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:stretch;
+  gap:10px!important;align-content:start;scrollbar-width:thin;scrollbar-color:#43616d transparent;overscroll-behavior:contain
+}
+#dcScreen.tv3-screen #dcList.ld-list{padding:16px var(--gutter) 24px;min-height:0;flex:1;overflow:auto}
+#dcScreen .ld-row,#dcScreen.sports-screen .sports-feed-card{
+  background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:9px!important;display:flex;
+  align-items:center;min-width:0;box-shadow:none!important;overflow:hidden;position:relative;transform:none!important
+}
+#dcScreen .ld-row:is(:hover,:focus-within,.ld-current),#dcScreen.sports-screen .sports-feed-card:is(:hover,:focus-visible,.sel){background:#203b42!important;border-color:#658890!important}
+#dcScreen .ld-row.ld-current,#dcScreen.sports-screen .sports-feed-card.sel{border-color:var(--lime)!important}
+#dcScreen.tv3-screen .ld-row .ld-tune{display:flex;align-items:center;gap:13px;padding:14px 0 14px 14px;min-width:0;text-align:left;flex:1;align-self:stretch}
+#dcScreen .ld-badge{flex:none;width:48px;height:45px;color:#97daff;background:#183b53;font:900 italic 16px/1 var(--sans);letter-spacing:-.6px;display:grid;place-items:center;border-radius:6px}
+#dcScreen .ld-b1{background:#352f55;color:#c7b5ff}
+#dcScreen .ld-b2{background:#413826;color:#ffd479}
+#dcScreen .ld-b3{background:#173f3a;color:#81e5c7}
+#dcScreen .ld-b4{background:#473039;color:#ffaca7}
+#dcScreen .ld-b5{background:#313f28;color:#d3ee92}
+#dcScreen .ld-copy{min-width:0;display:grid;gap:4px}
+#dcScreen .ld-copy strong,#dcScreen .ld-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;line-height:1.27}
+#dcScreen .ld-copy strong{font-size:16px;letter-spacing:-.35px}
+#dcScreen .ld-copy small{font-size:13px;font-weight:500;color:#acc2cc}
+#dcScreen.tv3-screen .ld-row .ld-star{color:#93abb4;font-size:23px;flex:none;width:44px;height:48px;margin-right:4px}
+#dcScreen.tv3-screen .ld-row .ld-star:is([aria-pressed=true],:hover){color:var(--lime)}
+#dcScreen.tv3-screen .ld-list [data-more],#dcScreen .ld-empty{grid-column:1/-1;padding:24px;color:var(--soft);text-align:center}
+#dcScreen.tv3-screen .ld-empty button{color:var(--lime);margin-left:8px}
+#dcScreen .ld-hud{display:flex;align-items:center;gap:8px;position:absolute;top:12px;left:12px;max-width:94%;z-index:6;transition:opacity .18s}
+#dcScreen .ld-hud button,#dcScreen .ld-hud #tvNowName{display:flex;align-items:center;padding:0 14px;min-height:44px;background:#061519ed;border:1px solid #47616a;color:#fff;border-radius:7px}
+#dcScreen .ld-hud #tvNowName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;line-height:44px}
+#dcScreen.tv3-screen:has(.ld-guide:not([hidden])) .ld-hud{visibility:hidden}
+#dcScreen.tv3-screen #tvPane.tv3-playing+.ld-hud:not(:hover,:focus-within){opacity:.65}
+#dcScreen.tv3-screen #tvPane.tv3-playing+.ld-hud:not(:hover,:focus-within) #tvNowName{display:none}
+#dcScreen:is(.tv3-screen,.sports-screen) #tvPane.tv3-connecting .dc-media-cap{font:650 16px var(--sans);background:#101d25ed;color:#fff;position:absolute;inset:0;display:grid;place-items:center}
+#dcScreen:is(.tv3-screen,.sports-screen) #tvPane.tv3-playing video+.dc-media-cap{display:none!important}
+#dcScreen .ld-error{background:#11232b;display:grid;align-content:center;justify-items:center;gap:12px;position:absolute;inset:0;color:var(--ink)}
+#dcScreen .ld-error b{font-size:21px}
+#dcScreen .ld-error span{font-size:15px;text-align:center}
+#dcScreen .ld-error>div{display:flex;gap:8px}
+
+/* Scores and the network directory share the station browser's scale and colors. */
+#dcScreen.sports-screen #sportsPicker{min-width:105px;width:min(29%,245px);height:40px!important;appearance:auto}
+#dcScreen.sports-screen #sportsBody{padding:0 var(--gutter) 18px!important;scrollbar-width:thin;scrollbar-color:#3c5964 transparent;overscroll-behavior:contain}
+#dcScreen.sports-screen .sports-scoredeck-head,#dcScreen.sports-screen .sports-today-head,#dcScreen.sports-screen .sports-live-head{
+  padding:16px 0!important;background:none!important;border:0!important;gap:12px;align-items:center;display:flex;justify-content:space-between;margin:0!important
+}
+#dcScreen.sports-screen .sports-scoredeck-head h2,#dcScreen.sports-screen .sports-today-head h2,#dcScreen.sports-screen .sports-live-head b{
+  font:820 26px/1.15 var(--sans)!important;letter-spacing:-.9px!important;color:var(--ink)!important;margin:0!important
+}
+#dcScreen.sports-screen .sports-live-head b::before,#dcScreen.sports-screen .sports-live-meta,#dcScreen.sports-screen .sports-today-eyebrow{display:none!important}
+#dcScreen.sports-screen .sports-today-stats{gap:18px;align-items:center}
+#dcScreen.sports-screen .sports-today-stats span{
+  background:none!important;border:0!important;padding:0!important;gap:7px!important;display:flex;flex-direction:row;align-items:center;
+  font:700 12px/1 var(--mono)!important;color:var(--soft)!important;min-width:0!important
+}
+#dcScreen.sports-screen .sports-today-stats b{color:var(--ink)!important;font:750 18px var(--sans)!important}
+#dcScreen.sports-screen .sports-today-stats span:first-child b{color:var(--lime)!important}
+#dcScreen.sports-screen .sports-score-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;align-items:stretch}
+#dcScreen.sports-screen .score-card,#dcScreen.sports-screen .sports-today-card{
+  background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:9px!important;padding:16px!important;
+  color:var(--ink)!important;transform:none!important;box-shadow:none!important;font-family:var(--sans)!important
+}
+#dcScreen.sports-screen .score-card:hover,#dcScreen.sports-screen .sports-today-card:hover{border-color:#57828b!important}
+#dcScreen.sports-screen .score-card:has(.score-status.live),#dcScreen.sports-screen .sports-today-card.live{border-left:3px solid var(--lime)!important}
+#dcScreen.sports-screen .score-status{
+  padding:0!important;background:none!important;font:700 13px/1.4 var(--mono)!important;color:#a3d6fc!important;letter-spacing:.3px!important
+}
+#dcScreen.sports-screen .score-status.live{color:var(--lime)!important}
+#dcScreen.sports-screen .score-status.final{color:#f6c175!important}
+#dcScreen.sports-screen .score-team-row{min-height:36px;gap:13px}
+#dcScreen.sports-screen .score-team-name{font:700 18px/1.15 var(--sans)!important;color:var(--ink)!important;letter-spacing:-.25px}
+#dcScreen.sports-screen .score-team-num{font:800 23px var(--sans)!important;color:var(--ink)!important;font-variant-numeric:tabular-nums}
+#dcScreen.sports-screen .score-odds,#dcScreen.sports-screen .sports-today-head p{font:500 13px/1.4 var(--sans)!important;color:var(--soft)!important;letter-spacing:0!important}
+#dcScreen.sports-screen .sports-score-grid .score-odds+.score-odds{display:none}
+#dcScreen.sports-screen #sportsTicker{background:#0e2027!important;color:#c4d4dd!important;border-top:1px solid var(--line);font:600 13px/1.2 var(--mono)!important;padding:8px 0}
+#dcScreen.sports-screen #sportsTicker *{color:inherit!important;font:inherit!important}
+#dcScreen.sports-screen .sports-live{display:flex;flex-direction:column;gap:0!important;height:auto!important}
+#dcScreen.sports-screen .sports-live-tools{display:flex;flex-wrap:wrap;gap:12px;padding:0 0 14px}
+#dcScreen.sports-screen #sportsLiveSearch{flex:1;min-width:min(240px,100%);font-size:16px!important}
+#dcScreen.sports-screen .sports-live-modes{display:flex;gap:4px}
+#dcScreen.sports-screen .sports-live-mode{
+  border-radius:6px;background:#182d34;color:var(--ink);font:700 14px var(--sans);border:0;padding:0 16px;min-height:44px
+}
+#dcScreen.sports-screen .sports-live-mode.active{background:var(--lime);color:var(--deep)}
+#dcScreen.sports-screen #sportsLiveList{overflow:visible;max-height:none}
+#dcScreen.sports-screen .sports-feed-card{display:flex;flex-direction:column;align-items:stretch;gap:6px!important;min-height:96px;text-align:left;padding:14px!important}
+#dcScreen.sports-screen .sports-feed-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#dcScreen.sports-screen .sports-feed-state,#dcScreen.sports-screen .sports-live-source{
+  padding:0!important;background:none!important;border:0!important;font:650 12px/1.15 var(--mono)!important;letter-spacing:0!important;color:var(--soft)!important
+}
+#dcScreen.sports-screen .sports-feed-state.ready{color:var(--lime)!important}
+#dcScreen.sports-screen .sports-feed-name{font:750 17px/1.2 var(--sans)!important;letter-spacing:-.3px;color:var(--ink)!important}
+#dcScreen.sports-screen .sports-feed-program{font:500 14px/1.25 var(--sans)!important;color:#b7cbd4!important}
+#dcScreen.sports-screen .sports-live #tvPane.tv-pane-live{position:relative;flex:none;width:100%;height:min(53vw,44vh)!important;min-height:155px;overflow:hidden;background:#000}
+#dcScreen.sports-screen .sports-live #tvPane.tv-pane-idle{display:none!important}
+#dcScreen.sports-screen :is(.pop-empty,.pop-error){font:550 15px/1.4 var(--sans);color:var(--soft)}
+@container (max-width:730px){
+  #dcScreen .ld-bar,#dcScreen.sports-screen .sports-toolbar{min-height:60px!important;gap:8px!important;padding:9px 12px!important}
+  #dcScreen .ld-logo,#dcScreen.sports-screen .sports-brand,#dcScreen.sports-screen .sports-brand b{font-size:20px!important;gap:5px}
+  #dcScreen.sports-screen #sportsPicker{font-size:14px!important;min-width:72px;flex:0 1 115px;padding:0 6px!important}
+  #dcScreen.sports-screen #sportsRefreshBtn{font-size:0!important;width:42px;min-width:42px;padding:0!important}
+  #dcScreen.sports-screen #sportsRefreshBtn::before{content:"\21bb";font:22px var(--sans)}
+  #dcScreen.sports-screen #sportsSubPicker{display:grid!important;grid-template-columns:repeat(4,1fr);gap:0!important;width:100%;padding:0 4px!important;box-sizing:border-box;flex:none}
+  #dcScreen.sports-screen #sportsSubPicker .catchip{font-size:13px!important;min-height:41px}
+  #dcScreen .ld-counter,#dcScreen.sports-screen .sports-live-count{font-size:11px;letter-spacing:0}
+  #dcScreen .ld-bar:has(#tvGuideClose:not([hidden])) .ld-counter{display:none}
+  #dcScreen .ld-filters{grid-template-columns:1fr 1fr;gap:8px;padding:12px 12px 0}
+  #dcScreen .ld-search{grid-column:1/-1}
+  #dcScreen.tv3-screen .ld-filters select{width:100%;padding:0 6px!important;font-size:13px!important;height:42px!important}
+  #dcScreen .ld-tabs{justify-content:space-around!important;gap:8px!important}
+  #dcScreen.tv3-screen #dcList.ld-list,#dcScreen.sports-screen #sportsLiveList{gap:7px!important}
+  #dcScreen.tv3-screen #dcList.ld-list{padding:10px 12px 28px}
+  #dcScreen.tv3-screen .ld-row .ld-tune{padding:10px 0 10px 10px;gap:10px}
+  #dcScreen.sports-screen .sports-today-stats{gap:10px}
+  #dcScreen.sports-screen .sports-today-stats span{font-size:10px!important;gap:4px!important}
+  #dcScreen.sports-screen .sports-today-stats span:nth-child(3){display:none}
+  #dcScreen.sports-screen .sports-live-tools{gap:10px;justify-content:space-between}
+  #dcScreen.sports-screen #sportsLiveSearch{flex-basis:100%}
+  #dcScreen.sports-screen .sports-scoredeck-head h2,#dcScreen.sports-screen .sports-today-head h2,#dcScreen.sports-screen .sports-live-head b{font-size:21px!important}
+  #dcScreen.sports-screen .sports-live-head,#dcScreen.sports-screen .sports-scoredeck-head{padding:12px 0!important}
+}
+@media(max-height:500px){
+  #dcScreen .ld-bar,#dcScreen.sports-screen .sports-toolbar{min-height:40px!important;padding:4px 10px!important}
+  #dcScreen .ld-filters{padding-top:4px;grid-template-columns:2fr 1fr 1fr!important}
+  #dcScreen .ld-search{grid-column:1!important}
+  #dcScreen .ld-tabs,#dcScreen.sports-screen #sportsSubPicker{display:flex!important;min-height:36px!important}
+  #dcScreen.tv3-screen .ld-tabs button,#dcScreen.sports-screen #sportsSubPicker .catchip{min-height:36px!important}
+  #dcScreen.sports-screen #sportsTicker{display:none}
+}
+
+#dcScreen.tv3-screen #dcList.ld-list{grid-auto-rows:max-content;grid-template-rows:none}
+#dcScreen.tv3-screen #dcList .ld-row{min-height:70px}
+html.mob #tube.night #screenArea:has(> #dcScreen:is(.tv3-screen,.sports-screen)){filter:none!important}
+html.mob #tube:has(#dcScreen:is(.tv3-screen,.sports-screen)) .scan{opacity:0!important}
+#dcScreen.sports-screen #sportsBody button[data-day]{font:650 13px var(--sans);min-height:40px;border-radius:6px!important;color:var(--ink)!important;border:1px solid var(--line)!important;background:var(--panel)!important;letter-spacing:0}
+#dcScreen.sports-screen #sportsBody button[data-day][aria-pressed=true]{color:var(--deep)!important;background:var(--lime)!important}
+#dcScreen.sports-screen .sports-today-section-head :is(b,span){color:var(--soft);font:700 13px var(--mono)}
+#dcScreen.sports-screen .sports-today-card{display:grid;grid-template-columns:1fr auto;grid-template-areas:"game time" "league league";text-align:left;align-items:center;gap:6px 12px!important}
+#dcScreen.sports-screen .sports-today-main{grid-area:game;min-width:0}
+#dcScreen.sports-screen .sports-today-main b{font:700 16px/1.2 var(--sans)!important;color:var(--ink)!important;white-space:normal}
+#dcScreen.sports-screen .sports-today-main small,#dcScreen.sports-screen .sports-today-sport,#dcScreen.sports-screen .sports-today-badge{font:650 12px/1.2 var(--mono)!important;color:var(--soft)!important}
+#dcScreen.sports-screen .sports-today-sport{grid-area:league;text-align:left;justify-self:start}
+#dcScreen.sports-screen .sports-today-badge{grid-area:time;color:var(--lime)!important}
+#dcScreen.sports-screen .sports-today-card.pre .sports-today-badge{color:#a3d6fc!important}
+#dcScreen.sports-screen .sports-feed-card .sports-live-source{overflow:hidden;text-overflow:ellipsis}
+#dcScreen .sports-scoredeck-head .sports-today-stats{display:flex!important;justify-content:flex-end!important}
+#dcScreen.sports-screen .sports-scoredeck-head{flex-direction:row!important;text-align:left!important;align-items:center!important}
+#dcScreen.sports-screen .sports-scoredeck-head .sports-today-stats span{flex:none}
+#dcScreen.sports-screen .sports-scoredeck-head .sports-today-stats{width:auto!important}
+#dcScreen.sports-screen .sports-live-head{display:none!important}
+#dcScreen.sports-screen .sports-live-tools{padding-top:14px}
+#dcScreen.sports-screen .sports-live-grid .pop-empty{padding:14px}
+#dcScreen.sports-screen #sportsBody:has(.sports-live) + #sportsTicker{display:none!important}
+#dcScreen.sports-screen .sports-today-card:hover{background:#1b343e!important}
+#dcScreen .ld-guide .ld-tabs{margin-top:2px}
+@container(max-width:730px){
+  #dcScreen.sports-screen #sportsSubPicker{grid-template-columns:repeat(12,1fr);padding-top:2px!important}
+  #dcScreen.sports-screen #sportsSubPicker .catchip{grid-column:span 3}
+  #dcScreen.sports-screen #sportsSubPicker .catchip:nth-child(-n+3){grid-column:span 4}
+  #dcScreen.sports-screen #sportsSubPicker .catchip:nth-child(n+4){color:var(--soft)!important;font-size:12px!important}
+  #dcScreen.sports-screen #sportsSubPicker .catchip[aria-pressed=true]{color:var(--lime)!important}
+  #dcScreen.sports-screen .sports-scoredeck-head h2{font-size:18px!important}
+  #dcScreen.sports-screen .sports-today-card{padding:12px!important}
+  #dcScreen.sports-screen button[data-sv="livetv"]:before{content:"\25b6";margin-right:6px;color:var(--lime);font-size:11px}
+}
+
+#dcScreen.sports-screen #sportsExpand{background:#19333e;border:1px solid #43616b;border-radius:6px;color:var(--ink);font:700 14px var(--sans);align-self:center;min-height:40px;margin-top:8px;padding:0 15px}
+#dcScreen.sports-screen:has(#sportsBody.ld-expanded) :is(.sports-toolbar,#sportsSubPicker){display:none!important}
+#dcScreen.sports-screen #sportsBody.ld-expanded{position:relative;overflow:hidden!important;padding:0!important}
+#dcScreen.sports-screen .ld-expanded .sports-live{height:100%!important;padding:0!important;box-sizing:border-box}
+#dcScreen.sports-screen .ld-expanded .sports-live #tvPane.tv-pane-live{height:100%!important;max-height:none!important;aspect-ratio:auto!important;border-radius:0!important}
+#dcScreen.sports-screen .ld-expanded .sports-live #sportsExpand{position:absolute;z-index:8;left:10px;top:4px;background:#071419d4}
+#dcScreen.sports-screen .ld-expanded :is(.sports-live-tools,#sportsLiveList){display:none!important}
+#dcScreen.sports-screen #sportsBody.ld-expanded #sportsExpand:not(:hover,:focus-visible){opacity:.7}
+#dcScreen.sports-screen .sports-today-main small{display:block;margin-top:4px}
+#dcScreen.sports-screen #sportsBody:has(.sports-today-head){padding-top:10px!important}
+#dcScreen.tv3-screen .ld-hud:not(:hover,:focus-within) #tvNowName{display:none}
+
+/* Full English directory is reachable before the other services finish loading. */
+#dcScreen .ld-tabs [data-ld-tab="3"]{order:-1}
+#dcScreen .ld-tabs [data-ld-tab="0"]{order:-2}
+@container (max-width:730px){
+  #dcScreen.tv3-screen .ld-tabs{gap:4px!important;padding-inline:6px!important}
+  #dcScreen.tv3-screen .ld-tabs button{font-size:clamp(12px,3.6cqw,15px)!important}
+  #dcScreen.sports-screen .sports-live-tools .sports-live-modes{width:100%!important;flex:0 0 100%!important;display:grid;grid-template-columns:1fr 1.3fr 1.1fr}
+  #dcScreen.sports-screen .sports-live-mode{padding:0 5px;font-size:13px}
+  #dcScreen.sports-screen .sports-live-count{margin-left:auto;white-space:nowrap}
+}

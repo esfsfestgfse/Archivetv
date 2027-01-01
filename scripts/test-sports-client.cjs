@@ -316,7 +316,7 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
     assert.match(desk.list.innerHTML, /Successor event/);
     assert.match(desk.list.innerHTML, /sports-feed-card onair sel/);
     assert.doesNotMatch(desk.list.innerHTML, /First event|Guide coverage has expired/);
-    assert.match(desk.count.textContent, /LIVE$/);
+    assert.match(desk.count.textContent, /ON TV$/);
     assert.equal(desk.body.innerHTML, activeBody);
     assert.equal(player, activePlayer);
     assert.equal(starts, 1);

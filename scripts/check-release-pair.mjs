@@ -13,7 +13,7 @@ for (const layout of ['desktop','mobile']) {
   const html = read(file);
   assert.ok(html.includes('window.__ATV_BUILD="'+build+'-'+layout+'-'), file+' and API disagree');
   files.set(file+'?build='+build,html);
-  for (const path of ['ia-playback-shelf.js','source-program-policy.js','verified-guide-client.js','v6-guide.js','v6-guide.css','viewer-session.js','v6-watching-shell.js','v6-watching-shell.css','playback-audit.js']) {
+  for (const path of ['ia-playback-shelf.js','source-program-policy.js','verified-guide-client.js','v6-guide.js','v6-guide.css','viewer-session.js','v6-watching-shell.js','v6-watching-shell.css','live-desk.js','live-desk.css','playback-audit.js']) {
     const ref = html.match(new RegExp('assets/'+path.replace('.', '\\.')+'\\?v=[0-9.]+'))?.[0];
     assert.ok(ref,'Missing versioned '+path);
     files.set(ref,read('assets/'+path));

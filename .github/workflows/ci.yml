@@ -44,6 +44,7 @@ on:
       - 'assets/v6-watching-shell.*'
       - 'assets/v6-guide.*'
       - 'assets/fast-catalog.js'
+      - 'assets/live-desk.*'
       - 'assets/weather-networks.*'
       - 'assets/weather-local.*'
       - 'assets/nest-cast-sender.js'
@@ -136,7 +137,7 @@ jobs:
           node --test scripts/test-weather-local.js
       - name: Test FAST source selection, real-frame health, and manual Sports ownership
         run: |
-          node --test scripts/test-live-tv-recovery.js
+          node --test scripts/test-live-tv-recovery.js scripts/test-live-desk.cjs
           node --test scripts/test-hls-proxy.mjs
           node scripts/test-fast-recovery-contract.js
       - name: Guard guide row stability during background queue warming

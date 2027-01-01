@@ -553,13 +553,29 @@ export function iaReviewedFileAllowed(item, channel) {
         /\b(?:live stream|livestream|let s play)\b/.test(tags) && /\bvideo games?\b/.test(tags)) return false;
     if (/\b(?:with (?:audio )?commentary by|audio commentary track)\b/.test(program)) return false;
     if ((station === '102' || station === '108') && /\b(?:version en espanol|dublado)\b/.test(program)) return false;
+    // A collection's tags describe the whole upload. Check the actual feature
+    // file when a TV season, filmography or producer collection is mixed.
+    const selected = clean(file || title);
+    if (['100','102','108'].includes(station) &&
+        (/\b(?:s\d{1,2} ?e\d{1,3}|season \d+ episode \d+|tv series|complete series)\b/.test(program) ||
+         /\b(?:e|ep|episode) ?\d{1,3}\b/.test(program) && /\b(?:complete|episodes|television|series)\b/.test(tags + ' ' + program))) return false;
+    if (station === '100') {
+      if (/\b(?:slasher|horror film|horror movie|monster movie)\b/.test(tags) &&
+          !/\b(?:sci ?fi|science fiction|kaiju|godzilla|gamera|alien[s]?|mutant[s]?|atomic|radioactive|spacecraft)\b/.test(tags + ' ' + program)) return false;
+      if ((source === '20220110_20220110_1602' || /\bgeorge pal collection\b/.test(program)) &&
+          !/\b(?:atlantis the lost continent|destination moon|conquest of space|when worlds collide|war of the worlds|the time machine|the power|doc savage)\b/.test(selected)) return false;
+    }
     if (station === '108') {
-      // A performer filmography can also include westerns tagged as noir.
-      if (/\bfilmography\b/.test(program) && /\bthey died with their boots on\b/.test(program)) return false;
+      if ((source === 'filmography-sydney-greenstreet' || /\bfilmography sydney greenstreet\b/.test(program)) &&
+          !/\b(?:maltese falcon|across the pacific|casablanca|background to danger|the mask of dimitrios|the conspirators|the verdict|three strangers|the woman in white|conflict|the unsuspected|the velvet touch|the big steal|flamingo road)\b/.test(selected)) return false;
       if (/\b(?:body cam footage|police recordings|(?:sandy ?hook|crime scene) archive|documents cams calls)\b/.test(program)) return false;
       if (/\b(?:slasher|concert footage)\b/.test(tags) && !/\b(?:neo noir|film noir)\b/.test(tags)) return false;
     }
     if (station === '102') {
+      // Reused search keywords on video reuploads can include "western blot"
+      // and "cowboy" even on WWII features. Require independent title evidence.
+      if (/\b(?:aerial gunner|ww ?(?:ii|2) film)\b/.test(program) ||
+          /\bwestern blot\b/.test(tags) && !/\b(?:western|cowboy|gunslinger|frontier)\b/.test(clean(title))) return false;
       // Do not promote unclassified social uploads or religious compilations
       // via promotional cowboy tags on an otherwise unrelated edition.
       if (/\b(?:lds movie|book of mormon)\b/.test(tags) ||

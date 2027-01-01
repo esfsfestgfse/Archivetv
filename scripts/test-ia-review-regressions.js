@@ -23,6 +23,12 @@ test('API, relay and browser builds apply the same film checks', () => {
 test('IA feature films reject civic, gaming, retrospective and war keyword collisions in fresh and saved rows', async () => {
   const [, { iaReviewedFileAllowed, qualifyIaFileRecord }] = await modules;
   for (const [channel, title, subject] of [
+    [102, 'Aerial Gunner (1943)', 'Western,western film,cowboy'],
+    [102, 'Unrelated upload', 'cowboy,western blot,film western'],
+    [100, 'Automan (1983) Complete · Automan E01 - Automan', 'science fiction'],
+    [100, 'Bogeyman II 1984 VHS Rip', 'slasher,monster movie'],
+    [108, 'Filmography Sydney Greenstreet · Christmas in Connecticut', 'film noir'],
+    [100, 'The George Pal Collection · The Naked Jungle', 'space,puppets'],
     [102, 'Mormon Pioneers (Part 1)', 'Western,LDS Movie'],
     [102, '110903 Western Michigan', 'College Football'],
     [102, 'Western MASS Interfaith Coalition for Peace', 'Interfaith Coalition,Western Massachusetts'],
@@ -52,6 +58,9 @@ test('IA feature films reject civic, gaming, retrospective and war keyword colli
     assert.equal(qualifyIaFileRecord(film,{channel:String(channel),iaRepair:true}).accepted, false, title);
   }
   assert.equal(iaReviewedFileAllowed({identifier:'youtube-AuQvd_5IFeg', title:'\u0627 Gunslinger', subject:'People & Blogs,cowboy'},102),false);
+  assert.ok(iaReviewedFileAllowed({identifier:'filmography-sydney-greenstreet::1941 - The Maltese Falcon.mp4', title:'Filmography: Sydney Greenstreet'},108));
+  assert.ok(iaReviewedFileAllowed({identifier:'20220110_20220110_1602::The Time Machine (1960).mp4', title:'The George Pal Collection'},100));
+  assert.ok(iaReviewedFileAllowed({title:'Godzilla',subject:'Kaiju,Monster Movie'},100));
   assert.ok(iaReviewedFileAllowed({title:'Rocky Mountain Mystery',subject:'Randolph Scott,western'},102));
   assert.ok(iaReviewedFileAllowed({title:'Blueberry',subject:['neo-western','film']},102));
   for (const [channel, title] of [[102,'A Fistful of Dollars'],[102,'Blueberry (2004)'],[102,'War of the Wildcats'],

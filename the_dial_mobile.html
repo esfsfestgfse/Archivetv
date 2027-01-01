@@ -7687,7 +7687,7 @@ function stageIAMediaWarmer(ch,item,pl,onStall,onDecoded){
       if(window.RealSignalIAShelf?.rerunRefill?.(ch.num)){
         const updateTransfer=function(event){
           if(iaMediaWarmers[key]!==warmer)return;
-          if(event.type==="loadstart")warmer.requested=true;
+          if(event.type==="loadstart"){warmer.requested=true;warmer.requestedAt=Date.now();}
           if(event.type==="progress")warmer.receiving=true;
           if(event.type==="stalled")warmer.requested=warmer.receiving=false;
           if(warmer.onDecoded&&!warmer.readyOrder)window.RealSignalGuide?.refresh?.();

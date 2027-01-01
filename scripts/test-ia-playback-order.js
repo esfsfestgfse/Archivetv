@@ -731,6 +731,27 @@ for (const file of ['the_dial_desktop.html','the_dial_mobile.html']) test(file +
   assert.deepEqual(calls,[[pending.identifier,pending.media.url],[pending.identifier,prepared.src]]);
 });
 
+test('A stalled first request loses to a healthy peer without breaking a displayed offer', () => {
+  const api = runtime('', '*'), now = Date.now();
+  const records = ['a','b'].map(name => ({identifier:name+'::show.mp4',
+    media:{type:'video',url:'https://dn'+name+'.archive.org/1/items/'+name+'/show.mp4',width:640,height:480,
+      runtime:1440,verification:'transport',verifiedAt:now}}));
+  const [a,b]=records;
+  const warming = new Map(records.map(row=>[row,{requested:true,requestedAt:now,onDecoded(){},
+    el:{currentSrc:row.media.url,networkState:2,readyState:0}}]));
+  const select=rows=>api.loadingRerun(rows,row=>warming.get(row),()=>true,null,10);
+  assert.equal(select(records),a);
+  warming.get(a).requestedAt-=1500;
+  assert.equal(select(records),b);
+  assert.equal(select([a]),a);
+  warming.get(a).requestedAt=now;
+  api.recordRoute(10,a,a.media.url,null);
+  assert.equal(select(records),b);
+  warming.get(a).receiving=true;
+  assert.equal(select(records),a);
+  assert.equal(api.loadingRerun([b],row=>warming.get(row),()=>true,b.identifier,10),b);
+});
+
 test('Movie reservations match the API lineup and retry a stale all-rejected page without recording a play', async () => {
   const { iaReviewedFileAllowed } = await import('../ia_file_contract.js');
   const { archiveMovieChannel } = await import('../ia_movie_programs.js');

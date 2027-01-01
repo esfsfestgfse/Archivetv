@@ -341,7 +341,15 @@
     for (var row of rows) {
       var warm = warmer(row);
       if (!preparingRerun(row, warm, offeredId, channel) || !allowed(row)) continue;
-      var score = warm.el.readyState === 1 ? 3 : warm.receiving ? 2 : 1;
+      var score = warm.el.readyState >= 1 ? 3 : warm.receiving ? 2 : 1;
+      if (score === 1 && !offeredId) {
+        // A standby can have a substantial head start without receiving a
+        // single byte. Prefer a healthy peer, retaining the slow file if alone.
+        var now = Date.now(), route = archiveRoute(row, row.media.url, channel);
+        var recent = route && routeSample(routeKey(route), now);
+        if (recent?.timedOut) score -= 0.5;
+        if (warm.requestedAt && now - warm.requestedAt >= 1200) score -= 0.25;
+      }
       if (score > best) { loading = row; best = score; }
     }
     return loading;

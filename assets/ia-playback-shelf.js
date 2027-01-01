@@ -318,11 +318,16 @@
     }
     // D1 catalog responses carry both fields together on the record.
     // Use only one proof, and still require a live request for the exact file.
-    var proof = movieChannel(channel) && !media?.verification && !media?.verifiedAt ? item : media;
+    var movie = movieChannel(channel);
+    var proof = movie && !media?.verification && !media?.verifiedAt ? item : media;
     var age = Date.now() - Number(proof?.verifiedAt);
-    return proof?.verification === 'transport' && age >= (movieChannel(channel) ? -60000 : 0) && age < 86400_000 &&
-      media.type === 'video' && Number(media.width) > Number(media.height) && Number(media.height) > 0 &&
-      Number(media.runtime) > 0 && !!archiveRoute(item, el.currentSrc || el.src, channel);
+    // Saved file records can keep all dimensions at the top level. Never
+    // combine two incomplete pairs or override explicit file measurements.
+    var size = proof === item && media?.width == null && media?.height == null ? item : media;
+    var seconds = media?.runtime ?? (proof === item ? item.runtimeSeconds ?? item.duration : 0);
+    return proof?.verification === 'transport' && age >= (movie ? -60000 : 0) && age < 86400_000 &&
+      media?.type === 'video' && Number(size.width) > Number(size.height) && Number(size.height) > 0 &&
+      Number(seconds) > 0 && !!archiveRoute(item, el.currentSrc || el.src, channel);
   }
   function extendListedRerun(channel, item, warm, offer, tuneToken, current) {
     if (!offer || offer.channel !== channel || offer.token !== tuneToken || offer.current !== current ||

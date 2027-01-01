@@ -23,6 +23,11 @@ test('API, relay and browser builds apply the same film checks', () => {
 test('IA feature films reject civic, gaming, retrospective and war keyword collisions in fresh and saved rows', async () => {
   const [, { iaReviewedFileAllowed, qualifyIaFileRecord }] = await modules;
   for (const [channel, title, subject] of [
+    [102, 'Mormon Pioneers (Part 1)', 'Western,LDS Movie'],
+    [102, '110903 Western Michigan', 'College Football'],
+    [102, 'Western MASS Interfaith Coalition for Peace', 'Interfaith Coalition,Western Massachusetts'],
+    [102, 'Meeting: 9/8/1998', 'Town Hall,Western New England News'],
+    [102, '18 Wheels of Steel', 'Norfolk and Western Railway'],
     [102, '10 Medieval Western European Monasteries', 'Schwerpunkt'],
     [102, 'From Eastern Germany to Western Germany', 'politics'],
     [108, 'The Complete Sandyhook Archive (Videos, Documents, Calls)', 'crime'],
@@ -46,6 +51,9 @@ test('IA feature films reject civic, gaming, retrospective and war keyword colli
     assert.equal(iaReviewedFileAllowed({...film,title:'Feature',meta:{title,subject}},channel),false,title);
     assert.equal(qualifyIaFileRecord(film,{channel:String(channel),iaRepair:true}).accepted, false, title);
   }
+  assert.equal(iaReviewedFileAllowed({identifier:'youtube-AuQvd_5IFeg', title:'\u0627 Gunslinger', subject:'People & Blogs,cowboy'},102),false);
+  assert.ok(iaReviewedFileAllowed({title:'Rocky Mountain Mystery',subject:'Randolph Scott,western'},102));
+  assert.ok(iaReviewedFileAllowed({title:'Blueberry',subject:['neo-western','film']},102));
   for (const [channel, title] of [[102,'A Fistful of Dollars'],[102,'Blueberry (2004)'],[102,'War of the Wildcats'],
     [108,'Animal Kingdom (2010)'],[108,'Murder in the Blue Room'],[108,'11:14 (2003)'],[103,'A Funny Thing Happened on the Way to the Forum']]) {
     assert.ok(iaReviewedFileAllowed({ title },channel),title);

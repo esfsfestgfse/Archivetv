@@ -863,6 +863,15 @@ for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) for (const
     delete transfer.media.verifiedAt;
     delete transfer.media.verification;
     assert.equal(snapshot().next.id,transfer.identifier,'D1 exposes transport proof on the record');
+    Object.assign(transfer,{width:720,height:480,duration:1400});
+    delete transfer.media.width;
+    delete transfer.media.height;
+    delete transfer.media.runtime;
+    assert.equal(snapshot().next.id,transfer.identifier,'saved file dimensions and runtime are on the record');
+    Object.assign(transfer.media,{width:480,height:720});
+    assert.equal(snapshot().next,null,'explicit portrait measurements beat a landscape parent');
+    delete transfer.media.width;
+    delete transfer.media.height;
     transfer.verifiedAt-=86400001;
     assert.equal(snapshot().next,null,'a stale D1 proof also expires');
     transfer.verifiedAt=Date.now();

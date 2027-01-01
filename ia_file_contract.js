@@ -548,8 +548,8 @@ export function iaReviewedFileAllowed(item, channel) {
     const program = clean([title, file, source, meta.title, media.sourceTitle].join(' '));
     const subjects = [item.subject, item.subjects, meta.subject, meta.subjects].join(' ').trim();
     const tags = clean([subjects, item.collection, meta.collection, item.category, meta.category].join(' '));
-    if (/\b(?:live stream(?:ing)?|livestream(?:ing)?|gameplay|walkthrough|lets play|let s play|book study|bible study|church service|city council meeting|public hearing|(?:hate crime|community|candidate|public|town hall) forum|panel discussion)\b/.test(program)) return false;
-    if (/\b(?:public access tv|community access television|government access (?:tv|channel)|twitch stream|video game playthrough)\b/.test(tags) ||
+    if (/\b(?:live stream(?:ing)?|livestream(?:ing)?|gameplay|walkthrough|lets play|let s play|book study|bible study|church service|city council meeting|public hearing|interfaith coalition|parking garage committee|(?:hate crime|community|candidate|public|town hall) forum|panel discussion)\b/.test(program)) return false;
+    if (/\b(?:public access tv|community access television|government access (?:tv|channel)|college football|college basketball|committee meeting|amherst media|twitch stream|video game playthrough)\b/.test(tags) ||
         /\b(?:live stream|livestream|let s play)\b/.test(tags) && /\bvideo games?\b/.test(tags)) return false;
     if (/\b(?:with (?:audio )?commentary by|audio commentary track)\b/.test(program)) return false;
     if ((station === '102' || station === '108') && /\b(?:version en espanol|dublado)\b/.test(program)) return false;
@@ -560,13 +560,20 @@ export function iaReviewedFileAllowed(item, channel) {
       if (/\b(?:slasher|concert footage)\b/.test(tags) && !/\b(?:neo noir|film noir)\b/.test(tags)) return false;
     }
     if (station === '102') {
+      // Do not promote unclassified social uploads or religious compilations
+      // via promotional cowboy tags on an otherwise unrelated edition.
+      if (/\b(?:lds movie|book of mormon)\b/.test(tags) ||
+          /^youtube-/i.test(source) && /\bpeople blogs\b/.test(tags) && /^\s*[\u0600-\u06ff]/.test(title)) return false;
       if (/\b(?:miniseries|mini series|anime|tv series)\b/.test(tags) || /\bkamui no ken\b/.test(program)) return false;
       if (/\b(?:western (?:mt|montana|state|county) fair|(?:years of (?:the )?(?:hollywood )?|anos de )western|history of (?:the )?(?:hollywood )?western|america enters the war|stalingrad|world war (?:ii|2|two)|ww ?(?:ii|2)|western (?:europe(?:an)?|germany|hemisphere|civilization))\b/.test(program)) return false;
-      // A populated catalog must carry genre evidence beyond geography.
-      // Thin transfer records still go through the matching full catalog row.
-      if (subjects && !/\b(?:westerns?|cowboys?|cowgirls?|gunslingers?|wild west|old west|john wayne|roy rogers|gene autry|hopalong cassidy|frontier movie|spaghetti western|horse opera)\b/.test(tags + ' ' + program)) return false;
-      if (/\b(?:western (?:front|land|europe|germany|civilization|conference|australia)|war film|war movie|world war (?:ii|2|two)|ww ?(?:ii|2)|documentary)\b/.test(tags) &&
-          !/\b(?:(?:spaghetti|neo|revisionist) western|western (?:film|movie|feature)|cowboys?|gunslinger|wild west)\b/.test(tags + ' ' + program)) return false;
+      // "Western" has to be a genre tag or part of a film description.
+      // A place name, railway, or school in the title is not genre evidence.
+      const genre = [item.subject, item.subjects, meta.subject, meta.subjects]
+        .flat().filter(Boolean).flatMap(s => String(s).split(/[,;|]/)).map(s => clean(s).trim());
+      const westernTag = genre.some(t => /^(?:(?:classic|american|italian|spaghetti|neo|revisionist) )?westerns?$/.test(t));
+      const westernFilm = /\b(?:(?:spaghetti|neo|revisionist) western|western (?:films?|movies?|feature|drama|comedy)|cowboys?|cowgirls?|gunslingers?|wild west|old west|frontier movie|horse opera)\b/.test(tags + ' ' + program);
+      if (!westernFilm && (genre.length && !westernTag ||
+          /\b(?:western (?:front|land|europe|germany|civilization|conference|australia|michigan|massachusetts|railway)|war film|war movie|world war (?:ii|2|two)|ww ?(?:ii|2)|documentary)\b/.test(tags + ' ' + program))) return false;
     }
   }
   if (station === '108') {

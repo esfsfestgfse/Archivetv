@@ -41,6 +41,7 @@ on:
       - 'assets/guide-contract*.js'
       - 'assets/guide-overhaul.js'
       - 'assets/verified-guide-client.js'
+      - 'assets/viewer-settings.js'
       - 'assets/v6-watching-shell.*'
       - 'assets/v6-guide.*'
       - 'assets/fast-catalog.js'

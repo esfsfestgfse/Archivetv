@@ -41,7 +41,7 @@ async def main():
             await pg.click('#splashGo')
 
         # Power on
-        if await pg.locator('#rsV6Power').is_visible():
+        if await pg.locator('#rsV6Dock').is_visible():
             if not await pg.evaluate('powered'):
                 await pg.locator('#rsV6Power').click()
         elif IS_DESKTOP:

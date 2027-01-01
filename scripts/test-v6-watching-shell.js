@@ -72,7 +72,7 @@ test('opt-in activates a labeled dock without touching the current media node', 
   const h = harness();
   assert.ok(h.document.documentElement.classList.contains('rs-v6-watch'));
   assert.equal(h.screen.children[0], h.video); assert.equal(h.video.currentTime, 123);
-  for (const id of ['Power','Guide','Next','Menu','ChDown','ChUp']) assert.ok(h.ids.get('rsV6' + id)?.textContent);
+  for (const id of ['Settings','Guide','Next','Menu','ChDown','ChUp']) assert.ok(h.ids.get('rsV6' + id)?.textContent);
   assert.equal(h.calls.length, 0);
 });
 test('flag-off and Cast receivers cannot change the existing presentation', () => {
@@ -197,14 +197,14 @@ for (const file of ['the_dial_mobile.html', 'the_dial_desktop.html']) {
     h.ids.get('rsV6Next').press('Enter');
     assert.deepEqual(h.calls, [['skipOne']]);
   });
-  test(`${file}: numeric channel entry releases dock focus so Enter cannot toggle Power`, () => {
+  test(`${file}: numeric channel entry releases dock focus so Enter cannot open settings`, () => {
     const h = harness(), source = fs.readFileSync(path.join(root, file), 'utf8');
     const start = source.indexOf('document.addEventListener("keydown",e=>{');
     h.context.osdOpen = () => false; h.context.gwrap = h.guide;
     h.context.pressDigit = n => h.calls.push(['digit', n]);
     h.context.commitEntry = () => h.calls.push(['commit']);
     vm.runInContext(source.slice(start, source.indexOf('\n});', start) + 4), h.context);
-    h.ids.get('rsV6Power').focus();
+    h.ids.get('rsV6Settings').focus();
     for (const key of ['1', '5', '0', 'Enter']) (h.document.activeElement || h.body).press(key);
     assert.deepEqual(h.calls, [['digit','1'],['digit','5'],['digit','0'],['commit']]);
   });
@@ -227,4 +227,18 @@ test('Signal has a short idle timer and keeps real errors distinct from tuning',
   assert.equal(h.context.ov.classList.contains('rs-tuning'), false);
   assert.equal(shell.tuning('REALSIGNAL', 'PRESS POWER'), false);
   assert.equal(h.calls.length, 0);
+});
+
+test('the remote only offers Start in standby and swaps it for Next while watching', () => {
+  const h = harness('');
+  const power = h.ids.get('rsV6Power'), next = h.ids.get('rsV6Next');
+  assert.equal(power.hidden, true);
+  assert.equal(next.hidden, false);
+  h.snapshot.state = 'standby';
+  h.snapshot.current = null;
+  h.context.RealSignalWatchingShell.refresh();
+  assert.equal(power.hidden, false);
+  assert.equal(next.hidden, true);
+  power.click();
+  assert.deepEqual(h.calls, [['togglePower']]);
 });

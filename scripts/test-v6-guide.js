@@ -262,11 +262,11 @@ test('refresh reads a visible selected program once so detail and row share a co
 });
 
 test('the real watching shell cannot override focus restored to a non-Guide opener', () => {
-  const h = harness();
+  const h = harness('');
   vm.runInContext(fs.readFileSync(path.join(root, 'assets/v6-watching-shell.js'), 'utf8'), h.context);
-  const power = h.ids.get('rsV6Power'); power.focus();
+  const opener = h.ids.get('rsV6Settings'); opener.focus();
   h.context.openGuide(); h.context.closeGuide();
-  assert.equal(h.document.activeElement.id, power.id);
+  assert.equal(h.document.activeElement.id, opener.id);
 });
 
 test('reopening restores the last focused dialog control along with selection and scroll', () => {
@@ -290,8 +290,10 @@ test('disconnecting Cast cannot leave a legacy guide competing with or blocking 
 for (const file of ['the_dial_mobile.html', 'the_dial_desktop.html']) {
   test(file + ': only the Settings stack releases the dock lock it acquired', () => {
     const source = fs.readFileSync(path.join(root, file), 'utf8');
-    const stack = source.slice(source.indexOf('var settingsOpener='), source.indexOf('function settingsKey('));
-    const picture = source.slice(source.indexOf('wire("setPicLink",'), source.indexOf('wire("setDiagLink",'));
+    assert.match(source, /<script src="assets\/viewer-settings\.js\?v=/);
+    const shared = fs.readFileSync(path.join(root,'assets/viewer-settings.js'), 'utf8');
+    const stack = shared.slice(shared.indexOf('var settingsOpener='), shared.indexOf('function settingsKey('));
+    const picture = shared.slice(shared.indexOf('wire("setPicLink",'), shared.indexOf('wire("setDiagLink",'));
     for (const wasInert of [false, true]) {
       const h = harness();
       function append(tag, id, parent = h.document.body) {
@@ -383,8 +385,7 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
         assert.equal(await page.evaluate(() => powered && curNum === 11 && muted && !tube.classList.contains('off')), true);
       });
       async function openSettings(page) {
-        await page.locator('#rsV6Menu').click();
-        await page.getByRole('button', { name: 'Settings', exact: true }).press('Enter');
+        await page.locator('#rsV6Settings').press('Enter');
         return page.getByRole('dialog', { name: 'Settings', exact: true });
       }
 
@@ -473,7 +474,7 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
       await check('Settings wraps Tab and restores focus through Picture', async page => {
         const settings = await openSettings(page);
         const close = settings.getByRole('button', { name: 'Close settings' });
-        const advanced = settings.getByText('Advanced', { exact: true });
+        const advanced = settings.getByText('Backup & reset', { exact: true });
         const focused = locator => locator.evaluate(el => el === document.activeElement);
 
         const dockGuide = page.locator('#rsV6Guide');
@@ -495,6 +496,8 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
         }
         assert.equal(await focused(close), true);
         await assertDockBlocked(settings);
+        await settings.getByRole('tab', {name:'Playback'}).press('End');
+        assert.equal(await settings.getByRole('tab', {name:'Devices', selected:true}).count(), 1);
         await close.press('Shift+Tab');
         assert.equal(await focused(advanced), true, 'collapsed groups are skipped');
         await advanced.press('Enter');
@@ -503,6 +506,7 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
         assert.equal(await focused(close), true, 'Tab wraps from the last Advanced control');
         await close.press('Shift+Tab');
         assert.equal(await focused(reset), true);
+        await settings.getByRole('tab',{name:'Appearance'}).click();
         const pictureLink = settings.locator('#setPicLink');
         for (const dismiss of ['Escape', 'Close']) {
           await pictureLink.press('Enter');
@@ -519,20 +523,72 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
           assert.equal(await focused(pictureLink), true);
           await assertDockBlocked(settings);
         }
+        await settings.getByRole('tab', {name:'Devices'}).click();
+        await settings.getByText('Advanced Cast settings').click();
         await settings.locator('#castBridgeUrlInput').press('Escape');
         assert.equal(await settings.isVisible(), false);
-        assert.equal(await focused(page.locator('#rsV6Menu')), true);
+        assert.equal(await focused(page.locator('#rsV6Settings')), true);
         await activateDockGuide();
         assert.equal(await guidePanel.isVisible(), true);
       });
 
+      await check('remote actions stay above buffering and cannot retrigger player clicks', async page => {
+        await page.evaluate(() => {
+          powered = true;
+          const media = document.createElement('video');
+          let paused = false;
+          Object.defineProperties(media, {
+            readyState: {value: 4}, paused: {get: () => paused},
+            play: {value: () => { paused = false; }},
+            pause: {value: () => { paused = true; }}
+          });
+          screenArea.replaceChildren(media);
+          curVideo = media;
+          showBuffer();
+          RealSignalWatchingShell.refresh();
+        });
+        const remote = page.locator('#rsV6Menu');
+        const menu = page.getByRole('dialog', {name:'Viewing menu'});
+        for (const name of ['Pause','Resume']) {
+          await remote.click();
+          assert.equal(await page.evaluate(() => {
+            const z = id => Number(getComputedStyle(document.getElementById(id)).zIndex);
+            return z('osdMenu') > z('buffOv');
+          }), true);
+          await menu.getByRole('button', {name, exact:true}).click();
+          assert.equal(await page.evaluate(() => curVideo.paused), name === 'Pause');
+          assert.equal(await menu.isVisible(), false);
+        }
+        await remote.click();
+        await page.locator('#rsV6Guide').click();
+        assert.equal(await menu.isVisible(), false);
+        assert.equal(await page.locator('#rsV6GuidePanel').isVisible(), true);
+      });
+
+      await check('Cast closes before Settings and returns focus to its launcher', async page => {
+        const settings = await openSettings(page);
+        await settings.getByRole('tab', {name:'Devices'}).click();
+        const launch = settings.getByRole('button', {name:'Open Cast settings'});
+        await launch.press('Enter');
+        const native = page.locator('#nestCastDialog');
+        await native.waitFor({state:'visible'});
+        await page.keyboard.press('Escape');
+        await native.waitFor({state:'hidden'});
+        assert.equal(await settings.isVisible(), true);
+        assert.equal(await launch.evaluate(el => el === document.activeElement), true);
+        await page.keyboard.press('Escape');
+        assert.equal(await settings.isVisible(), false);
+      });
+
       await check('preference controls expose their names, states and three Night dim values', async page => {
         const settings = await openSettings(page);
+        await settings.getByRole('tab',{name:'Appearance'}).click();
         const clock = settings.getByRole('button', { name: 'Clock format 12H', exact: true });
         assert.equal(await clock.count(), 1);
         await clock.click();
         assert.equal(await settings.getByRole('button', { name: 'Clock format 24H', exact: true }).count(), 1);
         assert.equal(await settings.getByRole('button', { name: 'Open picture controls', exact: true }).count(), 1);
+        await settings.getByRole('tab',{name:'Playback'}).click();
         for (const [name, key] of [['Commercials', 'ads'], ['Station bumpers', 'bumpers']]) {
           const control = settings.getByRole('switch', { name, exact: true });
           assert.equal(await settings.getByRole('switch', { name, checked: true }).count(), 1, name + ' starts checked');
@@ -540,6 +596,7 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
           assert.equal(await settings.getByRole('switch', { name, checked: false }).count(), 1);
           assert.equal(await page.evaluate(key => store.get(key), key), false);
         }
+        await settings.getByRole('tab',{name:'Appearance'}).click();
         for (const [index, mode] of ['Auto', 'On', 'Off', 'Auto'].entries()) {
           const control = settings.getByRole('button', { name: 'Night dim: ' + mode, exact: true });
           assert.equal(await control.count(), 1, 'Night dim announces ' + mode);
@@ -550,29 +607,31 @@ if (process.env.ATV_GUIDE_BROWSER_TEST === '1') {
       if (build === 'mobile') {
         await check('Settings touch targets stay at least 44 by 44 CSS pixels without overlap', async page => {
           const settings = await openSettings(page);
-          await settings.getByText('Weather location', { exact: true }).click();
-          await settings.getByText('Advanced', { exact: true }).click();
-          const targets = await settings.locator('button, input:not([hidden]), summary').evaluateAll(elements =>
-            elements.map(el => {
-              const rect = el.getBoundingClientRect();
-              const clip = el.closest('.settings-body')?.getBoundingClientRect();
-              const top = Math.max(rect.top, clip?.top ?? 0);
-              const bottom = Math.min(rect.bottom, clip?.bottom ?? innerHeight);
-              const hit = bottom > top && el.contains(document.elementFromPoint(
-                (rect.left + rect.right) / 2, (top + bottom) / 2));
-              return { name: el.id || el.textContent, width: rect.width, height: rect.height,
-                left: rect.left, right: rect.right, top, bottom, hit };
-            }));
-          for (const [index, target] of targets.entries()) {
-            // Translated boxes can round a 44px side down by a fraction of a layout pixel.
-            assert.ok(target.width >= 43.99 && target.height >= 43.99, target.name + ': ' + target.width + ' × ' + target.height);
-            assert.ok(target.left >= 0 && target.right <= viewport.width, target.name + ' fits in the viewport');
-            if (target.bottom <= target.top) continue;
-            assert.ok(target.hit, target.name + ' is reachable in its visible area');
-            for (const other of targets.slice(index + 1)) {
-              if (other.bottom <= other.top) continue;
-              assert.ok(target.right <= other.left || other.right <= target.left ||
-                target.bottom <= other.top || other.bottom <= target.top, target.name + ' overlaps ' + other.name);
+          for (const section of ['Playback','Channels','Devices','Appearance']) {
+            await settings.getByRole('tab', {name:section}).click();
+            for (const detail of await settings.locator('summary:visible').all()) await detail.click();
+            const targets = await settings.locator('button:visible, input:visible, summary:visible').evaluateAll(elements =>
+              elements.map(el => {
+                const rect = el.getBoundingClientRect();
+                const clip = el.closest('.settings-body')?.getBoundingClientRect();
+                const top = Math.max(rect.top, clip?.top ?? 0);
+                const bottom = Math.min(rect.bottom, clip?.bottom ?? innerHeight);
+                const hit = bottom > top && el.contains(document.elementFromPoint(
+                  (rect.left + rect.right) / 2, (top + bottom) / 2));
+                return { name: el.id || el.textContent, width: rect.width, height: rect.height,
+                  left: rect.left, right: rect.right, top, bottom, hit };
+              }));
+            for (const [index, target] of targets.entries()) {
+              // Translated boxes can round a 44px side down by a fraction of a layout pixel.
+              assert.ok(target.width >= 43.99 && target.height >= 43.99, target.name + ': ' + target.width + ' × ' + target.height);
+              assert.ok(target.left >= 0 && target.right <= viewport.width, target.name + ' fits in the viewport');
+              if (target.bottom <= target.top) continue;
+              assert.ok(target.hit, target.name + ' is reachable in its visible area');
+              for (const other of targets.slice(index + 1)) {
+                if (other.bottom <= other.top) continue;
+                assert.ok(target.right <= other.left || other.right <= target.left ||
+                  target.bottom <= other.top || other.bottom <= target.top, target.name + ' overlaps ' + other.name);
+              }
             }
           }
           const night = settings.locator('#setNight');

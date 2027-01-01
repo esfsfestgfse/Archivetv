@@ -43,7 +43,7 @@ async function inspectWeather(page,label,source){
       page.on('pageerror',e=>errors.push(String(e)));
       if(test.source)await page.route('https://api.weather.gov/**',r=>r.abort('failed'));
       await page.goto(base+'/'+test.file+'?weather-layout-test=1&telemetry=0',{waitUntil:'domcontentloaded'});
-      await page.locator('#rsV6Power').click();
+      if (!await page.evaluate(() => powered)) await page.locator('#rsV6Power').click();
       await page.locator('#rsV6Guide').click();
       const category=page.getByRole('combobox',{name:'Category',exact:true});
       if(await category.isVisible())await category.selectOption({label:'Live channels'});

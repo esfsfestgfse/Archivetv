@@ -5,7 +5,9 @@ const path = require('node:path');
 const repo = path.resolve(__dirname, '..');
 const issues = [];
 for (const file of ['the_dial_desktop.html', 'the_dial_mobile.html']) {
-  const source = fs.readFileSync(path.join(repo, file), 'utf8');
+  const html = fs.readFileSync(path.join(repo, file), 'utf8');
+  const settings = fs.readFileSync(path.join(repo, 'assets/viewer-settings.js'), 'utf8');
+  const source = html + (html.includes('<script src="assets/viewer-settings.js?') ? settings : '');
   for (const [token, reason] of [
     ['cast_sender.js?loadCastFramework=1', 'must load the Google Cast sender SDK'],
     ['window.__onGCastApiAvailable', 'must register the SDK availability callback before the SDK'],

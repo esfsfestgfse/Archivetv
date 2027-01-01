@@ -16,15 +16,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RealSignal">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>REALSIGNAL · Retro Cable 7.12.0</title>
+<title>REALSIGNAL · Retro Cable 7.13.0</title>
 <meta name="realsignal-ia-repair-channels" content="*">
 <!-- Google Cast sender: the published receiver ID is built in; Settings can override it for development. -->
 <script>window.__rsCastSdkRetryCount=window.__rsCastSdkRetryCount||0;window.__onGCastApiAvailable=function(available){window.__rsCastSdkReady=!!available;window.__rsCastSdkAvailable=!!available;if(typeof window.__rsCastInit==="function")window.__rsCastInit();};</script>
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
-<script src="assets/viewer-session.js?v=7.12.0"></script>
+<script src="assets/viewer-session.js?v=7.13.0"></script>
 <script src="assets/nest-cast-sender.js?v=4"></script>
 <script src="assets/ok-embed-runtime.js?v=7.6.82"></script>
-<script src="assets/ia-playback-shelf.js?v=7.12.0&amp;rev=2"></script>
+<script src="assets/ia-playback-shelf.js?v=7.13.0&amp;rev=2"></script>
 <script src="assets/sports-programs.js?v=7.6.34"></script>
 <script src="assets/vimeo-embed-runtime.js?v=7.2.1"></script>
 <script src="assets/youtube-embed-runtime.js?v=7.6.83"></script>
@@ -362,9 +362,6 @@ body{
 .pop-h{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#15240f,#1a160a);
   color:var(--amber);font-weight:bold;letter-spacing:2px;padding:11px 14px;border-bottom:2px solid var(--phos-d);border-radius:10px 10px 0 0;font-size:13px}
 .pop-x{cursor:pointer;color:#fff;border:1px solid var(--phos-d);border-radius:5px;padding:1px 9px}
-.pic-row{display:flex;align-items:center;gap:12px;padding:9px 16px;color:var(--phos)}
-.pic-row span{min-width:84px;font-size:12px;letter-spacing:1px}
-.pic-row input[type=range]{flex:1;accent-color:#67ff86}
 .pop-btn{margin:8px 16px 0;width:calc(100% - 32px);font-family:inherit;font-weight:bold;letter-spacing:1px;cursor:pointer;
   background:linear-gradient(180deg,#3a3a3a,#202020);color:#eee;border:1px solid #000;border-bottom-width:2px;border-radius:8px;padding:9px}
 .hist-list{max-height:48vh;overflow:auto;padding:6px 8px}
@@ -1108,25 +1105,8 @@ html.mob .wx-bug-mid{padding:4px 8px;gap:7px}
 .dc-row2-main{display:flex;align-items:center;gap:10px;font-size:clamp(12px,2vmin,20px)}
 .dc-row2-sub{font-size:clamp(10px,1.6vmin,15px);color:#8fb3ff;margin-top:3px;letter-spacing:.3px}
 
-/* ============ v20: Settings screen styling (was missing entirely) ============ */
-.settings-body{max-height:60vh;overflow-y:auto;padding:6px 4px}
-.settings-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:9px 10px;border-bottom:1px solid #15240f;font-size:12px;color:#dfe9ff}
-.settings-sep{height:1px;background:rgba(255,255,255,.1);margin:6px 4px}
-.settings-label{font-size:9px;letter-spacing:1px;color:#7fb38f;padding:6px 10px 2px}
-.settings-input{flex:1;min-width:0;background:#0a1410;border:1px solid var(--phos-d);border-radius:6px;
+#nestCastAddress{background:#0a1410;border:1px solid var(--phos-d);border-radius:6px;
   color:#eafff0;font-size:12px;padding:6px 8px;min-width:0}
-.settings-group{margin:6px 4px;border:1px solid rgba(103,255,134,.16);border-radius:8px;background:rgba(4,14,10,.42);overflow:hidden}
-.settings-group>summary{cursor:pointer;list-style:none;padding:9px 11px;color:#b6ffca;font-size:10px;letter-spacing:1.2px;font-weight:700}
-.settings-group>summary::-webkit-details-marker{display:none}
-.settings-group>summary::after{content:"＋";float:right;color:#67ff86;font-size:12px}
-.settings-group[open]>summary{border-bottom:1px solid rgba(103,255,134,.16);background:rgba(103,255,134,.06)}
-.settings-group[open]>summary::after{content:"−"}
-.settings-group-body{padding:2px 0 5px}
-#settingsOv :is(button,input,summary),#picPop .pop-x{min-width:44px;min-height:44px}
-#settingsOv .pop-x,#picPop .pop-x{font:inherit;font-size:11px;background:transparent;color:inherit}
-#settingsOv :focus-visible{outline:2px solid var(--phos);outline-offset:2px}
-.settings-group-body .settings-label{padding-top:8px}
 
 /* ============ cycle-2: scrolling weather ticker · channel media panes · newswire ============ */
 @keyframes wxTick{to{transform:translateX(-100%)}}
@@ -1673,17 +1653,18 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
 .sports-screen{background:radial-gradient(120% 90% at 14% 0%,rgba(35,105,57,.3),transparent 52%),linear-gradient(155deg,#06150d,#030b07 68%,#071810)!important}.sports-screen .sports-toolbar{padding:12px 13px 10px!important;border-bottom:1px solid rgba(143,255,92,.2);background:linear-gradient(110deg,rgba(19,67,35,.86),rgba(5,18,10,.62) 64%,rgba(4,11,7,.4));box-shadow:inset 0 1px rgba(255,255,255,.05)}.sports-screen .sports-brand{gap:10px}.sports-screen .sports-brand-mark{width:30px;height:30px;border-color:#a9ffb4;background:rgba(143,255,92,.08);box-shadow:0 0 18px rgba(143,255,92,.2)}.sports-screen .sports-brand b{font-size:14px;letter-spacing:1.8px}.sports-screen .sports-brand small{color:#a9d8ad;letter-spacing:1px}.sports-screen .sports-brand div::after{content:"LIVE NOW  ·  SCORE DESK";display:block;margin-top:5px;color:#ff8175;font:900 8px/1 monospace;letter-spacing:1px}.sports-screen .sports-dropdown{max-width:240px!important;min-height:34px;border-color:rgba(169,255,180,.35);background-color:rgba(4,19,9,.9);box-shadow:inset 0 1px rgba(255,255,255,.05)}.sports-screen .sports-refresh{min-height:34px;padding:0 12px;border-color:rgba(169,255,180,.35);background:rgba(143,255,92,.08)}.sports-screen #sportsSubPicker{padding:8px 12px 9px!important;background:rgba(1,8,5,.3);border-bottom:1px solid rgba(143,255,92,.12);gap:5px!important}.sports-screen #sportsSubPicker .catchip{min-height:30px;padding:0 10px!important;border-radius:999px!important;color:#b9eec2!important;background:rgba(143,255,92,.04)!important;border-color:rgba(143,255,92,.2)!important;font-weight:900;letter-spacing:.7px!important}.sports-screen #sportsSubPicker .catchip:hover,.sports-screen #sportsSubPicker .catchip[style*="background"]{background:rgba(143,255,92,.18)!important;border-color:#8fff5c!important;color:#effff2!important;box-shadow:0 0 12px rgba(143,255,92,.12)}.sports-screen #sportsBody{padding:12px 13px 9px!important;scrollbar-color:rgba(143,255,92,.38) transparent}.sports-screen #sportsBody::-webkit-scrollbar{width:8px}.sports-screen #sportsBody::-webkit-scrollbar-thumb{background:rgba(143,255,92,.32);border:2px solid transparent;border-radius:99px;background-clip:padding-box}.sports-screen .sports-today-head,.sports-screen .sports-scoredeck-head{padding:13px 4px 12px;margin-bottom:10px;border-bottom-color:rgba(169,255,180,.2);background:linear-gradient(90deg,rgba(143,255,92,.09),transparent 72%)}.sports-screen .sports-today-stats span{background:rgba(1,11,6,.42);border-color:rgba(169,255,180,.22)}.sports-screen .sports-today-stats b{color:#a9ffb4}.sports-screen .sports-today-card,.sports-screen .sports-score-grid .score-card,.sports-screen #sportsVideoList .score-card{border-color:rgba(169,255,180,.16);box-shadow:inset 0 1px rgba(255,255,255,.03),0 8px 20px rgba(0,0,0,.12)}.sports-screen .sports-today-card.live,.sports-screen .sports-feed-card.onair{box-shadow:inset 0 1px rgba(255,255,255,.06),0 0 0 1px rgba(255,94,77,.12),0 8px 22px rgba(0,0,0,.2)}.sports-screen #sportsTicker{min-height:30px;padding:0 12px!important;border-top:1px solid rgba(169,255,180,.18);background:rgba(1,8,5,.72);color:#a9ffb4;font:800 9px/30px monospace;letter-spacing:1px}.wx-screen{background:radial-gradient(80% 90% at 82% 0%,rgba(68,133,255,.2),transparent 52%),linear-gradient(160deg,#0b1f5c,#06112d 62%,#081833)!important}.wx-screen .wx-top{padding:6px 8px 7px;border-bottom:1px solid rgba(178,211,255,.22);background:linear-gradient(90deg,rgba(38,83,165,.34),rgba(2,10,31,.14));border-radius:6px}.wx-screen .wx-top::before{content:"WEATHER DESK";margin-right:12px;color:#a8c9ff;font:900 9px/1 monospace;letter-spacing:1.6px}.wx-screen .wx-loc{color:#ffe27a}.wx-screen .wx-upd{color:#b0c8ff}.wx-screen .wx-left,.wx-screen .wx-right{border:1px solid rgba(188,216,255,.18);border-radius:10px;background:linear-gradient(145deg,rgba(9,28,76,.68),rgba(2,9,27,.5));box-shadow:inset 0 1px rgba(255,255,255,.04),0 10px 24px rgba(0,0,0,.12)}.wx-screen .wx-left{padding:clamp(10px,1.3vmin,16px)}.wx-screen .wx-right{padding:clamp(8px,1.1vmin,13px)}.wx-screen .wx-now-main{padding:4px 2px}.wx-screen .wx-temp{color:#ffe27a;text-shadow:0 0 20px rgba(255,214,90,.3),0 2px 2px rgba(0,0,0,.5)}.wx-screen .wx-stats{padding-top:4px}.wx-screen .wx-stat{border-bottom-color:rgba(188,216,255,.15)}.wx-screen .wx-section-label{display:flex;align-items:center;gap:7px;color:#a8c9ff;letter-spacing:2.2px}.wx-screen .wx-section-label::before{content:"";width:6px;height:6px;border-radius:50%;background:#67ff86;box-shadow:0 0 8px rgba(103,255,134,.85)}.wx-screen .wx-radar-wrap{border-color:rgba(188,216,255,.3);border-radius:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.2)}.wx-screen .wx-fcgrid{gap:8px}.wx-screen .wx-hr,.wx-screen .wx-day{background:linear-gradient(145deg,rgba(48,84,153,.32),rgba(4,13,37,.42));border-color:rgba(188,216,255,.2);border-radius:8px}.wx-screen .wx-hr-t,.wx-screen .wx-day-n{color:#a8c9ff}.wx-screen .wx-ticker{border-top-color:rgba(255,215,94,.38);background:rgba(5,12,30,.78);color:#ffe27a}.wx-screen .wx-bug{filter:drop-shadow(0 -3px 9px rgba(0,0,0,.7))}.wx-screen .wx-bug-id,.wx-screen .wx-bug-clock{background:linear-gradient(180deg,#1b4b9d,#0b2350)}#radioPane{background:radial-gradient(80% 70% at 50% 0%,rgba(106,137,104,.34),transparent 62%),linear-gradient(160deg,#26372d,#111c16 58%,#080d0a)!important}.wr-cabinet{border-radius:22px!important;box-shadow:inset 0 0 0 2px #9ba88e,inset 0 0 0 5px #111914,inset 0 -18px 30px rgba(0,0,0,.56),0 16px 34px rgba(0,0,0,.56)!important}.wr-head{padding:0 2px;border-bottom:1px solid rgba(226,217,175,.2);height:8%!important}.wr-brand{color:#f1e5b5!important}.wr-led{width:8px!important;height:8px!important}.wr-now{filter:drop-shadow(0 4px 8px rgba(0,0,0,.42))}.wr-now b{border-color:#d8ba69!important;box-shadow:0 0 15px rgba(255,214,105,.13)!important}.wr-now small{letter-spacing:1.2px!important}.wr-dial{box-shadow:inset 0 0 16px #000,0 5px 12px rgba(0,0,0,.58)!important}.wr-nav{gap:6px!important}.wr-nav button{min-height:28px!important;border-color:#89966e!important;background:linear-gradient(180deg,#344737,#1a271c)!important;color:#e7dfb5!important;border-radius:5px!important;box-shadow:inset 0 1px rgba(255,255,255,.16),0 3px 7px rgba(0,0,0,.28)!important}.wr-nav button:hover,.wr-nav button:focus-visible{border-color:#ffe39a!important;background:#59633f!important;outline:none}.wr-bands{border:1px solid #8d986f!important;box-shadow:inset 0 1px 5px #000,0 3px 8px rgba(0,0,0,.28)!important}.wr-band{border-radius:4px!important}.wr-band.sel{box-shadow:inset 0 2px 3px rgba(0,0,0,.55),0 0 10px rgba(215,167,63,.22)!important}.wr-guide{backdrop-filter:blur(8px);border-color:#c9b66e!important;box-shadow:0 14px 36px #000,inset 0 0 18px rgba(0,0,0,.7)!important}.wr-guide-head{padding:11px 13px!important;background:linear-gradient(90deg,rgba(194,164,72,.15),transparent)}.wr-guide-list button{min-height:44px!important;border-color:#5d735c!important}.wr-guide-list button:hover,.wr-guide-list button:focus-visible{border-color:#ffe39a!important;background:#303f31!important;outline:none}@media(max-width:700px){.sports-screen .sports-toolbar{padding:10px!important}.sports-screen .sports-brand b{font-size:12px}.sports-screen #sportsBody{padding:9px 8px 7px!important}.wx-screen .wx-left,.wx-screen .wx-right{border-radius:7px}.wx-screen .wx-top::before{display:none}.wx-screen .wx-fcgrid{gap:4px}.wr-nav button{min-height:32px!important}.wr-guide{inset:5%!important}.wr-guide-list{grid-template-columns:1fr!important}}@media(prefers-reduced-motion:reduce){.sports-screen *,.wx-screen *,.wr-cabinet *{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 </style>
 <link rel="stylesheet" href="assets/guide-overhaul.css">
-<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.12.0">
-<link rel="stylesheet" href="assets/v6-guide.css?v=7.12.0">
+<link rel="preload" as="script" href="assets/viewer-settings.js?v=7.13.0">
+<link rel="stylesheet" href="assets/v6-watching-shell.css?v=7.13.0">
+<link rel="stylesheet" href="assets/v6-guide.css?v=7.13.0">
 <script src="assets/commercial-scheduler.js?v=7.0.0"></script>
 <script src="assets/fast-catalog.js?v=7.0.0"></script>
-<link rel="stylesheet" href="assets/live-desk.css?v=7.12.0">
-<script src="assets/live-desk.js?v=7.12.0"></script>
+<link rel="stylesheet" href="assets/live-desk.css?v=7.13.0">
+<script src="assets/live-desk.js?v=7.13.0"></script>
 <link rel="stylesheet" href="assets/weather-networks.css?v=7.0.0">
 <script src="assets/weather-networks.js?v=7.0.0"></script>
 <link rel="stylesheet" href="assets/weather-local.css?v=7.0.0">
 <script src="assets/weather-local.js?v=7.0.0"></script>
-<script src="assets/source-program-policy.js?v=7.12.0"></script>
+<script src="assets/source-program-policy.js?v=7.13.0"></script>
 <script src="assets/peertube-media.js?v=7.0.0"></script>
 </head>
 <body>
@@ -1697,7 +1678,7 @@ body.cast-remote-mode .ov,body.cast-remote-mode .buff-ov{display:none!important}
    treated as fatal, ever, and (2) once the app finishes its first successful boot, later errors are
    logged quietly instead of taking over the screen -- the app clearly isn't "failed to start" if
    it already started. */
-window.__ATV_BUILD="7.12.0-mobile-retro-cable";
+window.__ATV_BUILD="7.13.0-mobile-retro-cable";
 window.REALSIGNAL_CAST_RECEIVER_ID="A0A5CD01";
 window.__atvBootErrors=[];
 window.__atvBootDone=false;
@@ -1922,7 +1903,7 @@ window.addEventListener("unhandledrejection",function(e){
   <details><summary>Optional local companion</summary>
   <form id="nestCastForm">
     <label for="nestCastAddress">Companion address</label>
-    <input id="nestCastAddress" class="settings-input" style="box-sizing:border-box;display:block;width:100%;margin:5px 0 12px" type="url" autocomplete="off" required>
+    <input id="nestCastAddress" style="box-sizing:border-box;display:block;width:100%;margin:5px 0 12px" type="url" autocomplete="off" required>
     <button class="rbtn" id="nestCastConnect" type="submit">Connect to Nest Hub</button>
   </form>
   </details>
@@ -1930,30 +1911,8 @@ window.addEventListener("unhandledrejection",function(e){
     <button class="rbtn" id="nestCastClose" type="button">Close</button>
   </div>
 </dialog>
-<div class="pop" id="settingsOv" role="dialog" aria-label="Settings">
-  <div class="pop-h">Settings <button type="button" class="pop-x" data-close="settingsOv" aria-label="Close settings">Close</button></div>
-  <div class="settings-body">
-    <div class="settings-row"><span id="setAdsLabel">Commercials</span><button type="button" class="rbtn xs" id="setAds" role="switch" aria-labelledby="setAdsLabel" aria-checked="true">On</button></div>
-    <div class="settings-row"><span id="setBumpersLabel">Station bumpers</span><button type="button" class="rbtn xs" id="setBumpers" role="switch" aria-labelledby="setBumpersLabel" aria-checked="true">On</button></div>
-    <div class="settings-row"><span>Night dim</span><button type="button" class="rbtn xs" id="setNight" aria-label="Night dim: Auto">Auto</button></div>
-    <div class="settings-row"><span id="setClockLabel">Clock format</span><button type="button" class="rbtn xs" id="setClock" aria-labelledby="setClockLabel setClock">12H</button></div>
-    <div class="settings-row"><span>Picture controls</span><button type="button" class="rbtn xs" id="setPicLink" aria-label="Open picture controls">Open</button></div>
-    <details class="settings-group"><summary>Weather location</summary><div class="settings-group-body">
-      <div class="settings-row"><span>Location mode</span><button type="button" class="rbtn xs" id="setLocMode">Home ZIP</button></div>
-      <div class="settings-row"><input id="homeZipInput" class="settings-input" type="text" aria-label="Home ZIP" placeholder="5-digit ZIP" inputmode="numeric" maxlength="5" autocomplete="postal-code"><button type="button" id="btnZipSave" class="rbtn xs">Set ZIP</button></div>
-    </div></details>
-    <details class="settings-group"><summary>Advanced</summary><div class="settings-group-body">
-      <div class="settings-row"><span id="castReceiverStatus" aria-live="polite">Receiver not connected</span></div>
-      <div class="settings-row"><span>Cast connection</span><button type="button" id="nestCastSettings" class="rbtn xs">Open Cast settings</button></div>
-      <div class="settings-row"><input id="castReceiverIdInput" class="settings-input" type="text" aria-label="Google Cast receiver app ID" placeholder="Cast receiver app ID" autocomplete="off"><button type="button" id="btnCastReceiverSave" class="rbtn xs">Save ID</button></div>
-      <div class="settings-row"><input id="castBridgeUrlInput" class="settings-input" type="url" aria-label="Local Cast Bridge URL" placeholder="Local Cast Bridge URL" autocomplete="off"><button type="button" id="btnCastBridgeSave" class="rbtn xs">Save URL</button></div>
-      <div class="settings-row"><span>Live TV failed streams</span><button type="button" class="rbtn xs" id="setTVDead">Hidden</button></div>
-      <div class="settings-row"><button type="button" class="rbtn xs" id="setBanMgr">Blocked programs</button><button type="button" class="rbtn xs" id="setDiagLink">Diagnostics</button></div>
-      <div class="settings-row"><button type="button" class="rbtn xs" id="setExport">Export settings</button><button type="button" class="rbtn xs" id="setImport">Import settings</button><input id="setImportFile" type="file" accept="application/json" hidden></div>
-      <div class="settings-row"><button type="button" class="rbtn xs" id="setReset">Reset app data</button></div>
-    </div></details>
-  </div>
-</div>
+<div class="pop" id="settingsOv" role="dialog" aria-label="Settings" aria-modal="true"></div>
+<script src="assets/viewer-settings.js?v=7.13.0"></script>
 <!-- audit-fix Ship C 2026-08-09: Blocklist Manager popup — banned program titles + per-item unban + clear all. -->
 <div class="pop" id="banMgrPop" role="dialog" aria-label="Banished Programs">
   <div class="pop-h">BANISHED <span class="pop-x" data-close="banMgrPop" role="button" tabindex="0" aria-label="Close">✕</span></div>
@@ -1980,17 +1939,14 @@ window.addEventListener("unhandledrejection",function(e){
   <div style="padding:8px 12px 8px;font-size:10px;color:#7fb38f">Below: raw network log · newest first</div>
   <div class="hist-list" id="diagList"></div>
 </div>
-<div class="pop" id="picPop" role="dialog" aria-label="Picture controls">
-  <div class="pop-h">PICTURE <button type="button" class="pop-x" id="picClose" aria-label="Close">✕</button></div>
+<div class="pop" id="picPop" aria-modal="true" role="dialog" aria-label="Picture controls">
+  <div class="rs-panel-head">Picture controls <button type="button" id="picClose" aria-label="Close">✕</button></div>
   <label class="pic-row"><span>Brightness</span><input type="range" id="picBright" min="50" max="150" value="100"></label>
   <label class="pic-row"><span>Contrast</span><input type="range" id="picContrast" min="50" max="150" value="105"></label>
   <label class="pic-row"><span>Color</span><input type="range" id="picColor" min="0" max="200" value="110"></label>
   <label class="pic-row"><span>Tint</span><input type="range" id="picTint" min="0" max="60" value="8"></label>
-  <!-- audit-fix Ship A 2026-08-09: CRT Effects moved here from Settings (all picture-quality controls
-       in one place). 0=OFF · 1=SUBTLE · 2=MEDIUM · 3=FULL. Wired to same store key "crtLevel" as the
-       original Settings row so existing prefs migrate for free. -->
   <label class="pic-row"><span>CRT Effects</span><input type="range" id="picCRT" min="0" max="3" step="1" value="0"></label>
-  <button class="pop-btn" id="picReset">RESET TO DEFAULT</button>
+  <button class="pop-btn" id="picReset">Reset picture</button>
 </div>
 
 <!-- recently watched -->
@@ -11307,13 +11263,19 @@ function toggleFav(targetNum){
 }
 
 function liveLabel(){const ch=byNum(curNum);return ch&&ch.audio?"ON AIR ♪":"ON AIR";}
-function showVolOsd(){volOsd.classList.add("show");volOsdBar.style.width=(muted?0:Math.round(vol*100))+"%";
+function showVolOsd(){
+  if(volHint){
+    const legacyMute=muted&&!document.documentElement.classList.contains("rs-guide-preview");
+    if(legacyMute)volHint.textContent="MUTED - PRESS MUTE TO RESTORE";
+    if(!soundBlocked)volHint.classList.toggle("show",legacyMute);
+  }
+  volOsd.classList.add("show");volOsdBar.style.width=(muted?0:Math.round(vol*100))+"%";
   clearTimeout(showVolOsd._t);showVolOsd._t=setTimeout(()=>volOsd.classList.remove("show"),1200);}
 function toggleMute(){muted=!(muted||soundBlocked);needSound(false);store.set("muted",muted);applyAV();showVolOsd();
-  if(volHint){ if(muted){ volHint.textContent="MUTED - PRESS MUTE TO RESTORE"; volHint.classList.add("show"); } else if(!soundBlocked){ volHint.classList.remove("show"); } } /* 1.2.2: mute is never invisible again */
+
   if(led.classList.contains("live"))setSig("live",muted?"MUTED":liveLabel());if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()&&typeof window.__rsCastCommand==="function")window.__rsCastCommand("MUTE",{muted:muted});}
 function setVol(dv){needSound(false);vol=Math.max(0,Math.min(1,Math.round((vol+dv)*100)/100));store.set("vol",vol);if(vol>0){muted=false;store.set("muted",false);}applyAV();showVolOsd();
-  if(volHint){ if(muted){ volHint.textContent="MUTED - PRESS MUTE TO RESTORE"; volHint.classList.add("show"); } else if(!soundBlocked){ volHint.classList.remove("show"); } }if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()&&typeof window.__rsCastCommand==="function")window.__rsCastCommand("VOLUME",{level:vol,muted:muted}); /* 1.2.2: mute is never invisible again */}
+if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()&&typeof window.__rsCastCommand==="function")window.__rsCastCommand("VOLUME",{level:vol,muted:muted});}
 function togglePlayback(){
   if(typeof window.__rsCastIsConnected==="function"&&window.__rsCastIsConnected()){
     if(typeof window.__rsCastTogglePlayback==="function")window.__rsCastTogglePlayback();
@@ -11378,6 +11340,7 @@ $("favFilter").addEventListener("click",()=>{favOnly=!favOnly;$("favFilter").sty
 gwrap.addEventListener("click",e=>{if(e.target===gwrap)closeGuide();});
 
 document.addEventListener("keydown",e=>{
+  if(e.target?.closest?.("dialog[open]"))return;
   if(e.target?.closest?.(".pop.show")){if(e.key==="Escape"){e.preventDefault();closeAllOverlays();}return;}
   const tg=(e.target&&e.target.tagName)||""; if(tg==="INPUT"||tg==="TEXTAREA"||(e.target&&e.target.isContentEditable))return; /* CYCLE-1 FIX: typing in inputs was changing channels */
   if(osdOpen()){osdKey(e);return;} /* CYCLE-5: OSD menu captures navigation keys while open */
@@ -11549,7 +11512,7 @@ document.addEventListener("visibilitychange",function(){if(document.visibilitySt
 })();
 
 /* close any popup overlay (guide handled separately) */
-function closeAllOverlays(){let did=closeSettings(); /* CYCLE-1 FIX: Esc now closes every dialog, not a hardcoded 3 */
+function closeAllOverlays(){let did=window.closeSettings?.()||false; /* CYCLE-1 FIX: Esc now closes every dialog, not a hardcoded 3 */
   document.querySelectorAll(".pop.show").forEach(function(el){el.classList.remove("show");did=true;});
   if(infoPanel&&!infoPanel.classList.contains("hide")){infoPanel.classList.add("hide");did=true;}return did;}
 
@@ -11857,110 +11820,7 @@ function testConn(){nlog("test",true,"connection test started");
 wire("diagTest",testConn);
 
 /* ---------- Settings screen: consolidates toggles that used to be scattered across menus ---------- */
-function renderSettings(){
-  $("setTVDead").textContent=tvHideDead()?"Hidden":"Shown";
-  var n=$("setNight"); if(n){
-    n.textContent=nightMode[0].toUpperCase()+nightMode.slice(1);
-    n.setAttribute("aria-label","Night dim: "+n.textContent);
-  }
-  var a=$("setAds"); if(a){a.textContent=adsOn?"On":"Off";a.setAttribute("aria-checked",adsOn);}
-  var c=$("setClock"); if(c) c.textContent=clk24?"24H":"12H";
-
-  var bb=$("setBumpers"); if(bb){bb.textContent=bumperOn?"On":"Off";bb.setAttribute("aria-checked",bumperOn);}
-
-  var castId=$("castReceiverIdInput"); if(castId&&document.activeElement!==castId)castId.value=(typeof window.__rsCastReceiverId==="function"?window.__rsCastReceiverId():"");
-  var castBridge=$("castBridgeUrlInput"); if(castBridge&&document.activeElement!==castBridge)castBridge.value=store.get("castBridgeUrl","")||"";
-  var castStatus=$("castReceiverStatus"); if(castStatus)castStatus.textContent=(typeof window.__rsCastStatus==="function"?window.__rsCastStatus():((typeof window.__rsCastReceiverId==="function"&&window.__rsCastReceiverId())?"Receiver ready · select CAST":"Receiver ID required for full-screen casting"));
-  var lm=$("setLocMode"); if(lm)lm.textContent=(locMode==="zip")?("HOME "+(homeLoc.zip||"ZIP")):"GPS";
-  var hz=$("homeZipInput"); if(hz&&!hz.value)hz.value=homeLoc.zip||"";
-}
-var settingsOpener=null,settingsInertDock=null;
-function closeSettings(){
-  var dialog=$("settingsOv");
-  if(!dialog?.classList.contains("show"))return false;
-  dialog.classList.remove("show");
-  if(settingsInertDock)settingsInertDock.inert=false;
-  settingsInertDock=null;
-  if(settingsOpener?.isConnected)settingsOpener.focus({preventScroll:true});
-  settingsOpener=null;
-  return true;
-}
-function showSettings(focus){
-  var dialog=$("settingsOv");
-  renderSettings();
-  dialog.classList.add("show");
-  (focus||dialog.querySelector("button")).focus({preventScroll:true});
-}
-function toggleSettings(){
-  if(picPop?.classList.contains("show")||closeSettings())return;
-  settingsOpener=document.activeElement;
-  var dock=$("rsV6Dock");
-  if(dock&&!dock.inert){
-    dock.inert=true;
-    settingsInertDock=dock;
-  }
-  showSettings();
-}
-function closeSettingsPicture(){
-  picPop.classList.remove("show");
-  showSettings($("setPicLink"));
-}
-function settingsKey(event){
-  var pictureOpen=picPop?.classList.contains("show");
-  var dialog=pictureOpen?picPop:$("settingsOv");
-  if(!dialog?.classList.contains("show"))return;
-  if(event.key==="Escape"){
-    event.preventDefault();
-    event.stopPropagation();
-    if(pictureOpen)closeSettingsPicture();else closeSettings();
-  }else if(event.key==="Tab"){
-    var controls=Array.from(dialog.querySelectorAll("button:not(:disabled),input:not(:disabled),summary")).filter(function(el){
-      var collapsed=el.closest("details:not([open])");
-      return (!collapsed||el===collapsed.firstElementChild)&&el.getClientRects().length;
-    });
-    var first=controls[0],last=controls[controls.length-1],active=document.activeElement;
-    if(!controls.includes(active)||(event.shiftKey?active===first:active===last)){
-      event.preventDefault();
-      (event.shiftKey?last:first)?.focus();
-    }
-  }else if(!dialog.contains(event.target)){
-    event.preventDefault();
-    event.stopPropagation();
-  }
-}
-document.addEventListener("keydown",settingsKey,true);
-
-wire("setNight",function(){ cycleNight(); renderSettings(); });
-/* audit-fix Ship A 2026-08-09: #setCRT removed from Settings (now lives as #picCRT slider inside
-   the Picture pop). Init the slider to current level + wire input to store + applyCRT. */
-(function(){
-  var s=document.getElementById("picCRT"); if(!s) return;
-  try{ s.value=String(window.__crtLevel||0); }catch(_){}
-  s.addEventListener("input",function(){
-    var v=Math.max(0,Math.min(3,parseInt(s.value,10)||0));
-    window.__crtLevel=v;
-    try{ store.set("crtLevel",v); }catch(_){}
-    if(typeof applyCRT==="function") applyCRT();
-    var names=["OFF","SUBTLE","MEDIUM","FULL"];
-    try{ quickBanner("CRT: "+names[v]); }catch(_){}
-  });
-})();
-wire("setBumpers",function(){ bumperOn=!bumperOn; store.set("bumpers",bumperOn); renderSettings(); quickBanner("STATION BUMPERS "+(bumperOn?"ON":"OFF")); });
-wire("setAds",function(){adsOn=!adsOn;store.set("ads",adsOn);renderSettings();});
-wire("setClock",function(){ toggleClockFmt(); renderSettings(); });
-wire("setImport",function(){$("setImportFile").click();});
-wire("setTVDead",function(){store.set("tvHideDead",!tvHideDead());renderSettings();if(byNum(curNum)?.source==="livetv")window.__tvReload?.();});
-
-wire("btnCastReceiverSave",function(){var input=$("castReceiverIdInput"),id=String(input&&input.value||"").trim();if(!id){quickBanner("ENTER A CAST RECEIVER ID");return;}store.set("castReceiverId",id);if(typeof window.__rsCastInit==="function")window.__rsCastInit(true);renderSettings();quickBanner("CHROMECAST RECEIVER SAVED");});
-wire("btnCastBridgeSave",function(){var input=$("castBridgeUrlInput"),raw=String(input&&input.value||"").trim().replace(/\/$/,"");if(raw&&!/^https?:\/\//i.test(raw)){quickBanner("BRIDGE URL MUST START HTTP:// OR HTTPS://");return;}store.set("castBridgeUrl",raw);renderSettings();quickBanner(raw?"CAST BRIDGE SAVED":"CAST BRIDGE DISABLED");});
-
-wire("setPicLink",function(){
-  $("settingsOv").classList.remove("show");
-  picPop.classList.add("show");
-  $("picClose").focus({preventScroll:true});
-});
-wire("picClose",closeSettingsPicture);
-wire("setDiagLink",function(){ toggleSettings(); toggleDiag(); });
+window.bindViewerSettings?.();
 
 /* ---------- Night Dim (ported from mobile — desktop never got this) ---------- */
 var nightMode="auto";
@@ -16852,7 +16712,7 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
   $("nestCastBrowser").addEventListener("click",function(){nestDialog.close();request();});
   $("nestCastClose").addEventListener("click",function(){nestDialog.close();});
   $("nestCastEnd").addEventListener("click",function(){if(nestTransport?.active)nestTransport.disconnect();else if(browserTransport?.active)browserTransport.disconnect();else try{cast.framework.CastContext.getInstance().endCurrentSession(true);}catch(e){}});
-  $("nestCastSettings").addEventListener("click",showCastOptions);
+  $("nestCastSettings")?.addEventListener("click",showCastOptions);
   function receiverId(){return String((store.get("castReceiverId","")||window.REALSIGNAL_CAST_RECEIVER_ID||"")).trim();}
   function castReceiverFrame(){try{return new URLSearchParams(location.search).get("castReceiver")==="1"&&window.parent!==window;}catch(e){return false;}}
   function directorOrigin(){try{var origin=new URL(document.referrer).origin;return origin===location.origin||origin==="https://esfsfestgfse.github.io"?origin:"";}catch(e){return "";}}
@@ -17204,14 +17064,14 @@ window.__atvBootDone=true; /* app is up -- from here on, errors get logged, not 
   };
 })();
 </script>
-<script src="assets/verified-guide-client.js?v=7.12.0"></script>
-<script src="assets/guide-overhaul.js?v=7.12.0"></script>
-<script src="assets/playback-audit.js?v=7.12.0"></script>
-<script src="assets/release2-runtime.js?v=7.12.0"></script>
+<script src="assets/verified-guide-client.js?v=7.13.0"></script>
+<script src="assets/guide-overhaul.js?v=7.13.0"></script>
+<script src="assets/playback-audit.js?v=7.13.0"></script>
+<script src="assets/release2-runtime.js?v=7.13.0"></script>
 <script src="assets/release31-runtime.js?v=7.2.3"></script>
 <script src="assets/guide-contract.js?v=7.6.82"></script>
-<script src="assets/guide-contract-client.js?v=7.12.0"></script>
-<script src="assets/v6-watching-shell.js?v=7.12.0"></script>
-<script src="assets/v6-guide.js?v=7.12.0"></script>
+<script src="assets/guide-contract-client.js?v=7.13.0"></script>
+<script src="assets/v6-watching-shell.js?v=7.13.0"></script>
+<script src="assets/v6-guide.js?v=7.13.0"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@ name: RealSignal playback and guide preview
 on:
   push:
     branches: [release/realsignal-7.8.0, release/realsignal-7.9.0, release/realsignal-7.10.0, release/realsignal-7.11.0]
-    paths: ['the_dial_desktop.html', 'the_dial_mobile.html', 'assets/v6-guide.*', 'assets/v6-watching-shell.*', 'assets/viewer-session.js', 'scripts/test-viewer-session.js', 'assets/verified-guide-client.js', 'assets/guide-contract-client.js', 'scripts/test-v6-guide.js', 'scripts/ia-78-playback/**', '.github/workflows/ia-78-playback.yml']
+    paths: ['the_dial_desktop.html', 'the_dial_mobile.html', 'assets/v6-guide.*', 'assets/v6-watching-shell.*', 'assets/viewer-session.js', 'scripts/test-viewer-session.js', 'assets/verified-guide-client.js', 'assets/guide-contract-client.js', 'assets/ia-playback-shelf.js', 'scripts/test-ia-playback-order.js', 'scripts/test-v6-guide.js', 'scripts/ia-78-playback/**', '.github/workflows/ia-78-playback.yml']
 permissions:
   contents: read
 concurrency:

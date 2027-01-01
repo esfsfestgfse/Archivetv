@@ -61,6 +61,7 @@ test('IA feature films reject civic, gaming, retrospective and war keyword colli
   assert.ok(iaReviewedFileAllowed({identifier:'filmography-sydney-greenstreet::1941 - The Maltese Falcon.mp4', title:'Filmography: Sydney Greenstreet'},108));
   assert.ok(iaReviewedFileAllowed({identifier:'20220110_20220110_1602::The Time Machine (1960).mp4', title:'The George Pal Collection'},100));
   assert.ok(iaReviewedFileAllowed({title:'Godzilla',subject:'Kaiju,Monster Movie'},100));
+  assert.ok(iaReviewedFileAllowed({identifier:'series-1948::episode-0.mp4',title:'Noir Feature (1948)',subject:'film noir'},108));
   assert.ok(iaReviewedFileAllowed({title:'Rocky Mountain Mystery',subject:'Randolph Scott,western'},102));
   assert.ok(iaReviewedFileAllowed({title:'Blueberry',subject:['neo-western','film']},102));
   for (const [channel, title] of [[102,'A Fistful of Dollars'],[102,'Blueberry (2004)'],[102,'War of the Wildcats'],
